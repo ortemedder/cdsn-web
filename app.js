@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.67";
+const VERSION="v1.68";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.68","28/11/2026",["📢 Anuncios del Almirantazgo al final del informe, al estilo de un periódico antiguo: uno distinto cada día (EDMC y EDDN, colonizar, elecciones sin violencia…). Se escriben en anuncios.txt, desde el Almirantazgo (pestaña 📢 Anuncios)","Informes con el texto justificado"]],
  ["v1.67","28/11/2026",["🛰 Aviso de nueva versión: cuando hay una versión nueva de la web sale abajo un satélite emitiendo; al tocarlo se actualiza al momento (adiós a quedarse en una versión vieja por la caché)"]],
  ["v1.66","28/11/2026",["🛡 Las noticias y tareas de «posible ataque» o «actividad inusual» en un sistema con operación propia ya no salen en rojo: salen como OPERACIÓN PROPIA, con lo que estamos haciendo (p. ej. Burr)"]],
  ["v1.65","28/11/2026",["El aviso ⚠ TRANSMISIÓN INTERCEPTADA parpadea mucho más despacio"]],
@@ -106,6 +107,8 @@ const AV=(n,px)=>`<img src="miembros/${slugM(n)}.jpg" alt="" loading="lazy" oner
 const arqOc=n=>/^coloniza/i.test(ARQ[(n||"").toLowerCase()]||"");   // colonizado, arquitecto oculto en Inara
 const arqOk=n=>/^heredad\w*\s*\*/i.test(ARQ[(n||"").toLowerCase()]||"");   // "heredado *" = comprobado que es heredado de origen
 const arqTxt=n=>arqOc(n)?"colonizado <span class='sub'>· arquitecto oculto</span>":arqDe(n)?(esMiem(arqDe(n))?AV(arqDe(n),22)+" ":"")+"<b style='color:#c9a36a'>"+esc(arqDe(n))+"</b>"+(esMiem(arqDe(n))?" <span title='Miembro de CDSN'>🛡</span>":""):arqOk(n)?"heredado <span style='color:#5adc78'>✓ comprobado</span>":"heredado <span class='sub'>(sin comprobar)</span>";
+const ANUN_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/anuncios.txt";   // v1.68: anuncios del Almirantazgo (rotan cada día)
+let ANUN=[];
 const FIJA_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/noticia_fija.txt";   // noticia fija de La Crónica (se edita a mano en GitHub)
 let FIJA=[];   // [[titular, texto], ...]   // los sube el escucha de la Orange Pi
 const ES={Expansion:"Expansión",Retreat:"Retirada",War:"Guerra",CivilWar:"Guerra civil",Election:"Elecciones",Boom:"Auge",Bust:"Crisis",
@@ -424,6 +427,7 @@ async function carga(){
     try{const t=await fetch(FIJA_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");   // las lineas con # no salen; --- separa noticias
       FIJA=t.split(/^---\s*$/m).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
         .map(b=>{const[a,...r]=b.split("\n");return[a.trim(),r.join("\n").trim()]})}catch(x){}
+    try{const t=await fetch(ANUN_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");ANUN=leeAnuncios(t)}catch(x){}   // v1.68
     try{const j=await fetch(HIST_URL+"?"+Date.now()).then(r=>r.ok?r.json():null);if(j&&j.rivales)HIS=j}catch(x){}
     try{const t=await fetch(ARQ_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");const A={};
       for(const l of t.split("\n")){if(l.trim().startsWith("#"))continue;const i=l.indexOf("=");if(i<1)continue;const k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(k&&v)A[k.toLowerCase()]=v}
@@ -1443,6 +1447,12 @@ ${(p.puntos||[]).length?`<div style="margin-top:8px">${p.puntos.map(x=>`<div sty
 ${(p.hacer||[]).length?`<div style="margin-top:8px"><b style="color:#4cd964">QUÉ HACER HOY</b><ol style="margin:4px 0 0 18px;padding:0">${p.hacer.map(x=>`<li class="porE" style="font-size:14px;margin:3px 0">${marcaSis(x,d)}</li>`).join("")}</ol></div>`:""}
 ${p.oportunidad?`<div style="margin-top:8px"><b style="color:#66cbff">💡 OPORTUNIDAD</b><div class="porE" style="font-size:14px">${marcaSis(p.oportunidad,d)}</div></div>`:""}
 ${CINTA}${pie}`}
+// v1.68: anuncios.txt -> [{t: titular, s: subtítulo, c: cuerpo, p: pie}]; bloques separados por ---;
+// 1.ª línea = titular, líneas con ~ = subtítulo, «pie:» = pie, el resto = cuerpo (**negrita**). Uno distinto cada día.
+function leeAnuncios(t){return String(t||"").split(/^---\s*$/m).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).map(l=>l.trim()).filter(Boolean)).filter(L=>L.length)
+  .map(L=>{const a={t:L[0],s:"",c:[],p:""};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else a.c.push(l)}return a})}
+function anuncioHTML(A,i){A=A||ANUN;if(!A.length)return"";const a=A[i!=null?i:Math.floor((now()+3600)/86400)%A.length];
+  return`<div class="anunc"><div class="anK">— ANUNCIO · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO —</div><div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${a.c.length?`<div class="anC">${a.c.map(negritas).join("<br>")}</div>`:""}${a.p?`<div class="anP">${negritas(a.p)}</div>`:""}</div>`}
 function parteHTML(){if(!PARTE)return"";const H=parteHoy();if(!H)return"";
   const hoy=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),pub=H.sel.publicar_t||0;
   const tarde=H.f<hoy&&now()>pub+86400;   // ya deberia haber salido el de hoy
@@ -1451,7 +1461,7 @@ function parteHTML(){if(!PARTE)return"";const H=parteHoy();if(!H)return"";
   ${!parteRoto(H.sel)&&!H.sel.perdido&&("speechSynthesis" in window)?`<div class="vozb"><button data-voz="leer" class="favb">🔊 Escuchar parte</button><button data-voz="pausa" class="favb">Pausa</button><button data-voz="parar" class="favb">Parar</button></div>`:""}`;
   if(H.L.length>1)h+=`<div class="vper" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:4px">${H.L.map(p=>`<button data-pm="${esc(p.modelo)}" class="${p===H.sel?"on":""}">${esc(PARTE_NOM[p.modelo]||p.modelo)}</button>`).join("")}</div><div class="sub" style="margin-bottom:4px">Prueba: el mismo parte escrito por ${H.L.length} modelos, para elegir.</div>`;
   PARTE_VOZ=H.sel;
-  h+=parteCuerpo(H.sel);
+  h+=parteCuerpo(H.sel)+(parteRoto(H.sel)||H.sel.perdido?"":anuncioHTML());
   for(const q of H.otros){const r=q.roto||q.perdido?"interceptado":"riesgo "+(q.riesgo||"medio"),ha=new Date((q.t||q.publicar_t)*1000);
     h+=`<details class="sitam"><summary>▸ ${SITREP[q.edicion]||q.edicion} · ${String(ha.getHours()).padStart(2,"0")}:${String(ha.getMinutes()).padStart(2,"0")} · ${esc(r)}</summary>${parteCuerpo(q)}</details>`}
   const ant=[...new Set(partesVisibles().map(p=>p.fecha))].sort().reverse().filter(f=>f!=H.f).slice(0,14);
