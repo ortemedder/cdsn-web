@@ -136,7 +136,7 @@ const dl = (id, L) => `<datalist id="${id}">${L.map(x => `<option value="${e_(x)
 function pinta() {
   const v = $("#alm"); if (!v) return;
   const S = ST[TAB], A = ARCH[TAB], t = tok(), rv = revisa(TAB);
-  let h = `<div class="almTop"><img src="logo-azul.png" alt=""><h1>ACCESO: ALMIRANTAZGO</h1>
+  let h = `<div class="almTop"><img src="sello-almirante.png" alt="Sello del almirante"><h1>ACCESO: ALMIRANTAZGO</h1>
 <span class="almK">${t ? `🔑 token guardado en este navegador${ST._caduca ? ` · caduca el ${e_(new Date(ST._caduca).toLocaleDateString("es-ES"))}` : ""} · <a href="#" data-a="olvida">olvidar</a>` : `<span style="color:#ffd228">🔒 solo lectura: falta el token</span> · <a href="#" data-a="token">poner token</a>`}
  · <a href="#" data-a="salir">volver a la web</a></span></div>`;
   if (MSG) h += `<div class="almMsg">${MSG}</div>`;
@@ -308,7 +308,7 @@ function eventos(v) {
 
 // ---------- abrir / cerrar ----------
 const CSS = `body.almOn>*:not(#alm){display:none!important}#alm{min-height:100vh;background:#120c05;color:#e8d9b8;font-family:system-ui,"Segoe UI",sans-serif;padding-bottom:40px}
-.almTop{display:flex;align-items:center;gap:14px;padding:14px 24px;border-bottom:2px solid #ff8c00;background:#1a1208;flex-wrap:wrap}.almTop img{width:44px}.almTop h1{margin:0;font:800 20px ui-monospace,Consolas,monospace;letter-spacing:.18em;color:#ff8c00}
+.almTop{display:flex;align-items:center;gap:14px;padding:14px 24px;border-bottom:2px solid #ff8c00;background:#1a1208;flex-wrap:wrap}.almTop img{width:52px;height:52px}.almTop h1{margin:0;font:800 20px ui-monospace,Consolas,monospace;letter-spacing:.18em;color:#ff8c00}
 .almK{margin-left:auto;font-size:13px;color:#4cd964}.almK a{color:#ffb347}.almMsg{margin:12px 24px 0;padding:10px 14px;border:1px solid #66cbff;border-radius:8px;background:rgba(102,203,255,.08)}
 .almTabs{display:flex;gap:8px;padding:14px 24px 0;flex-wrap:wrap}.almTabs button{background:#1a1208;color:#e8d9b8;border:1px solid #5a4020;border-radius:8px 8px 0 0;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer}.almTabs .on{background:#ff8c00;color:#1a1208;border-color:#ff8c00}
 .almBox{margin:0 24px;border:1px solid #5a4020;border-radius:0 8px 8px 8px;background:#1a1208;padding:16px 18px;max-width:1300px}.almAy{font-size:13px;opacity:.75;margin:0 0 12px}

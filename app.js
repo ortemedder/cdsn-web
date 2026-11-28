@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.61";
+const VERSION="v1.62";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.62","28/11/2026",["✒ Los comunicados llevan la firma del almirante Ortem Ed Der con su pie («Almirante — Caballeros de Sión · Veritas est vita») y el sello estampado en tinta, que nunca sale igual: cada comunicado tiene su ángulo, su carga de tinta y su desgaste","El Almirantazgo luce el sello a color del almirante"]],
  ["v1.61","28/11/2026",["📌 Los comunicados del almirante, como un bando clavado: papel usado y rasgado, chincheta roja y el sello del almirante Ortem Ed Der (escudo de su familia) abajo a la derecha"]],
  ["v1.60","28/11/2026",["📜 El informe de inteligencia de la IA, en papel de pergamino claro (texto oscuro, sistemas en granate): se lee mejor que sobre el fondo oscuro"]],
  ["v1.59","28/11/2026",["Nuevo fondo de la web: los tres emblemas Elite, muy oscurecidos para no molestar la lectura (en el PC, centrado y sin estirar)"]],
@@ -1470,9 +1471,18 @@ var PARTE_VOZ=null;
 function edicion(){const ini=(PARTE||{}).inicio;if(!ini)return null;   // AÑO (año galáctico - 3311) y N.º continuo desde el primer parte
   const hoy=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"});
   return[Number(hoy.slice(0,4))+1286-3311,Math.round((Date.parse(hoy)-Date.parse(ini))/864e5)+1]}
+// v1.62: estampado del sello y la firma: distinto en cada comunicado (ángulo, posición, tinta, desgaste), pero siempre igual para el mismo
+function estampa(txt){let h=2166136261;for(const c of String(txt))h=Math.imul(h^c.charCodeAt(0),16777619);
+  const R=()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return(h>>>0)/4294967296};
+  const rot=-18+R()*26,dx=Math.round(-6+R()*12),dy=Math.round(-5+R()*10),op=(.78+R()*.17).toFixed(2),br=(.9+R()*.2).toFixed(2);
+  const seed=Math.floor(R()*999),fq=(.55+R()*.35).toFixed(2),ang=Math.floor(R()*360),claro=(.45+R()*.35).toFixed(2);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><linearGradient id="l" gradientTransform="rotate(${ang} .5 .5)"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="${claro}"/></linearGradient><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="${fq}" numOctaves="2" seed="${seed}"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.6 -.45"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><rect width="200" height="200" fill="url(#l)" filter="url(#f)"/></svg>`;
+  const m=`url('data:image/svg+xml,${encodeURIComponent(svg)}')`;   // comillas simples: va dentro de style="..."
+  return{sello:`transform:translate(${dx}px,${dy}px) rotate(${rot.toFixed(1)}deg);opacity:${op};filter:brightness(${br});-webkit-mask-image:${m};mask-image:${m};-webkit-mask-size:100% 100%;mask-size:100% 100%`,
+    firma:`transform:rotate(${(-5+R()*4).toFixed(1)}deg);opacity:${(.86+R()*.12).toFixed(2)}`}}
 function fijas(){if(!FIJA.length)return"";const F=FIJA.slice().reverse();   // v1.58: el último escrito, arriba; recortado; los demás plegados
   // v1.61: bando clavado (papel usado y rasgado, chincheta y sello del almirante)
-  const ROT=[-1.2,.9,-.6,1.3,-1],uno=([t,x],corta,i,pq)=>`<div class="bandoW${pq?" pq":""}" style="transform:rotate(${ROT[i%ROT.length]}deg)"><i class="chin"></i><div class="fija bando"><div class="porK">📌 COMUNICADO DEL ALMIRANTE · OFICIAL</div><div class="porT">${negritas(t)}</div>${x?`<div class="porE${corta?" fijC":""}">${negritas(x).replace(/\n/g,"<br>")}</div>${corta?'<span class="fijL">▸ leer completo</span>':""}`:""}<img class="selloA" src="sello-almirante.png" alt="Sello del almirante Ortem Ed Der" title="Almirante Ortem Ed Der"></div></div>`;
+  const ROT=[-1.2,.9,-.6,1.3,-1],uno=([t,x],corta,i,pq)=>{const E=estampa(t);return`<div class="bandoW${pq?" pq":""}" style="transform:rotate(${ROT[i%ROT.length]}deg)"><i class="chin"></i><div class="fija bando"><div class="porK">📌 COMUNICADO DEL ALMIRANTE · OFICIAL</div><div class="porT">${negritas(t)}</div>${x?`<div class="porE${corta?" fijC":""}">${negritas(x).replace(/\n/g,"<br>")}</div>${corta?'<span class="fijL">▸ leer completo</span>':""}`:""}<div class="firmaA" style="${E.firma}"><img src="firma.png" alt="Firma: Ortem Ed Der">${pq?'<div class="firmaC">ALMIRANTE · CDSN</div>':'<img class="pieF" src="pie-firma.png" alt="Almirante — Caballeros de Sión · Veritas est vita">'}</div><img class="selloA" src="sello-tinta.png" alt="Sello del almirante Ortem Ed Der" title="Almirante Ortem Ed Der" style="${E.sello}"></div></div>`};
   let h=uno(F[0],F[0][1]&&(F[0][1].length>220||F[0][1].split("\n").length>2),0,false);
   h+=`<div class="fijM">${F.length>1?`<details><summary>📌 Más comunicados (${F.length-1})</summary>${F.slice(1).map((f,i)=>uno(f,false,i+1,true)).join("")}</details>`:""}<a href="#" class="fijH">📜 Hemeroteca</a></div>`;
   return h}
