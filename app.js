@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.65";
+const VERSION="v1.66";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.66","28/11/2026",["🛡 Las noticias y tareas de «posible ataque» o «actividad inusual» en un sistema con operación propia ya no salen en rojo: salen como OPERACIÓN PROPIA, con lo que estamos haciendo (p. ej. Burr)"]],
  ["v1.65","28/11/2026",["El aviso ⚠ TRANSMISIÓN INTERCEPTADA parpadea mucho más despacio"]],
  ["v1.64","28/11/2026",["📜 LLAMADA A FILAS con 4 dibujos que van cambiando: uno distinto cada día"]],
  ["v1.63","28/11/2026",["📡 SITREP ESPECIAL: el almirante puede pedir un parte a mano desde el Almirantazgo (pestaña 📡 Parte), con una indicación para la IA y eligiendo si retrasa o no el parte siguiente"]],
@@ -636,8 +637,8 @@ function tareas(){
     else if(ataque(s)?.baja&&alerta(s)[1]=="ACTIVIDAD INUSUAL")add(52,"ACTIVIDAD INUSUAL","av",alerta(s)[2],"Vigilar la influencia en el próximo tick");
     else if(s.ctrl&&v<5)add(80,"VENTAJA BAJA","gr",`solo ${c1(v)} puntos sobre ${s.segunda}: puede haber conflicto por el control`,SUB);
     else if(s.prev!=null&&s.prev-s.inf>=3)add(60,"BAJADA","av",`${c1(s.inf-s.prev)} puntos desde ayer`,SUB);
-    else if(ataque(s)?.sube)add(45,"ACTIVIDAD A FAVOR","fa",ataque(s).txt+": alguien trabaja a favor de CDSN (gente propia o ayuda externa)","Seguir así; si no es nuestra gente, averiguar quién nos ayuda");
-    else if(ataque(s))add(55,"ACTIVIDAD INUSUAL","av",ataque(s).txt+": vigilar la influencia en el próximo tick","Pasar por el sistema y ver qué misiones se están haciendo; si baja la influencia, "+SUB.toLowerCase());
+    else if(ataque(s)?.sube&&!opDe(s.sys))add(45,"ACTIVIDAD A FAVOR","fa",ataque(s).txt+": alguien trabaja a favor de CDSN (gente propia o ayuda externa)","Seguir así; si no es nuestra gente, averiguar quién nos ayuda");
+    else if(ataque(s)&&!opDe(s.sys))add(55,"ACTIVIDAD INUSUAL","av",ataque(s).txt+": vigilar la influencia en el próximo tick","Pasar por el sistema y ver qué misiones se están haciendo; si baja la influencia, "+SUB.toLowerCase());
     else if(estMal(s).length){const[n,e]=estMal(s)[0];add(57,estTit(e),"av",`${n} está ${EST_ES[e.estado]}${e.f==FAC?" (es nuestra)":""}`,e.estado=="UnderAttack"?"Defender la estación: misiones y combate contra los atacantes":"Ayudar a repararla: misiones de reparación y entregar materiales en la estación")}
     else if(AMZ[s.sys]){const a=AMZ[s.sys][0];add(56,"EXPANSIÓN ENEMIGA","av",`${a.n} prepara una expansión desde ${a.desde} (a ${c1(a.ly)} al) y este sistema tiene hueco (${(s.todas||[]).length} facciones)`,"Mantener la influencia de CDSN alta para que la facción nueva entre lo más baja posible","🛸")}
     else if(segBaja(s)){const b=segBaja(s);add(52,"SEGURIDAD BAJADA","av",`la seguridad ha bajado de ${b.de} a ${b.a} hace ${hace(b.t)}: puede haber piratería o misiones en contra`,"Cazar recompensas y entregar los bonos en estaciones de CDSN")}
@@ -1094,7 +1095,9 @@ function diaTit(t){const d=new Date(t*1000),h=new Date(),a=new Date(Date.now()-8
 function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),G={},out=[];
   const conf=L.filter(n=>n[2]=="conflictos"&&/^(✉️|⚔️?)/.test(String(n[1])));
   const V={};
-  for(let n of L){const t=String(n[1]).replace(/\*\*/g,"");
+  for(let n of L){let t=String(n[1]).replace(/\*\*/g,"");
+    {const m=t.match(/^(?:🚨|👁️?)\s*(?:POSIBLE ATAQUE|ACTIVIDAD INUSUAL) en (.+?):\s*(.*)$/),op=m&&opDe(n[4]||m[1]);   // v1.66: operación propia, no ataque
+     if(op){n=[n[0],`🛡 **OPERACIÓN PROPIA** en ${m[1]}: ${op.txt} · (${m[2]})`,n[2],0,n[4]||m[1],n[5]];t=String(n[1]).replace(/\*\*/g,"")}}
     if(t.startsWith("🏃")){const sy=n[4]||(t.match(/^🏃 (.+?):/)||[])[1]||"",hs=D&&(D.sistemas||{})[sy],hu=hs&&hueco(hs);   // v1.32
       n=hu?[n[0],n[1]+` · ⚠ **hueco en ${hu.tit.slice(9).toLowerCase()}**: ${hu.E.length?`${hu.E.length} facciones en expansión pueden llegar (la más cercana ${hu.E[0].n}, a ${c1(hu.E[0].ly)} al)`:"ninguna expansión enemiga cerca, por ahora"}`,"conflictos",hu.grave?1:0,sy,n[5]]
         :[n[0],n[1],"oportunidad",n[3],n[4],n[5]]}   // retirada de otra faccion en un sistema nuestro: hueco para crecer
