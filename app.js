@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.63";
+const VERSION="v1.64";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.64","28/11/2026",["📜 LLAMADA A FILAS con 4 dibujos que van cambiando: uno distinto cada día"]],
  ["v1.63","28/11/2026",["📡 SITREP ESPECIAL: el almirante puede pedir un parte a mano desde el Almirantazgo (pestaña 📡 Parte), con una indicación para la IA y eligiendo si retrasa o no el parte siguiente"]],
  ["v1.62","28/11/2026",["✒ Los comunicados llevan la firma del almirante Ortem Ed Der con su pie («Almirante — Caballeros de Sión · Veritas est vita») y el sello estampado en tinta, que nunca sale igual: cada comunicado tiene su ángulo, su carga de tinta y su desgaste","El Almirantazgo luce el sello a color del almirante"]],
  ["v1.61","28/11/2026",["📌 Los comunicados del almirante, como un bando clavado: papel usado y rasgado, chincheta roja y el sello del almirante Ortem Ed Der (escudo de su familia) abajo a la derecha"]],
@@ -666,10 +667,11 @@ function queHacer(T){const C=T.flatMap(t=>t.s.conflictos||[]).map(c=>(c.tipo||""
   if(C.includes("election"))return"misiones y comercio, sin violencia";
   if(C.some(x=>x=="war"||x=="civilwar"))return"zonas de conflicto y misiones de combate";
   return"misiones para CDSN, comercio con beneficio y datos de exploración"}
+const LLAMADA=["llamada.jpg","llamada2.jpg","llamada3.jpg","llamada4.jpg"];   // v1.64: un dibujo distinto cada día
 function llamadaFilas(){if(!D)return"";const M=avisarMapa(tareas());if(!M.size)return"";
   const tk=D.tick_global?Math.max(0,Math.round((D.tick_global+86400-now())/3600)):null,ed=edicion(),d=new Date();
   const f=`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()+1286}`;
-  return`<div class="cart"><div class="cH">LLAMADA A FILAS</div><div class="cS">SE CONVOCA A LOS SIGUIENTES COMANDANTES</div><img src="llamada.jpg" alt="">
+  return`<div class="cart"><div class="cH">LLAMADA A FILAS</div><div class="cS">SE CONVOCA A LOS SIGUIENTES COMANDANTES</div><img src="${LLAMADA[Math.floor((Date.now()/1000+3600)/86400)%LLAMADA.length]}" alt="">
 <div class="cI">Sus sistemas necesitan presencia${tk!=null?` antes del próximo tick (~${tk} h)`:""}:</div>`+
   [...M].map(([c,T])=>{const S=T.slice(0,3);return`<div class="cL"><b>CMDR ${esc(c)}</b> — ${S.map(t=>`<span class="s" data-s="${esc(t.s.sys)}">${esc(t.s.sys)}</span>`).join(" · ")}${T.length>3?` · +${T.length-3}`:""}<i>${esc((x=>x.charAt(0).toUpperCase()+x.slice(1))([...new Set(S.map(t=>t.tag.toLowerCase()))].join(" y ")))} · ${esc(queHacer(S))}</i></div>`}).join("")+
   `<div class="cA">✦ ACUDID A VUESTROS SISTEMAS ✦</div><div class="cP">LA CRÓNICA DE SION${ed?` · AÑO ${ed[0]} · EDICIÓN ${ed[1]}`:""} · ${f}</div></div>`}
