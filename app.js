@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.64";
+const VERSION="v1.65";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.65","28/11/2026",["El aviso ⚠ TRANSMISIÓN INTERCEPTADA parpadea mucho más despacio"]],
  ["v1.64","28/11/2026",["📜 LLAMADA A FILAS con 4 dibujos que van cambiando: uno distinto cada día"]],
  ["v1.63","28/11/2026",["📡 SITREP ESPECIAL: el almirante puede pedir un parte a mano desde el Almirantazgo (pestaña 📡 Parte), con una indicación para la IA y eligiendo si retrasa o no el parte siguiente"]],
  ["v1.62","28/11/2026",["✒ Los comunicados llevan la firma del almirante Ortem Ed Der con su pie («Almirante — Caballeros de Sión · Veritas est vita») y el sello estampado en tinta, que nunca sale igual: cada comunicado tiene su ángulo, su carga de tinta y su desgaste","El Almirantazgo luce el sello a color del almirante"]],
