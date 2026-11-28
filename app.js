@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.62";
+const VERSION="v1.63";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.63","28/11/2026",["📡 SITREP ESPECIAL: el almirante puede pedir un parte a mano desde el Almirantazgo (pestaña 📡 Parte), con una indicación para la IA y eligiendo si retrasa o no el parte siguiente"]],
  ["v1.62","28/11/2026",["✒ Los comunicados llevan la firma del almirante Ortem Ed Der con su pie («Almirante — Caballeros de Sión · Veritas est vita») y el sello estampado en tinta, que nunca sale igual: cada comunicado tiene su ángulo, su carga de tinta y su desgaste","El Almirantazgo luce el sello a color del almirante"]],
  ["v1.61","28/11/2026",["📌 Los comunicados del almirante, como un bando clavado: papel usado y rasgado, chincheta roja y el sello del almirante Ortem Ed Der (escudo de su familia) abajo a la derecha"]],
  ["v1.60","28/11/2026",["📜 El informe de inteligencia de la IA, en papel de pergamino claro (texto oscuro, sistemas en granate): se lee mejor que sobre el fondo oscuro"]],
@@ -1416,7 +1417,7 @@ function parteHoy(){const P=partesVisibles();if(!P.length)return null;
   const sel=L.find(p=>p.modelo==PARTE_M)||L.find(p=>p.modelo==(PARTE||{}).modelo)||L[0];
   const vistos=new Set([ed]),otros=[];for(const p of ord)if(p.edicion&&!vistos.has(p.edicion)){vistos.add(p.edicion);otros.push(p)}
   return{f,L,sel,otros}}
-const SITREP={AM:"SITREP AM (Situation Report) // Parte Matutino",PM:"SITREP PM (Situation Report) // Parte Vespertino",FLASH:"🚨 SITREP FLASH // Parte Extraordinario"},SITREP_C={AM:"SITREP AM // PARTE MATUTINO",PM:"SITREP PM // PARTE VESPERTINO",FLASH:"SITREP FLASH // PARTE EXTRAORDINARIO"};
+const SITREP={AM:"SITREP AM (Situation Report) // Parte Matutino",PM:"SITREP PM (Situation Report) // Parte Vespertino",FLASH:"🚨 SITREP FLASH // Parte Extraordinario",ESP:"📡 SITREP ESPECIAL // A petición del Almirante"},SITREP_C={ESP:"SITREP ESPECIAL // A PETICIÓN DEL ALMIRANTE",AM:"SITREP AM // PARTE MATUTINO",PM:"SITREP PM // PARTE VESPERTINO",FLASH:"SITREP FLASH // PARTE EXTRAORDINARIO"};
 function marcaSis(t,dud){return esc(t||"").replace(/\[\[(.+?)\]\]/g,(m,n)=>{const raw=n.replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"');
   return(D&&(D.sistemas||{})[raw])?`<span data-s="${n}" style="color:#ff8c00;cursor:pointer;text-decoration:underline">${n}</span>`:`<b>${n}</b>${(dud||[]).includes(raw)?' <span title="La IA cita un sistema que no está en nuestros datos">⚠</span>':""}`})}
 const CINTA=`<div class="cinta">Esta transcripción puede contener errores de desencriptado · STOP</div>`;
@@ -1439,7 +1440,7 @@ function parteHTML(){if(!PARTE)return"";const H=parteHoy();if(!H)return"";
   const hoy=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),pub=H.sel.publicar_t||0;
   const tarde=H.f<hoy&&now()>pub+86400;   // ya deberia haber salido el de hoy
   const nu=H.sel.numero?` · PARTE N.º ${H.sel.numero}${H.sel.edicion?" · "+H.sel.edicion:""}`:"";
-  let h=`<div class="fija intel${H.sel.edicion=="FLASH"?" intelF":""}"><div class="intelK"><span>${H.sel.edicion=="FLASH"?"🚨":"🛰"} ${H.sel.edicion?SITREP_C[H.sel.edicion]||H.sel.edicion:"INFORME DE INTELIGENCIA"} · ${esc(diaTit(pub).toUpperCase())}${H.sel.edicion?"":nu}${tarde?' · <span style="color:#ffd228">EL DE HOY LLEGA CON RETRASO</span>':""}</span></div>${sello(H.sel,pub)}
+  let h=`<div class="fija intel${H.sel.edicion=="FLASH"?" intelF":""}"><div class="intelK"><span>${H.sel.edicion=="FLASH"?"🚨":H.sel.edicion=="ESP"?"📡":"🛰"} ${H.sel.edicion?SITREP_C[H.sel.edicion]||H.sel.edicion:"INFORME DE INTELIGENCIA"} · ${esc(diaTit(pub).toUpperCase())}${H.sel.edicion?"":nu}${tarde?' · <span style="color:#ffd228">EL DE HOY LLEGA CON RETRASO</span>':""}</span></div>${sello(H.sel,pub)}
   ${!parteRoto(H.sel)&&!H.sel.perdido&&("speechSynthesis" in window)?`<div class="vozb"><button data-voz="leer" class="favb">🔊 Escuchar parte</button><button data-voz="pausa" class="favb">Pausa</button><button data-voz="parar" class="favb">Parar</button></div>`:""}`;
   if(H.L.length>1)h+=`<div class="vper" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:4px">${H.L.map(p=>`<button data-pm="${esc(p.modelo)}" class="${p===H.sel?"on":""}">${esc(PARTE_NOM[p.modelo]||p.modelo)}</button>`).join("")}</div><div class="sub" style="margin-bottom:4px">Prueba: el mismo parte escrito por ${H.L.length} modelos, para elegir.</div>`;
   PARTE_VOZ=H.sel;
