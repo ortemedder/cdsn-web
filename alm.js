@@ -1,4 +1,4 @@
-// alm.js v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -18,6 +18,8 @@ const ARCH = {
         ayuda: "Miembros de CDSN tal cual salen en el juego (uno por fila). Sirve para las insignias doradas, «A avisar hoy» y la pestaña Miembros."}
 };
 const ESP = ["heredado *", "colonizado (arquitecto oculto)"];
+const PARTE = {nom: "📡 Parte", tipo: "parte", ayuda: "Pide un SITREP ESPECIAL a la IA ahora. Llega a La Crónica en unos minutos (cuesta en torno a 1 céntimo)."};
+let PT = {cuenta: false, nota: "", estado: "", run: null, info: null};
 let TIT0 = document.title, TAB = "op", ST = {}, MSG = "", BUSCA = {arq: "", mie: ""}, REVISA = null, OCUP = false;
 
 // ---------- utilidades ----------
@@ -135,12 +137,13 @@ function diff(a, b) {
 const dl = (id, L) => `<datalist id="${id}">${L.map(x => `<option value="${e_(x)}">`).join("")}</datalist>`;
 function pinta() {
   const v = $("#alm"); if (!v) return;
-  const S = ST[TAB], A = ARCH[TAB], t = tok(), rv = revisa(TAB);
+  const S = ST[TAB], A = ARCH[TAB] || PARTE, t = tok(), rv = TAB == "parte" ? {err: [], av: []} : revisa(TAB);
   let h = `<div class="almTop"><img src="sello-almirante.png" alt="Sello del almirante"><h1>ACCESO: ALMIRANTAZGO</h1>
 <span class="almK">${t ? `🔑 token guardado en este navegador${ST._caduca ? ` · caduca el ${e_(new Date(ST._caduca).toLocaleDateString("es-ES"))}` : ""} · <a href="#" data-a="olvida">olvidar</a>` : `<span style="color:#ffd228">🔒 solo lectura: falta el token</span> · <a href="#" data-a="token">poner token</a>`}
  · <a href="#" data-a="salir">volver a la web</a></span></div>`;
   if (MSG) h += `<div class="almMsg">${MSG}</div>`;
-  h += `<div class="almTabs">${Object.entries(ARCH).map(([k, x]) => `<button data-tab="${k}" class="${k == TAB ? "on" : ""}">${x.nom}${cambiado(k) ? " ●" : ""}</button>`).join("")}</div><div class="almBox">`;
+  h += `<div class="almTabs">${Object.entries(ARCH).map(([k, x]) => `<button data-tab="${k}" class="${k == TAB ? "on" : ""}">${x.nom}${cambiado(k) ? " ●" : ""}</button>`).join("")}<button data-tab="parte" class="${TAB == "parte" ? "on" : ""}">${PARTE.nom}</button></div><div class="almBox">`;
+  if (TAB == "parte") { if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML(); h += parteHTML() + `</div>`; v.innerHTML = h; return; }
   if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML();
   h += `<div class="almAy">${e_(A.ayuda)}</div>`;
   if (!S || S.cargando) h += `<p>Cargando ${e_(A.path)}…</p>`;
@@ -163,7 +166,7 @@ function tokenHTML() {
 <ol><li>Entra en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
 <li>Nombre: <i>almirantazgo</i> · Expiration: 1 año.</li>
 <li>Repository access: <b>Only select repositories</b> → <b>cdsn-datos</b> y <b>cdsn-web</b>.</li>
-<li>Permissions → Repository permissions → <b>Contents: Read and write</b> (nada más).</li>
+<li>Permissions → Repository permissions → <b>Contents: Read and write</b> y, para el botón 📡 Parte, <b>Actions: Read and write</b>.</li>
 <li>Generate token, cópialo y pégalo aquí:</li></ol>
 <div class="almRow"><input type="password" id="almTokIn" placeholder="github_pat_…" style="flex:1" autocomplete="off"><button data-a="tokOk" class="almB almP">Probar y guardar</button><button data-a="tokNo" class="almB">Ahora no</button></div>
 <div class="almAy" style="margin-top:6px">Se guarda solo en este navegador. No lo compartas: con él se puede cambiar la web y los datos.</div></div>`;
@@ -225,6 +228,65 @@ ${D_.length ? D_.map(([s, t]) => `<div class="${s == "+" ? "almMas" : "almMenos"
 ${bloq ? `<div class="almErr">Corrige los ${rv.err.length} errores de arriba para poder guardar.</div>` : sinTok ? `<div class="almErr">Para guardar hace falta el token.</div>` : ""}</div>`;
 }
 
+// ---------- 📡 Parte: SITREP ESPECIAL a petición del almirante (lanza el workflow «cronica» en modo especial) ----------
+const hm = t => t ? new Date(t * 1000).toLocaleString("es-ES", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "—";
+const ED = {AM: "SITREP AM", PM: "SITREP PM", FLASH: "SITREP FLASH", ESP: "SITREP ESPECIAL"};
+async function ghApi(metodo, ruta, cuerpo) {
+  const h = {"Accept": "application/vnd.github+json", "Authorization": "Bearer " + tok()}; if (cuerpo) h["Content-Type"] = "application/json";
+  const r = await fetch(API + ruta, {method: metodo, headers: h, body: cuerpo ? JSON.stringify(cuerpo) : undefined, cache: "no-store"});
+  let j = null; try { j = await r.json(); } catch (x) {}
+  if (!r.ok) { const e = new Error((j && j.message) || "HTTP " + r.status); e.status = r.status; throw e; } return j;
+}
+async function parteInfo() {
+  try {
+    const [c, e] = await Promise.all([fetch(`https://raw.githubusercontent.com/${DUENO}/cdsn-datos/main/cronica_ia.json?${Date.now()}`).then(r => r.json()),
+      fetch(`https://raw.githubusercontent.com/${DUENO}/cdsn-datos/main/cronica_estado.json?${Date.now()}`).then(r => r.json())]);
+    const P = (c.partes || []).filter(p => p.t).sort((a, b) => b.t - a.t);
+    PT.info = {ult: P[0], est: e};
+  } catch (x) { PT.info = {error: x.message}; }
+  pinta();
+}
+function proxPM() {
+  if (typeof D == "undefined" || !D || !D.tick_global) return null;
+  const e = (PT.info || {}).est || {}; let tg = D.tick_global;
+  if ((e.tick_parte || 0) >= tg) tg += 86400; return tg + 2 * 3600;
+}
+function parteHTML() {
+  const I = PT.info || {}, u = I.ult, pm = proxPM(), e = I.est || {};
+  const ocho = (e.ult_normal || e.enviado || 0) + 8 * 3600;
+  let h = `<div class="almAy">${e_(PARTE.ayuda)}</div>`;
+  h += `<div class="almPI"><div>Último parte: <b>${u ? e_((ED[u.edicion] || u.edicion || "parte") + " · N.º " + (u.numero || "?") + " · " + hm(u.t)) + (u.roto ? " · ⚠ roto" : "") : "…"}</b></div>
+<div>Próximo previsto: <b>${pm ? "SITREP PM hacia las " + e_(hm(pm)) : "—"}</b></div></div>`;
+  h += `<div class="almRow" style="align-items:flex-start"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="ptNo" ${PT.cuenta ? "" : "checked"} style="width:auto"> No retrasar el parte siguiente (el PM sale igual)</label></div>
+<div class="almAy" style="margin:6px 0 0">${PT.cuenta ? `Desmarcado: este parte ocupa el sitio del siguiente.${pm && pm < Math.max(Date.now() / 1000 + 8 * 3600, 0) ? " El PM de hoy no saldría (regla de 8 h)." : ""}` : "Marcado: es un parte extra; el AM/PM sale a su hora."}</div>
+<div class="almRow"><input id="ptNota" maxlength="300" placeholder="Indicación para la IA (opcional), p. ej.: céntrate en Burr y Lan Caihe" value="${e_(PT.nota)}" style="flex:1"></div>
+<div class="almRow"><button data-a="ptGo" class="almB almP"${!tok() || PT.estado == "enviando" || PT.estado == "en curso" ? " disabled" : ""}>📡 Generar SITREP ESPECIAL ahora</button><button data-a="ptRec" class="almB">↻ Actualizar</button></div>`;
+  if (PT.estado) h += `<div class="almMsg" style="margin:12px 0 0">${PT.estado == "enviando" ? "⏳ Enviando la orden a GitHub…" : PT.estado == "en curso" ? "⏳ Orden recibida: la IA está escribiendo el parte (unos minutos). Puedes cerrar esta pantalla." : PT.estado == "hecho" ? "✅ Parte recibido: ya está en La Crónica (recarga la web)." : "⚠ " + e_(PT.estado)}</div>`;
+  if (!tok()) h += `<div class="almErr">Hace falta el token (con permiso Actions: Read and write en cdsn-datos).</div>`;
+  return h;
+}
+async function parteGo() {
+  if (!confirm("¿Generar un SITREP ESPECIAL ahora?" + (PT.cuenta ? "\n\nOcupa el sitio del siguiente parte." : ""))) return;
+  PT.estado = "enviando"; pinta();
+  try {
+    const antes = Date.now();
+    await ghApi("POST", `/repos/${DUENO}/cdsn-datos/actions/workflows/cronica.yml/dispatches`, {ref: "main", inputs: {modo: "especial", cuenta: PT.cuenta ? "si" : "no", nota: PT.nota}});
+    PT.estado = "en curso"; pinta();
+    for (let i = 0; i < 80; i++) {          // vigilar hasta ~40 min
+      await new Promise(r => setTimeout(r, 30000));
+      const j = await ghApi("GET", `/repos/${DUENO}/cdsn-datos/actions/workflows/cronica.yml/runs?event=workflow_dispatch&per_page=1`);
+      const r = (j.workflow_runs || [])[0];
+      if (r && new Date(r.created_at).getTime() > antes - 60000 && r.status == "completed") {
+        PT.estado = r.conclusion == "success" ? "hecho" : "El trabajo terminó con fallo (" + r.conclusion + "). Míralo en GitHub → Actions → cronica.";
+        break;
+      }
+    }
+  } catch (x) {
+    PT.estado = x.status == 403 || x.status == 404 ? "El token no tiene permiso para lanzar el parte: añádele «Actions: Read and write» en cdsn-datos (GitHub → Settings → Fine-grained tokens → almirantazgo → Edit)." : "No se pudo: " + x.message;
+  }
+  parteInfo();
+}
+
 // ---------- editar ----------
 function fija(i, c, val) {
   const S = ST[TAB], l = S.L[i]; if (!l) return;
@@ -267,6 +329,7 @@ async function sube() {
 function eventos(v) {
   v.addEventListener("input", e => {
     const el = e.target;
+    if (el.id == "ptNota") { PT.nota = el.value; return; }
     if (el.id == "almTxt") { aTexto(el.value + (ST[TAB].fin ? "\n" : "")); return; }
     if (el.id == "almNfT") { const S = ST.nf, cab = S.L.filter(l => !l.del).slice(0, S._cab).map(l => l.t);
       const cuerpo = el.value.replace(/\s+$/, ""); const sep = cab.length && !cab[cab.length - 1].trim() ? [] : [""]; S.L = [...cab, ...(cuerpo ? [...sep, ...cuerpo.split("\n")] : [])].map(t => ({t}));
@@ -274,13 +337,13 @@ function eventos(v) {
     if (el.id == "almBusArq" || el.id == "almBusMie") { BUSCA[el.id == "almBusArq" ? "arq" : "mie"] = el.value; clearTimeout(v._tb); v._tb = setTimeout(() => { pinta(); const n = $("#" + el.id); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); return; }
     if (el.dataset.i != null && el.dataset.c) { fija(+el.dataset.i, el.dataset.c, el.value); clearTimeout(v._tp); v._tp = setTimeout(pinta, 600); }
   });
-  v.addEventListener("change", e => { const el = e.target; if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); pinta(); } });
+  v.addEventListener("change", e => { const el = e.target; if (el.id == "ptNo") { PT.cuenta = !el.checked; pinta(); return; } if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); pinta(); } });
   v.addEventListener("keydown", e => { if (e.key == "Enter" && /^almImp\d$/.test(e.target.id)) { impAnade(+e.target.id.slice(-1), e.target.value); pinta(); } });
   v.addEventListener("click", async e => {
     const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add]"); if (!el) return;
     if (el.tagName == "A") e.preventDefault();
     const S = ST[TAB];
-    if (el.dataset.tab) { TAB = el.dataset.tab; REVISA = null; MSG = ""; pinta(); carga(TAB); return; }
+    if (el.dataset.tab) { TAB = el.dataset.tab; REVISA = null; MSG = ""; pinta(); if (TAB == "parte") parteInfo(); else carga(TAB); return; }
     if (el.dataset.del != null) { S.L[+el.dataset.del].del = true; pinta(); return; }
     if (el.dataset.mv != null) { const i = +el.dataset.mv, n = nivDe(S.L, i), nom = S.L[i].t.trim(); S.L[i].del = true; impAnade(n == 1 ? 2 : 1, nom); pinta(); return; }
     if (el.dataset.add) { const x = $("#almImp" + el.dataset.add); impAnade(+el.dataset.add, x && x.value); pinta(); return; }
@@ -301,6 +364,8 @@ function eventos(v) {
     if (a == "revisa") { REVISA = TAB; pinta(); const d = $(".almDif"); if (d) d.scrollIntoView({behavior: "smooth", block: "center"}); return; }
     if (a == "cancela") { REVISA = null; pinta(); return; }
     if (a == "sube") { sube(); return; }
+    if (a == "ptGo") { parteGo(); return; }
+    if (a == "ptRec") { parteInfo(); return; }
     if (a == "nfQuita") { const t = $("#almNfT"); if (t && confirm("¿Quitar la noticia fija de La Crónica?")) { t.value = ""; t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
     if (a == "nfSep") { const t = $("#almNfT"); if (t) { t.value = t.value.replace(/\s+$/, "") + "\n---\nTitular\nTexto"; t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
   });
@@ -319,7 +384,7 @@ const CSS = `body.almOn>*:not(#alm){display:none!important}#alm{min-height:100vh
 .almB{background:#1a1208;color:#e8d9b8;border:1px solid #5a4020;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}.almB:disabled{opacity:.4;cursor:default}.almP{background:#ff8c00;color:#1a1208;border-color:#ff8c00}.almS{padding:5px 10px;font-size:12px}
 .almDif{margin-top:16px;border:1px dashed #66cbff;border-radius:8px;padding:10px 14px;font:13px ui-monospace,Consolas,monospace}.almDT{color:#66cbff;font-weight:700;margin-bottom:6px;letter-spacing:.08em}.almMas{color:#4cd964;white-space:pre-wrap}.almMenos{color:#ff6a60;white-space:pre-wrap}
 .almCols{display:grid;grid-template-columns:1fr 1fr;gap:18px}.almCol h3{margin:0 0 8px;color:#ffd228;font-size:15px}.almIt{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #2a1e10}.almIt span{flex:1}
-.almMie{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 16px}.almNf{display:grid;grid-template-columns:1fr 1fr;gap:18px}.almTok{border:1px solid #ffd228;border-radius:8px;padding:12px 16px;margin-bottom:14px;background:rgba(255,210,40,.05)}.almTok a{color:#66cbff}.almTok li{margin:3px 0}
+.almMie{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 16px}.almNf{display:grid;grid-template-columns:1fr 1fr;gap:18px}.almTok{border:1px solid #ffd228;border-radius:8px;padding:12px 16px;margin-bottom:14px;background:rgba(255,210,40,.05)}.almTok a{color:#66cbff}.almTok li{margin:3px 0}.almPI{display:grid;gap:4px;padding:10px 12px;border:1px solid #5a4020;border-radius:8px;margin-bottom:10px}
 .almTabs,.almBox,.almMsg{max-width:1000px;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}.almTabs{padding:14px 0 0}.almTop{justify-content:center}.almTop>*{max-width:1000px}
 @media(max-width:1040px){.almTabs,.almBox,.almMsg{margin-left:12px!important;margin-right:12px!important}}
 @media(max-width:800px){.almCols,.almNf{grid-template-columns:1fr}.almBox,.almMsg{margin:0 8px}.almTabs{padding:10px 8px 0}}`;
@@ -327,7 +392,7 @@ function abre() {
   if (!$("#almCss")) { const s = document.createElement("style"); s.id = "almCss"; s.textContent = CSS; document.head.appendChild(s); }
   let v = $("#alm"); if (!v) { v = document.createElement("div"); v.id = "alm"; document.body.appendChild(v); eventos(v); }
   TIT0 = document.title.startsWith("Almirantazgo") ? TIT0 : document.title; document.body.classList.add("almOn"); document.title = "Almirantazgo · CDSN"; window.scrollTo(0, 0);
-  pinta(); carga(TAB);
+  pinta(); if (TAB == "parte") parteInfo(); else carga(TAB);
   if (!sisCDSN().length) { const t = setInterval(() => { if (sisCDSN().length) { clearInterval(t); pinta(); } }, 1000); setTimeout(() => clearInterval(t), 30000); }
 }
 function cierra() { document.body.classList.remove("almOn"); document.title = TIT0; }
