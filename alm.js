@@ -14,6 +14,8 @@ const ARCH = {
         ayuda: "Los sistemas que no queremos perder. Nivel 1 (◆): controlarlos. Nivel 2 (◇): no perder presencia. Sus alertas van siempre primero y pueden lanzar el FLASH."},
   arq: {repo: "cdsn-datos", path: "arquitectos.txt", nom: "🏗 Arquitectos", tipo: "arq",
         ayuda: "Quién colonizó cada sistema. Si es un CMDR de CDSN, la web le avisa cuando su sistema está en peligro. «heredado *» = anterior a la colonización. El escucha añade al final los sistemas nuevos."},
+  an:  {repo: "cdsn-datos", path: "anuncios.txt", nom: "📢 Anuncios", tipo: "an",
+        ayuda: "Anuncios al final del informe de la IA, uno distinto cada día. Primera línea = titular; una línea con ~ = subtítulo; «pie: …» = pie; el resto, el texto (**negrita**). --- separa anuncios."},
   mie: {repo: "cdsn-web", path: "miembros.txt", nom: "👥 Miembros", tipo: "mie",
         ayuda: "Miembros de CDSN tal cual salen en el juego (uno por fila). Sirve para las insignias doradas, «A avisar hoy» y la pestaña Miembros."}
 };
@@ -148,7 +150,7 @@ function pinta() {
   h += `<div class="almAy">${e_(A.ayuda)}</div>`;
   if (!S || S.cargando) h += `<p>Cargando ${e_(A.path)}…</p>`;
   else if (S.error) h += `<p class="almErr">⚠ ${e_(S.error)}</p>`;
-  else h += ({op: pintaOp, nf: pintaNf, imp: pintaImp, arq: pintaArq, mie: pintaMie})[A.tipo]();
+  else h += ({op: pintaOp, nf: pintaNf, an: pintaNf, imp: pintaImp, arq: pintaArq, mie: pintaMie})[A.tipo]();
   if (S && S.L) {
     h += `<div class="almRow"><button data-a="texto" class="almB">📝 ${S.verTexto ? "Ver como tabla" : "Ver como texto"}</button><span style="flex:1"></span>
 <button data-a="descarta" class="almB"${cambiado(TAB) ? "" : " disabled"}>Descartar cambios</button>
@@ -182,10 +184,14 @@ function pintaOp() {
     `</table>${F.length ? "" : '<p class="almAy">No hay operaciones.</p>'}<div class="almRow"><button data-a="nuevo" class="almB">＋ Añadir operación</button></div>`;
 }
 function pintaNf() {
-  const S = ST.nf, cab = [], cuerpo = []; let enCab = true;
+  const S = ST[TAB], cab = [], cuerpo = []; let enCab = true;
   S.L.forEach(l => { if (l.del) return; if (enCab && esCom(l.t)) cab.push(l.t); else { enCab = false; cuerpo.push(l.t); } });
   S._cab = cab.length;
   const txt = cuerpo.join("\n").replace(/^\n+|\n+$/g, "");
+  if (TAB == "an") { const A = typeof leeAnuncios == "function" ? leeAnuncios(txt) : [];
+    return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="TITULAR&#10;~ subtítulo&#10;texto…&#10;pie: …">${e_(txt)}</textarea>
+<div class="almRow"><button data-a="nfSep" class="almB">＋ Otro anuncio (---)</button></div></div>
+<div><b>Vista previa (${A.length} anuncio${A.length == 1 ? "" : "s"}; uno por día)</b><div style="background:#efe2c4;padding:6px;border-radius:8px">${A.map((x, i) => anuncioHTML(A, i)).join("") || '<p style="color:#2b1f12">Sin anuncios.</p>'}</div></div></div>`; }
   const N = txt.split(/^---\s*$/m).map(b => b.split("\n").filter(l => !l.trim().startsWith("#")).join("\n").trim()).filter(Boolean).map(b => { const [t, ...x] = b.split("\n"); return [t, x.join("\n").trim()]; });
   const ng = typeof negritas == "function" ? negritas : e_;
   return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="Titular&#10;Texto de la noticia…">${e_(txt)}</textarea>
@@ -331,7 +337,7 @@ function eventos(v) {
     const el = e.target;
     if (el.id == "ptNota") { PT.nota = el.value; return; }
     if (el.id == "almTxt") { aTexto(el.value + (ST[TAB].fin ? "\n" : "")); return; }
-    if (el.id == "almNfT") { const S = ST.nf, cab = S.L.filter(l => !l.del).slice(0, S._cab).map(l => l.t);
+    if (el.id == "almNfT") { const S = ST[TAB], cab = S.L.filter(l => !l.del).slice(0, S._cab).map(l => l.t);
       const cuerpo = el.value.replace(/\s+$/, ""); const sep = cab.length && !cab[cab.length - 1].trim() ? [] : [""]; S.L = [...cab, ...(cuerpo ? [...sep, ...cuerpo.split("\n")] : [])].map(t => ({t}));
       clearTimeout(S._tm); S._tm = setTimeout(() => { const p = el.selectionStart; pinta(); const n = $("#almNfT"); if (n) { n.focus(); n.setSelectionRange(p, p); } }, 400); return; }
     if (el.id == "almBusArq" || el.id == "almBusMie") { BUSCA[el.id == "almBusArq" ? "arq" : "mie"] = el.value; clearTimeout(v._tb); v._tb = setTimeout(() => { pinta(); const n = $("#" + el.id); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); return; }
@@ -367,7 +373,7 @@ function eventos(v) {
     if (a == "ptGo") { parteGo(); return; }
     if (a == "ptRec") { parteInfo(); return; }
     if (a == "nfQuita") { const t = $("#almNfT"); if (t && confirm("¿Quitar la noticia fija de La Crónica?")) { t.value = ""; t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
-    if (a == "nfSep") { const t = $("#almNfT"); if (t) { t.value = t.value.replace(/\s+$/, "") + "\n---\nTitular\nTexto"; t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
+    if (a == "nfSep") { const t = $("#almNfT"); if (t) { t.value = t.value.replace(/\s+$/, "") + (TAB == "an" ? "\n---\nTITULAR\n~ subtítulo\ntexto del anuncio\npie: …" : "\n---\nTitular\nTexto"); t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
   });
 }
 
