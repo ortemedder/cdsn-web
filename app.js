@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.66";
+const VERSION="v1.67";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.67","28/11/2026",["🛰 Aviso de nueva versión: cuando hay una versión nueva de la web sale abajo un satélite emitiendo; al tocarlo se actualiza al momento (adiós a quedarse en una versión vieja por la caché)"]],
  ["v1.66","28/11/2026",["🛡 Las noticias y tareas de «posible ataque» o «actividad inusual» en un sistema con operación propia ya no salen en rojo: salen como OPERACIÓN PROPIA, con lo que estamos haciendo (p. ej. Burr)"]],
  ["v1.65","28/11/2026",["El aviso ⚠ TRANSMISIÓN INTERCEPTADA parpadea mucho más despacio"]],
  ["v1.64","28/11/2026",["📜 LLAMADA A FILAS con 4 dibujos que van cambiando: uno distinto cada día"]],
@@ -1516,3 +1517,13 @@ function voz(acc){const S=window.speechSynthesis;if(!S)return;
 // ---------- v1.56: ACCESO: ALMIRANTAZGO (alm.js se carga solo al abrir …/#almirantazgo) ----------
 function almRuta(){if(location.hash=="#almirantazgo"){if(window.ALM)ALM.abre();else if(!document.getElementById("almJs")){const s=document.createElement("script");s.id="almJs";s.src="alm.js?v="+VERSION;document.body.appendChild(s)}}else if(window.ALM)ALM.cierra()}
 addEventListener("hashchange",almRuta);almRuta();
+
+// ---------- v1.67: aviso de NUEVA VERSIÓN (satélite emitiendo). Mira cada 10 min y al volver a la app ----------
+let NVV="";
+async function miraVersion(){if(document.hidden||NVV)return;
+  try{const t=await(await fetch("app.js?nv="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const VERSION="(v[\d.]+)"/);
+    if(m&&m[1]!=VERSION){NVV=m[1];const b=document.createElement("button");b.id="nuevaV";b.innerHTML=`<span class="sat">🛰<i></i><i></i><i></i></span><span><b>Nueva versión ${esc(NVV)}</b><br><small>toca para actualizar</small></span>`;
+      b.onclick=async()=>{b.disabled=true;b.querySelector("small").textContent="actualizando…";
+        try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();const K=await caches.keys();await Promise.all(K.map(k=>caches.delete(k)))}catch(x){}
+        location.reload()};document.body.appendChild(b)}}catch(x){}}
+setTimeout(miraVersion,6000);setInterval(miraVersion,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)miraVersion()});
