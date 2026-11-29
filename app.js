@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.77";
+const VERSION="v1.78";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.78","29/11/2026",["📰 Botón de La Crónica abajo a la derecha en todas las pestañas: el globo dorado dice cuántas noticias hay desde la última vez que la abriste y, si hay un parte nuevo de la IA, late con el color de su riesgo. Al tocarlo se abre La Crónica","El escudo de la cabecera también abre La Crónica y lleva un punto dorado mientras haya un parte sin leer"]],
  ["v1.77","29/11/2026",["⏭ Una sola hora del próximo tick en toda la web (cabecera, Llamada a filas, La Crónica) y en el Almirantazgo; con el escucha v12.7 la calcula él para todos"]],
  ["v1.76","29/11/2026",["◆ Menos repetición: las tarjetas (Territorio, Alertas, Tráfico) y las franjas salen solo en Hoy; en el Radar, solo la franja roja de lo crítico; en el resto, la línea resumen, que al tocarla lleva a Hoy","«A avisar hoy» en texto seguido, un CMDR detrás de otro","«Alrededor» agrupado por sistema nuestro: cuántas facciones en expansión pueden llegar y cuántas están a punto de empezar (toca para ver la lista). Fuera las que no alcanzan ningún sistema nuestro y los datos de más de 7 días"]],
  ["v1.75","29/11/2026",["◆ La pestaña Hoy vuelve a ir rápida: «Alrededor» enseña las 15 expansiones más cercanas a nuestros sistemas (había más de 2.000; con un botón para verlas todas)"]],
@@ -361,7 +362,7 @@ function pinta(){
   const tot=F.length,ctrl=F.filter(f=>f.s.ctrl).length,al=F.filter(f=>f.niv).length,traf=F.reduce((a,f)=>a+f.traf,0);
   let tg=tickProx();
   window.TG=tg;   // v1.39: para la cinta del parte
-  pintaResumen(F,tot,ctrl,traf);
+  pintaResumen(F,tot,ctrl,traf);try{botonCro()}catch(e){}
   const tm=document.getElementById("tickmini");if(tm){tm.textContent=" · ⏭ "+(tg?hora(tg):"…");tm.title=tg?"Próximo tick, aproximado":"Próximo tick: el escucha aún lo está aprendiendo"}
   if(q)F=F.filter(f=>f.sys.toLowerCase().includes(q));
   if(document.getElementById("fc").checked)F=F.filter(f=>f.s.ctrl);
@@ -627,7 +628,7 @@ function vista(v){
   if(!VISTAS[v])v="tabla";contarVisita(v);try{localStorage.setItem("cdsn_vista",v)}catch(e){}
   for(const[k,id]of Object.entries(VISTAS))document.getElementById(id).hidden=k!=v;
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));
-  document.body.classList.toggle("lectura",v=="cro");document.body.classList.toggle("enHoy",v=="hoy");document.body.classList.toggle("enRadar",v=="radar");   // v1.76: tarjetas y franjas solo donde hacen falta
+  if(v=="cro")leidaCro();document.body.classList.toggle("lectura",v=="cro");document.body.classList.toggle("enHoy",v=="hoy");document.body.classList.toggle("enRadar",v=="radar");   // v1.76: tarjetas y franjas solo donde hacen falta
 document.body.classList.remove("menuAb");barLectura();   // v1.38: modo lectura en La Cronica
   if(v=="radar"&&!R_.on){R_.on=true;R_.t0=0;requestAnimationFrame(dibuja)}if(v!="radar")R_.on=false;
   if(v=="hoy")pintaHoy();if(v=="pp")pintaPP();if(v=="vis")pintaVis();if(v=="evo")pintaEvo();if(v=="gra")pintaGra();if(v=="cro")pintaCro();if(v=="con")pintaCon();if(v=="arq")pintaArq();if(v=="mie")pintaMie();if(v=="anq")pintaAnq();
@@ -1493,6 +1494,20 @@ function ppProb(s){const pp=s.pp||{},pot=pp.pot||(pp.pots||[])[0];if(!pot)return
 function resistHTML(s){if(s.inf==null)return"";const r=resist(s),col={alta:"#4cd964",media:"#ffd60a",baja:"#ff5050"}[r.niv];
   return`<div style="margin:6px 0;padding:6px 8px;border:1px solid ${col};border-radius:8px;background:rgba(255,255,255,.03)">🛡 <b style="color:${col}">Resistencia ${r.niv.toUpperCase()}</b> <span class="sub">(${r.p} de 10)</span><div class="sub">${r.r.map(esc).join(" · ")}</div>${r.mi.an.length?`<div class="sub">💍 Anillos: ${r.mi.an.map(([k,v])=>`${esc(k.replace(s.sys+" ",""))} (${esc(v.c)}${v.res?", "+esc(v.res):""})`).join(" · ")}</div>`:""}${r.mi.hot.length?`<div class="sub">🔥 Hotspots: ${r.mi.hot.map(([k,v])=>`${esc(k.replace(s.sys+" ",""))}: ${Object.entries(v).filter(([x])=>x!="t").map(([x,n])=>esc(mes(x))+(n>1?" ×"+n:"")).join(", ")}`).join(" · ")}</div>`:""}${r.mi.compra.length?`<div class="sub">💰 Compran: ${r.mi.compra.slice(0,4).map(m=>`${esc(m.n)} a ${m.p.toLocaleString("es")} en ${esc(m.e)}`).join(" · ")}</div>`:""}${r.ov.length?`<div class="sub">⛏ Overlaps cerca: ${r.ov.map(o=>`<b>${esc(o[1])}</b> en ${esc(o[0])}${CP(o[0])} ${o[2]<1?"(aquí)":c1(o[2])+" ly"}`).join(" · ")}</div>`:""}</div>`}
 
+// ---------- v1.78: botón flotante de La Crónica y punto en el logo (lo leído se guarda en cada móvil) ----------
+function visCro(){try{let v=+localStorage.getItem("cdsn_cro_v")||0;if(!v){v=now();localStorage.setItem("cdsn_cro_v",v)}return v}catch(e){return now()}}
+function leidaCro(){try{localStorage.setItem("cdsn_cro_v",now())}catch(e){}botonCro()}
+function botonCro(){const b=document.getElementById("fabCro"),pt=document.getElementById("logoPt");if(!b||!D)return;
+  if(document.body.classList.contains("lectura"))try{localStorage.setItem("cdsn_cro_v",now())}catch(e){}
+  const v=visCro(),N=(D.noticias||[]).filter(n=>n[2]!="escucha"&&(+n[0]||0)>v).length;
+  let p=null;try{const ph=parteHoy();p=ph&&ph.sel}catch(e){}
+  const tp=p?(p.t||p.publicar_t||0):0,pn=!!p&&tp>v&&now()-tp<86400,r=p?(p.roto||p.perdido?"alto":(p.riesgo||"medio")):"";
+  const n=N+(pn?1:0),g=b.querySelector("span");g.textContent=n>99?"99+":n;g.hidden=!n;
+  b.className=pn?"late "+r:n?"nuevo":"";b.title=pn?"La Crónica de Sion: parte nuevo de la IA":n?`La Crónica de Sion: ${n} noticia${n==1?"":"s"} nueva${n==1?"":"s"}`:"La Crónica de Sion";
+  if(pt)pt.hidden=!pn}
+document.getElementById("fabCro").onclick=()=>{vista("cro");scrollTo(0,0)};
+document.getElementById("logoCro").onclick=()=>{vista("cro");scrollTo(0,0)};
+setInterval(()=>{cargaParte().then(botonCro)},10*60e3);setTimeout(()=>{cargaParte().then(botonCro)},4000);
 // ---------- v1.28: Parte del dia (IA, cronica_ia.json de cdsn-datos; lo escribe tools/cronica.py a las 15:00) ----------
 const PARTE_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/cronica_ia.json";
 var PARTE=null,PARTE_T=0,PARTE_M="",PARTE_ANT="";
