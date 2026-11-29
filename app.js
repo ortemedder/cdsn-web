@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.72";
+const VERSION="v1.73";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.73","29/11/2026",["🛰 El botón de nueva versión ya actualiza de verdad: antes, la caché del navegador podía seguir sirviendo la versión vieja unos minutos"]],
  ["v1.72","29/11/2026",["◆ Los imprescindibles pasan a llamarse BASTIONES. Arriba de «qué hacer hoy» (en Hoy y en el parte) una línea con su estado; al tocarla, la lista con 🟢🟠🔴","🎡 Ruleta en Hoy: «¿Qué te apetece hacer hoy?» (combate, comercio, exploración, misiones o sorpréndeme) y te propone la mejor tarea para eso","Qué hacer hoy por objetivos: 🛡 Defender · ⚔ Ganar · 📈 Crecer · 👁 Mantener la vista (datos viejos), con iconos de qué hace falta (⚔ 📦 📜 🔭 🚀), también en el parte de la IA"]],
  ["v1.71","29/11/2026",["⚙ Ajustes en el Almirantazgo: interruptores para encender o apagar anuncios, bitácora, LLAMADA A FILAS, comunicados, operaciones propias, el SITREP FLASH automático y el aviso de nueva versión","🟢/⚪ Cada operación, anuncio, noticia fija y entrada de la bitácora se puede apagar sin borrarla ([off])"]],
  ["v1.70","29/11/2026",["📖 BITÁCORA: anécdotas y efemérides del escuadrón (récords de tráfico, victorias, sistemas nuevos) en un panel como el de servicios de las estaciones. Sale en La Crónica y en su sección 📖 Bitácora. El almirante aprueba o descarta las propuestas y escribe anécdotas desde el Almirantazgo","Anuncios, dibujos de LLAMADA A FILAS y entradas de la bitácora cambian cada 5 minutos, al azar y sin repetir, con un fundido suave"]],
@@ -1622,6 +1623,7 @@ async function miraVersion(){if(document.hidden||NVV||!ON("nueva_version"))retur
   try{const t=await(await fetch("app.js?nv="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const VERSION="(v[\d.]+)"/);
     if(m&&m[1]!=VERSION){NVV=m[1];const b=document.createElement("button");b.id="nuevaV";b.innerHTML=`<span class="sat">🛰<i></i><i></i><i></i></span><span><b>Nueva versión ${esc(NVV)}</b><br><small>toca para actualizar</small></span>`;
       b.onclick=async()=>{b.disabled=true;b.querySelector("small").textContent="actualizando…";
-        try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();const K=await caches.keys();await Promise.all(K.map(k=>caches.delete(k)))}catch(x){}
+        try{await Promise.all(["./","index.html","app.js","alm.js","sw.js"].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})));   // v1.73: renueva también la caché del navegador
+          const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();const K=await caches.keys();await Promise.all(K.map(k=>caches.delete(k)))}catch(x){}
         location.reload()};document.body.appendChild(b)}}catch(x){}}
 setTimeout(miraVersion,6000);setInterval(miraVersion,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)miraVersion()});
