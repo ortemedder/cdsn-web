@@ -246,6 +246,12 @@ body.confondo .fija.bando,.fija.bando{background:radial-gradient(circle at 88% 4
 #fabCro span{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:#ffd228;color:#2a1a06;font:700 12px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px}#fabCro span[hidden]{display:none}
 #logoPt{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#ffd228;border:2px solid #0d0904;animation:logoPt 2s infinite}#logoPt[hidden]{display:none}
 @keyframes logoPt{0%,100%{opacity:1}50%{opacity:.35}}body.lectura #fabCro{display:none}@media print{#fabCro{display:none}}   /* v1.78: botón de La Crónica y logo */
+.dpC{margin:14px 0;padding:10px 12px;font-family:system-ui,sans-serif;border:1px solid #2f6f9a;border-radius:10px;background:rgba(10,30,50,.55);font-size:13px;line-height:1.7}
+.dpC summary{cursor:pointer;list-style:none}.dpC summary::-webkit-details-marker{display:none}.dpK{font:700 11px ui-monospace,Consolas,monospace;letter-spacing:.12em;color:#66cbff}
+.dpC[open] summary{margin-bottom:6px}.dpL{margin:3px 0}.dpC .avs{text-decoration:underline dotted;cursor:pointer}.dpA{margin:0 0 12px}
+.dpRow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.dpRow>*{flex:1 1 320px;min-width:0}.dpRow>.dpC{margin:14px 0}
+.dpHoy{display:flex;flex-direction:column}.dpHoy>.dpF{order:-1;margin:4px 0 10px}.dpIzq{min-width:0}
+@media (min-width:900px){.dpHoy{flex-direction:row;gap:16px;align-items:flex-start}.dpIzq{flex:1}.dpHoy>.dpF{order:0;width:360px;flex:0 0 360px;margin:4px 0 12px}}   /* v1.79: desde el último parte */
 </style></head><body>
 <div id="arranque" style="position:fixed;inset:0;z-index:99;background:#0d0904;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8vh;box-sizing:border-box;gap:14px;transition:opacity .6s">
 <div style="position:absolute;inset:0;background:url(arranque.jpg) 52% center/cover no-repeat;filter:brightness(.78) saturate(1.1)"></div>

@@ -279,6 +279,7 @@ function parteHTML() {
   const I = PT.info || {}, u = I.ult, pm = proxPM(), e = I.est || {};
   const ocho = (e.ult_normal || e.enviado || 0) + 8 * 3600;
   let h = `<div class="almAy">${e_(PARTE.ayuda)}</div>`;
+  try { if (typeof desdeParte == "function") h += desdeParte("alm"); } catch (x) {}   // v1.79
   h += `<div class="almPI"><div>Último parte: <b>${u ? e_((ED[u.edicion] || u.edicion || "parte") + " · N.º " + (u.numero || "?") + " · " + hm(u.t)) + (u.roto ? " · ⚠ roto" : "") : "…"}</b></div>
 <div>Próximo previsto: <b>${pm ? "SITREP PM hacia las " + e_(hm(pm)) : "—"}</b></div></div>`;
   h += `<div class="almRow" style="align-items:flex-start"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="ptNo" ${PT.cuenta ? "" : "checked"} style="width:auto"> No retrasar el parte siguiente (el PM sale igual)</label></div>
