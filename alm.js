@@ -1,4 +1,4 @@
-// alm.js v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -155,8 +155,8 @@ function pinta() {
     h += `<div class="almRow"><button data-a="texto" class="almB">📝 ${S.verTexto ? "Ver como tabla" : "Ver como texto"}</button><span style="flex:1"></span>
 <button data-a="descarta" class="almB"${cambiado(TAB) ? "" : " disabled"}>Descartar cambios</button>
 <button data-a="revisa" class="almB almP"${cambiado(TAB) ? "" : " disabled"}>💾 Revisar y guardar</button></div>`;
-    if (rv.err.length || rv.av.length) h += `<div class="almChk">${rv.err.map(x => `<div class="almErr">⚠ ${e_(x)}</div>`).join("")}${rv.av.map(x => `<div class="almAv">ℹ ${e_(x)}</div>`).join("")}</div>`;
-    if (REVISA == TAB) h += revisaHTML(rv);
+    h += `<div class="almChk" id="almChk">${chkHTML(rv)}</div>`;
+    h += `<div id="almDifW">${REVISA == TAB ? revisaHTML(rv) : ""}</div>`;
   }
   h += `</div>` + dl("almSis", sisCDSN().sort()) + dl("almArq", [...ESP, ...miembros().sort()]);
   const foco = document.activeElement && document.activeElement.dataset ? [document.activeElement.dataset.i, document.activeElement.dataset.c, document.activeElement.selectionStart] : null;
@@ -183,20 +183,24 @@ function pintaOp() {
       return `<tr><td>${inp(i, "sys", o.sys, `list="almSis" class="${malo ? "mal" : o.sys ? "ok" : ""}" placeholder="sistema"`)}</td><td>${inp(i, "q", o.q, 'placeholder="qué estamos haciendo"')}</td><td><input type="date" data-i="${i}" data-c="f" value="${e_(o.f)}" class="${o.f && o.f < hoyIso() ? "mal" : ""}"></td><td><button class="almDel" data-del="${i}" title="Borrar">🗑</button></td></tr>`; }).join("") +
     `</table>${F.length ? "" : '<p class="almAy">No hay operaciones.</p>'}<div class="almRow"><button data-a="nuevo" class="almB">＋ Añadir operación</button></div>`;
 }
-function pintaNf() {
+function nfTexto() {    // cabecera (comentarios) + cuerpo de noticia_fija.txt / anuncios.txt
   const S = ST[TAB], cab = [], cuerpo = []; let enCab = true;
   S.L.forEach(l => { if (l.del) return; if (enCab && esCom(l.t)) cab.push(l.t); else { enCab = false; cuerpo.push(l.t); } });
   S._cab = cab.length;
-  const txt = cuerpo.join("\n").replace(/^\n+|\n+$/g, "");
+  return cuerpo.join("\n").replace(/^\n+|\n+$/g, "");
+}
+function prevHTML(txt) {   // v1.69: solo la vista previa (se actualiza mientras escribes sin tocar el cuadro de texto)
   if (TAB == "an") { const A = typeof leeAnuncios == "function" ? leeAnuncios(txt) : [];
-    return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="TITULAR&#10;~ subtítulo&#10;texto…&#10;pie: …">${e_(txt)}</textarea>
-<div class="almRow"><button data-a="nfSep" class="almB">＋ Otro anuncio (---)</button></div></div>
-<div><b>Vista previa (${A.length} anuncio${A.length == 1 ? "" : "s"}; uno por día)</b><div style="background:#efe2c4;padding:6px;border-radius:8px">${A.map((x, i) => anuncioHTML(A, i)).join("") || '<p style="color:#2b1f12">Sin anuncios.</p>'}</div></div></div>`; }
+    return `<b>Vista previa (${A.length} anuncio${A.length == 1 ? "" : "s"})</b><div style="background:#efe2c4;padding:6px;border-radius:8px">${A.map((x, i) => anuncioHTML(A, i)).join("") || '<p style="color:#2b1f12">Sin anuncios.</p>'}</div>`; }
   const N = txt.split(/^---\s*$/m).map(b => b.split("\n").filter(l => !l.trim().startsWith("#")).join("\n").trim()).filter(Boolean).map(b => { const [t, ...x] = b.split("\n"); return [t, x.join("\n").trim()]; });
   const ng = typeof negritas == "function" ? negritas : e_;
-  return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="Titular&#10;Texto de la noticia…">${e_(txt)}</textarea>
-<div class="almRow"><button data-a="nfQuita" class="almB">Quitar la noticia fija</button><button data-a="nfSep" class="almB">＋ Otra noticia (---)</button></div></div>
-<div><b>Vista previa</b>${N.length ? N.map(([t, x]) => `<div class="fija"><div class="porK">📌 COMUNICADO DEL ALMIRANTE</div><div class="porT">${ng(t)}</div>${x ? `<div class="porE">${ng(x).replace(/\n/g, "<br>")}</div>` : ""}</div>`).join("") : '<p class="almAy">Sin noticia fija: no sale nada en La Crónica.</p>'}</div></div>`;
+  return `<b>Vista previa</b>${N.length ? N.map(([t, x]) => `<div class="fija"><div class="porK">📌 COMUNICADO DEL ALMIRANTE</div><div class="porT">${ng(t)}</div>${x ? `<div class="porE">${ng(x).replace(/\n/g, "<br>")}</div>` : ""}</div>`).join("") : '<p class="almAy">Sin noticia fija: no sale nada en La Crónica.</p>'}`;
+}
+function pintaNf() {
+  const txt = nfTexto(), an = TAB == "an";
+  return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="${an ? "TITULAR&#10;~ subtítulo&#10;texto…&#10;pie: …" : "Titular&#10;Texto de la noticia…"}">${e_(txt)}</textarea>
+<div class="almRow">${an ? "" : '<button data-a="nfQuita" class="almB">Quitar la noticia fija</button>'}<button data-a="nfSep" class="almB">＋ ${an ? "Otro anuncio" : "Otra noticia"} (---)</button></div></div>
+<div id="almPrev">${prevHTML(txt)}</div></div>`;
 }
 function pintaImp() {
   if (ST.imp.verTexto) return pintaTexto();
@@ -293,6 +297,17 @@ async function parteGo() {
   parteInfo();
 }
 
+const chkHTML = rv => rv.err.map(x => `<div class="almErr">⚠ ${e_(x)}</div>`).join("") + rv.av.map(x => `<div class="almAv">ℹ ${e_(x)}</div>`).join("");
+// v1.69: mientras escribes no se redibuja la pantalla (el cursor y el scroll se quedan donde están): solo avisos, vista previa y botones
+function ligero() {
+  if (!ST[TAB] || !ST[TAB].L) return;
+  const rv = revisa(TAB), c = $("#almChk"); if (c) c.innerHTML = chkHTML(rv);
+  const p = $("#almPrev"); if (p) p.innerHTML = prevHTML(nfTexto());
+  const d = $("#almDifW"); if (d) d.innerHTML = REVISA == TAB ? revisaHTML(rv) : "";
+  for (const b of document.querySelectorAll("#alm .almTabs button[data-tab]")) { const k = b.dataset.tab; if (ARCH[k]) b.textContent = ARCH[k].nom + (cambiado(k) ? " ●" : ""); }
+  for (const b of document.querySelectorAll('#alm [data-a="descarta"],#alm [data-a="revisa"]')) b.disabled = !cambiado(TAB);
+}
+
 // ---------- editar ----------
 function fija(i, c, val) {
   const S = ST[TAB], l = S.L[i]; if (!l) return;
@@ -336,14 +351,16 @@ function eventos(v) {
   v.addEventListener("input", e => {
     const el = e.target;
     if (el.id == "ptNota") { PT.nota = el.value; return; }
-    if (el.id == "almTxt") { aTexto(el.value + (ST[TAB].fin ? "\n" : "")); return; }
+    if (el.id == "almTxt") { aTexto(el.value + (ST[TAB].fin ? "\n" : "")); clearTimeout(v._tt); v._tt = setTimeout(ligero, 400); return; }
     if (el.id == "almNfT") { const S = ST[TAB], cab = S.L.filter(l => !l.del).slice(0, S._cab).map(l => l.t);
       const cuerpo = el.value.replace(/\s+$/, ""); const sep = cab.length && !cab[cab.length - 1].trim() ? [] : [""]; S.L = [...cab, ...(cuerpo ? [...sep, ...cuerpo.split("\n")] : [])].map(t => ({t}));
-      clearTimeout(S._tm); S._tm = setTimeout(() => { const p = el.selectionStart; pinta(); const n = $("#almNfT"); if (n) { n.focus(); n.setSelectionRange(p, p); } }, 400); return; }
+      clearTimeout(S._tm); S._tm = setTimeout(ligero, 300); return; }
     if (el.id == "almBusArq" || el.id == "almBusMie") { BUSCA[el.id == "almBusArq" ? "arq" : "mie"] = el.value; clearTimeout(v._tb); v._tb = setTimeout(() => { pinta(); const n = $("#" + el.id); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); return; }
-    if (el.dataset.i != null && el.dataset.c) { fija(+el.dataset.i, el.dataset.c, el.value); clearTimeout(v._tp); v._tp = setTimeout(pinta, 600); }
+    if (el.dataset.i != null && el.dataset.c) { fija(+el.dataset.i, el.dataset.c, el.value);
+      if (el.dataset.c == "sys") { const S_ = sisCDSN(); el.classList.toggle("mal", !!el.value && S_.length > 0 && !S_.some(x => x.toLowerCase() == el.value.trim().toLowerCase())); el.classList.toggle("ok", !!el.value && !el.classList.contains("mal")); }
+      clearTimeout(v._tp); v._tp = setTimeout(ligero, 400); }
   });
-  v.addEventListener("change", e => { const el = e.target; if (el.id == "ptNo") { PT.cuenta = !el.checked; pinta(); return; } if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); pinta(); } });
+  v.addEventListener("change", e => { const el = e.target; if (el.id == "ptNo") { PT.cuenta = !el.checked; pinta(); return; } if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); el.classList.toggle("mal", !!el.value && el.value < hoyIso()); ligero(); } });
   v.addEventListener("keydown", e => { if (e.key == "Enter" && /^almImp\d$/.test(e.target.id)) { impAnade(+e.target.id.slice(-1), e.target.value); pinta(); } });
   v.addEventListener("click", async e => {
     const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add]"); if (!el) return;
