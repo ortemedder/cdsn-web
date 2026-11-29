@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.68";
+const VERSION="v1.69";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.69","29/11/2026",["Almirantazgo: al escribir ya no salta el texto al principio ni se pierde el cursor (solo se actualizan la vista previa y los avisos)"]],
  ["v1.68","28/11/2026",["📢 Anuncios del Almirantazgo al final del informe, al estilo de un periódico antiguo: uno distinto cada día (EDMC y EDDN, colonizar, elecciones sin violencia…). Se escriben en anuncios.txt, desde el Almirantazgo (pestaña 📢 Anuncios)","Informes con el texto justificado"]],
  ["v1.67","28/11/2026",["🛰 Aviso de nueva versión: cuando hay una versión nueva de la web sale abajo un satélite emitiendo; al tocarlo se actualiza al momento (adiós a quedarse en una versión vieja por la caché)"]],
  ["v1.66","28/11/2026",["🛡 Las noticias y tareas de «posible ataque» o «actividad inusual» en un sistema con operación propia ya no salen en rojo: salen como OPERACIÓN PROPIA, con lo que estamos haciendo (p. ej. Burr)"]],
