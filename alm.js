@@ -272,7 +272,8 @@ async function parteInfo() {
 function proxPM() {
   if (typeof D == "undefined" || !D || !D.tick_global) return null;
   const e = (PT.info || {}).est || {}; let tg = D.tick_global;
-  if ((e.tick_parte || 0) >= tg) tg += 86400; return tg + 2 * 3600;
+  if ((e.tick_parte || 0) >= tg) tg = typeof tickProx == "function" ? tickProx() || tg + 86400 : tg + 86400;   // v1.77: el mismo próximo tick que la web
+  return tg + 2 * 3600;
 }
 function parteHTML() {
   const I = PT.info || {}, u = I.ult, pm = proxPM(), e = I.est || {};
