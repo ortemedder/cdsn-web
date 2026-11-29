@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.78";
+const VERSION="v1.79";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.79","29/11/2026",["📡 «Desde el último parte»: qué ha llegado del escucha después del último parte de la IA (sistemas con datos nuevos, controlados al día tras el tick, cambios de influencia de 1 punto o más con los bastiones primero, conflictos y noticias nuevas). En La Crónica junto a la Bitácora, en Hoy arriba a la derecha y en el Almirantazgo (📡 Parte). En el móvil va plegada"]],
  ["v1.78","29/11/2026",["📰 Botón de La Crónica abajo a la derecha en todas las pestañas: el globo dorado dice cuántas noticias hay desde la última vez que la abriste y, si hay un parte nuevo de la IA, late con el color de su riesgo. Al tocarlo se abre La Crónica","El escudo de la cabecera también abre La Crónica y lleva un punto dorado mientras haya un parte sin leer"]],
  ["v1.77","29/11/2026",["⏭ Una sola hora del próximo tick en toda la web (cabecera, Llamada a filas, La Crónica) y en el Almirantazgo; con el escucha v12.7 la calcula él para todos"]],
  ["v1.76","29/11/2026",["◆ Menos repetición: las tarjetas (Territorio, Alertas, Tráfico) y las franjas salen solo en Hoy; en el Radar, solo la franja roja de lo crítico; en el resto, la línea resumen, que al tocarla lleva a Hoy","«A avisar hoy» en texto seguido, un CMDR detrás de otro","«Alrededor» agrupado por sistema nuestro: cuántas facciones en expansión pueden llegar y cuántas están a punto de empezar (toca para ver la lista). Fuera las que no alcanzan ningún sistema nuestro y los datos de más de 7 días"]],
@@ -759,7 +760,7 @@ function pintaHoy(){
    <div class="sub">${esc(t.por)}${!t.man&&mover(t.s)?" · "+mover(t.s):""}</div><div class="acc">➜ ${esc(t.acc)}</div></div>`;
   let mas=false;const grp=GRUPOS.map(([k,tit,c1])=>{if(!G[k].length)return"";const V=R_.hoyTodo?G[k]:G[k].slice(0,5);if(V.length<G[k].length)mas=true;
     return`<div class="hgr" style="color:${c1}">${tit} <span class="sub">(${G[k].length})</span></div>`+V.map(tar).join("")}).join("");
-  document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+avisarHoy(L0)+bastLinea()+ruletaHTML()+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
+  document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`<div class="dpHoy"><div class="dpIzq">${avisarHoy(L0)+bastLinea()+ruletaHTML()}</div>${desdeParte("hoy")}</div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
    (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+alrededor();
 }
 document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
@@ -1214,7 +1215,7 @@ function pintaCro(){
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
-    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+bitCard()}   // v1.30: el comunicado del almirante, justo debajo del informe
+    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}${desdeParte("cro")}</div>`}   // v1.30: el comunicado del almirante, justo debajo del informe
   h+=`<div class="vper csec">${SECS.filter(([k])=>k!="bitacora"||ON("bitacora")).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
   const L=CS=="bitacora"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
@@ -1494,6 +1495,25 @@ function ppProb(s){const pp=s.pp||{},pot=pp.pot||(pp.pots||[])[0];if(!pot)return
 function resistHTML(s){if(s.inf==null)return"";const r=resist(s),col={alta:"#4cd964",media:"#ffd60a",baja:"#ff5050"}[r.niv];
   return`<div style="margin:6px 0;padding:6px 8px;border:1px solid ${col};border-radius:8px;background:rgba(255,255,255,.03)">🛡 <b style="color:${col}">Resistencia ${r.niv.toUpperCase()}</b> <span class="sub">(${r.p} de 10)</span><div class="sub">${r.r.map(esc).join(" · ")}</div>${r.mi.an.length?`<div class="sub">💍 Anillos: ${r.mi.an.map(([k,v])=>`${esc(k.replace(s.sys+" ",""))} (${esc(v.c)}${v.res?", "+esc(v.res):""})`).join(" · ")}</div>`:""}${r.mi.hot.length?`<div class="sub">🔥 Hotspots: ${r.mi.hot.map(([k,v])=>`${esc(k.replace(s.sys+" ",""))}: ${Object.entries(v).filter(([x])=>x!="t").map(([x,n])=>esc(mes(x))+(n>1?" ×"+n:"")).join(", ")}`).join(" · ")}</div>`:""}${r.mi.compra.length?`<div class="sub">💰 Compran: ${r.mi.compra.slice(0,4).map(m=>`${esc(m.n)} a ${m.p.toLocaleString("es")} en ${esc(m.e)}`).join(" · ")}</div>`:""}${r.ov.length?`<div class="sub">⛏ Overlaps cerca: ${r.ov.map(o=>`<b>${esc(o[1])}</b> en ${esc(o[0])}${CP(o[0])} ${o[2]<1?"(aquí)":c1(o[2])+" ly"}`).join(" · ")}</div>`:""}</div>`}
 
+// ---------- v1.79: «Desde el último parte»: lo que ha llegado del escucha después del último parte de la IA (sin tokens) ----------
+function infEn(s,t){let v=null;for(const[x,i]of s.hinf||[]){if(x<=t)v=i;else break}return v}
+function desdeParte(modo){if(!D)return"";let tp=0,ed="";try{for(const p of partesVisibles()){const t=p.t||p.publicar_t||0;if(t>tp){tp=t;ed=p.edicion||""}}}catch(e){}
+  if(!tp)return"";const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null),tg=D.tick_global||0;
+  const nuevos=S.filter(s=>(s.t||0)>tp),C=S.filter(s=>s.ctrl),alDia=C.filter(s=>(s.t||0)>tg).length;
+  const cam=nuevos.map(s=>{const a=infEn(s,tp);return a==null?null:{s,a,d:s.inf-a}}).filter(x=>x&&Math.abs(x.d)>=1)
+    .sort((x,y)=>(nivImp(x.s.sys)||9)-(nivImp(y.s.sys)||9)||Math.abs(y.d)-Math.abs(x.d));
+  const N=(D.noticias||[]).filter(n=>n[2]!="escucha"&&(+n[0]||0)>tp),NC=N.filter(n=>n[2]=="conflictos").slice(-3).reverse();
+  const nom={AM:"SITREP AM",PM:"SITREP PM",FLASH:"SITREP FLASH",ESP:"SITREP ESPECIAL"}[ed]||"último parte";
+  const ss=n=>`<span class="avs" data-s="${esc(n)}">${esc(n)}</span>`,V=modo=="alm"?cam:cam.slice(0,6);
+  const res=`${nuevos.length} sistema${nuevos.length==1?"":"s"} con datos nuevos · ${alDia} de ${C.length} controlados al día tras el tick`;
+  const cuerpo=`<div class="dpL">${res}</div>`+
+    (V.length?`<div class="dpL">${V.map(x=>`<span style="color:${x.d>0?"#5adc78":"#ff6a50"}">${x.d>0?"▲":"▼"}</span> ${nivImp(x.s.sys)?(nivImp(x.s.sys)==1?"◆ ":"◇ "):""}${ss(x.s.sys)} ${c1(x.a)} → ${c1(x.s.inf)} %`).join(" · ")}${cam.length>V.length?` · +${cam.length-V.length} más`:""}</div>`:`<div class="dpL sub">Sin cambios de influencia de 1 punto o más.</div>`)+
+    NC.map(n=>`<div class="dpL">${negritas(n[1])}</div>`).join("")+
+    `<div class="dpL sub">📰 ${N.length} noticia${N.length==1?"":"s"} nueva${N.length==1?"":"s"} en La Crónica</div>`;
+  const tit=`📡 DESDE EL ${esc(nom)} (${hora(tp)})`;
+  if(modo=="alm")return`<div class="dpC dpA"><div class="dpK">${tit}</div>${cuerpo}</div>`;
+  const ab=matchMedia("(min-width:900px)").matches?" open":"";
+  return`<details class="dpC ${modo=="hoy"?"dpF":""}"${ab}><summary><span class="dpK">${tit}</span> <span class="sub">· ${nuevos.length} con datos nuevos${cam.length?` · ${cam.length} cambio${cam.length==1?"":"s"}`:""} ▾</span></summary>${cuerpo}</details>`}
 // ---------- v1.78: botón flotante de La Crónica y punto en el logo (lo leído se guarda en cada móvil) ----------
 function visCro(){try{let v=+localStorage.getItem("cdsn_cro_v")||0;if(!v){v=now();localStorage.setItem("cdsn_cro_v",v)}return v}catch(e){return now()}}
 function leidaCro(){try{localStorage.setItem("cdsn_cro_v",now())}catch(e){}botonCro()}
