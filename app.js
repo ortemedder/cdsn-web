@@ -1,9 +1,10 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.74";
+const VERSION="v1.75";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
- ["v1.74","29/11/2026",["◆ En «qué hacer hoy» (Hoy y el parte) los bastiones van siempre primero, en su propio grupo; después Defender, Ganar, Crecer y Mantener la vista","En el parte, la línea dice «Bastiones ahora» (es el estado actual, no el del momento en que se escribió el parte)","La pestaña Hoy vuelve a ir rápida: «Alrededor» enseña las 15 expansiones más cercanas a nuestros sistemas (había más de 2.000)"]],
+ ["v1.75","29/11/2026",["◆ La pestaña Hoy vuelve a ir rápida: «Alrededor» enseña las 15 expansiones más cercanas a nuestros sistemas (había más de 2.000; con un botón para verlas todas)"]],
+ ["v1.74","29/11/2026",["◆ En «qué hacer hoy» (Hoy y el parte) los bastiones van siempre primero, en su propio grupo; después Defender, Ganar, Crecer y Mantener la vista","En el parte, la línea dice «Bastiones ahora» (es el estado actual, no el del momento en que se escribió el parte)"]],
  ["v1.73","29/11/2026",["🛰 El botón de nueva versión ya actualiza de verdad: antes, la caché del navegador podía seguir sirviendo la versión vieja unos minutos"]],
  ["v1.72","29/11/2026",["◆ Los imprescindibles pasan a llamarse BASTIONES. Arriba de «qué hacer hoy» (en Hoy y en el parte) una línea con su estado; al tocarla, la lista con 🟢🟠🔴","🎡 Ruleta en Hoy: «¿Qué te apetece hacer hoy?» (combate, comercio, exploración, misiones o sorpréndeme) y te propone la mejor tarea para eso","Qué hacer hoy por objetivos: 🛡 Defender · ⚔ Ganar · 📈 Crecer · 👁 Mantener la vista (datos viejos), con iconos de qué hace falta (⚔ 📦 📜 🔭 🚀), también en el parte de la IA"]],
  ["v1.71","29/11/2026",["⚙ Ajustes en el Almirantazgo: interruptores para encender o apagar anuncios, bitácora, LLAMADA A FILAS, comunicados, operaciones propias, el SITREP FLASH automático y el aviso de nueva versión","🟢/⚪ Cada operación, anuncio, noticia fija y entrada de la bitácora se puede apagar sin borrarla ([off])"]],
