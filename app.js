@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.70";
+const VERSION="v1.71";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.71","29/11/2026",["⚙ Ajustes en el Almirantazgo: interruptores para encender o apagar anuncios, bitácora, LLAMADA A FILAS, comunicados, operaciones propias, el SITREP FLASH automático y el aviso de nueva versión","🟢/⚪ Cada operación, anuncio, noticia fija y entrada de la bitácora se puede apagar sin borrarla ([off])"]],
  ["v1.70","29/11/2026",["📖 BITÁCORA: anécdotas y efemérides del escuadrón (récords de tráfico, victorias, sistemas nuevos) en un panel como el de servicios de las estaciones. Sale en La Crónica y en su sección 📖 Bitácora. El almirante aprueba o descarta las propuestas y escribe anécdotas desde el Almirantazgo","Anuncios, dibujos de LLAMADA A FILAS y entradas de la bitácora cambian cada 5 minutos, al azar y sin repetir, con un fundido suave"]],
  ["v1.69","29/11/2026",["Almirantazgo: al escribir ya no salta el texto al principio ni se pierde el cursor (solo se actualizan la vista previa y los avisos)"]],
  ["v1.68","28/11/2026",["📢 Anuncios del Almirantazgo al final del informe, al estilo de un periódico antiguo: uno distinto cada día (EDMC y EDDN, colonizar, elecciones sin violencia…). Se escriben en anuncios.txt, desde el Almirantazgo (pestaña 📢 Anuncios)","Informes con el texto justificado"]],
@@ -109,6 +110,8 @@ const AV=(n,px)=>`<img src="miembros/${slugM(n)}.jpg" alt="" loading="lazy" oner
 const arqOc=n=>/^coloniza/i.test(ARQ[(n||"").toLowerCase()]||"");   // colonizado, arquitecto oculto en Inara
 const arqOk=n=>/^heredad\w*\s*\*/i.test(ARQ[(n||"").toLowerCase()]||"");   // "heredado *" = comprobado que es heredado de origen
 const arqTxt=n=>arqOc(n)?"colonizado <span class='sub'>· arquitecto oculto</span>":arqDe(n)?(esMiem(arqDe(n))?AV(arqDe(n),22)+" ":"")+"<b style='color:#c9a36a'>"+esc(arqDe(n))+"</b>"+(esMiem(arqDe(n))?" <span title='Miembro de CDSN'>🛡</span>":""):arqOk(n)?"heredado <span style='color:#5adc78'>✓ comprobado</span>":"heredado <span class='sub'>(sin comprobar)</span>";
+const AJ_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/ajustes.json";   // v1.71: interruptores del Almirantazgo
+let AJ={};const ON=k=>AJ[k]!==false;
 const BIT_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/bitacora.txt";   // v1.70: bitácora (anécdotas y efemérides aprobadas)
 let BIT=[],BIT_OFF=0;
 const ANUN_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/anuncios.txt";   // v1.68: anuncios del Almirantazgo (rotan cada día)
@@ -251,7 +254,7 @@ function alerta(s){const x=ALR&&D&&ALR.dato_t==D.t&&(ALR.sistemas||{})[s.sys];
   return opPropia(s,alertaLocal(s))}
 // v1.54: operaciones propias (operaciones.txt del almirante, vienen en alertas.json): no son un ataque
 const OVR=/^(POSIBLE ATAQUE|BAJADA|ACTIVIDAD INUSUAL|VENTAJA BAJA|PRESENCIA EN PELIGRO|PROBABLE POWERPLAY|EXPANSIÓN ENEMIGA|HUECO|POSIBLE HUECO)/;
-function opDe(n){const o=((ALR||{}).ops||[]).find(o=>(o.sys||"").toLowerCase()==(n||"").toLowerCase());return o&&(!o.hasta||o.hasta>now())?o:null}
+function opDe(n){if(!ON("operaciones"))return null;const o=((ALR||{}).ops||[]).find(o=>(o.sys||"").toLowerCase()==(n||"").toLowerCase());return o&&(!o.hasta||o.hasta>now())?o:null}
 function opPropia(s,a){const o=opDe(s.sys);if(!o||!(a[0]==0||OVR.test(a[1]||"")))return a;
   return[1,"OPERACIÓN PROPIA",o.txt+(a[1]?` · (${a[1].toLowerCase()})`:""),"av","🛡",0,0]}
 // v1.54: FLASH sin IA: alerta crítica en un imprescindible (nivel 1 o 2) con dato de menos de 6 h y sin operación propia
@@ -429,10 +432,11 @@ async function carga(){
     try{await cargaAnq()}catch(x){}   // v1.27: overlaps para la resistencia
     try{await cargaParte()}catch(x){}  // v1.28: parte del dia (IA)
     try{const t=await fetch(FIJA_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");   // las lineas con # no salen; --- separa noticias
-      FIJA=t.split(/^---\s*$/m).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
+      FIJA=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
         .map(b=>{const[a,...r]=b.split("\n");return[a.trim(),r.join("\n").trim()]})}catch(x){}
+    try{const j=await fetch(AJ_URL+"?"+Date.now()).then(r=>r.ok?r.json():{});AJ=j||{}}catch(x){}   // v1.71
     try{const t=await fetch(ANUN_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");ANUN=leeAnuncios(t)}catch(x){}   // v1.68
-    try{const t=await fetch(BIT_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");BIT=leeBitacora(t).E}catch(x){}   // v1.70
+    try{const t=await fetch(BIT_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");BIT=leeBitacora(t).E.filter(e=>!e.off)}catch(x){}   // v1.70; v1.71: sin las apagadas
     try{const j=await fetch(HIST_URL+"?"+Date.now()).then(r=>r.ok?r.json():null);if(j&&j.rivales)HIS=j}catch(x){}
     try{const t=await fetch(ARQ_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");const A={};
       for(const l of t.split("\n")){if(l.trim().startsWith("#"))continue;const i=l.indexOf("=");if(i<1)continue;const k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(k&&v)A[k.toLowerCase()]=v}
@@ -684,7 +688,7 @@ const LLAMADA=["llamada.jpg","llamada2.jpg","llamada3.jpg","llamada4.jpg"];   //
 const SLOT=()=>Math.floor(now()/300);
 function rot(n,sal,sl){if(!n)return 0;sl=sl==null?SLOT():sl;const h=k=>{let x=Math.imul((k^0x9e3779b9)+sal.length*7919,2654435761);x^=x>>>15;x=Math.imul(x,2246822507);x^=x>>>13;return(x>>>0)%n};
   let i=h(sl);if(n>1&&i==h(sl-1)){i=(i+1)%n}return i}
-function llamadaFilas(){if(!D)return"";const M=avisarMapa(tareas());if(!M.size)return"";
+function llamadaFilas(){if(!D||!ON("llamada"))return"";const M=avisarMapa(tareas());if(!M.size)return"";
   const tk=D.tick_global?Math.max(0,Math.round((D.tick_global+86400-now())/3600)):null,ed=edicion(),d=new Date();
   const f=`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()+1286}`;
   return`<div class="cart"><div class="cH">LLAMADA A FILAS</div><div class="cS">SE CONVOCA A LOS SIGUIENTES COMANDANTES</div><img src="${LLAMADA[rot(LLAMADA.length,"llamada")]}" alt="">
@@ -1144,7 +1148,7 @@ function pintaCro(){
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
     h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+bitCard()}   // v1.30: el comunicado del almirante, justo debajo del informe
-  h+=`<div class="vper csec">${SECS.map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
+  h+=`<div class="vper csec">${SECS.filter(([k])=>k!="bitacora"||ON("bitacora")).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
   const L=CS=="bitacora"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
   else if(!L.length)h+=sinNovedad(CS);
@@ -1459,9 +1463,10 @@ ${p.oportunidad?`<div style="margin-top:8px"><b style="color:#66cbff">💡 OPORT
 ${CINTA}${pie}`}
 // v1.68: anuncios.txt -> [{t: titular, s: subtítulo, c: cuerpo, p: pie}]; bloques separados por ---;
 // 1.ª línea = titular, líneas con ~ = subtítulo, «pie:» = pie, el resto = cuerpo (**negrita**). Uno distinto cada día.
-function leeAnuncios(t){return String(t||"").split(/^---\s*$/m).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).map(l=>l.trim()).filter(Boolean)).filter(L=>L.length)
-  .map(L=>{const a={t:L[0],s:"",c:[],p:""};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else a.c.push(l)}return a})}
-function anuncioHTML(A,i){A=A||ANUN;if(!A.length)return"";const a=A[i!=null?i:rot(A.length,"anuncio")];
+function leeAnuncios(t,todos){return String(t||"").split(/^---\s*$/m).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).map(l=>l.trim()).filter(Boolean)).filter(L=>L.length)
+  .map(L=>{const off=L.some(l=>/^\[off\]$/i.test(l));L=L.filter(l=>!/^\[off\]$/i.test(l));const a={t:L[0]||"",s:"",c:[],p:"",off};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else a.c.push(l)}return a})
+  .filter(a=>a.t&&(todos||!a.off))}   // v1.71: [off] = apagado
+function anuncioHTML(A,i){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.length)return"";const a=A[i!=null?i:rot(A.length,"anuncio")];
   return`<div class="anunc"><div class="anK">— ANUNCIO · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO —</div><div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${a.c.length?`<div class="anC">${a.c.map(negritas).join("<br>")}</div>`:""}${a.p?`<div class="anP">${negritas(a.p)}</div>`:""}</div>`}
 // ---------- v1.70: BITÁCORA (panel como el de servicios de las estaciones) ----------
 // bitacora.txt: entradas que empiezan con ---; líneas «clave: valor» (fecha, icono, titulo, sistema, quien, id) y debajo el texto.
@@ -1469,7 +1474,7 @@ function anuncioHTML(A,i){A=A||ANUN;if(!A.length)return"";const a=A[i!=null?i:ro
 function leeBitacora(t){const des=new Set(),E=[];
   for(const l of String(t||"").split("\n")){const m=l.match(/^#\s*descartada:\s*(.+)$/);if(m)des.add(m[1].trim())}
   for(const b of String(t||"").split(/^---\s*$/m).slice(1)){const e={fecha:"",icono:"📖",titulo:"",sistema:"",quien:"",id:"",texto:""},X=[];
-    for(const l of b.split("\n")){if(l.trim().startsWith("#"))continue;const m=!X.length&&l.match(/^(fecha|icono|titulo|sistema|quien|id):\s*(.*)$/i);if(m)e[m[1].toLowerCase()]=m[2].trim();else if(l.trim()||X.length)X.push(l)}
+    for(const l of b.split("\n")){if(l.trim().startsWith("#"))continue;if(!X.length&&/^\s*\[off\]\s*$/i.test(l)){e.off=true;continue}const m=!X.length&&l.match(/^(fecha|icono|titulo|sistema|quien|id):\s*(.*)$/i);if(m)e[m[1].toLowerCase()]=m[2].trim();else if(l.trim()||X.length)X.push(l)}
     e.texto=X.join("\n").trim();if(e.titulo||e.texto)E.push(e)}
   E.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));return{des,E}}
 const fGal=f=>{const m=String(f||"").match(/^(\d{4})-(\d\d)-(\d\d)/);return m?`${m[3]}.${m[2]}.${+m[1]+1286}`:esc(f||"")};
@@ -1478,7 +1483,7 @@ function bitPanel(e,sig){return`<div class="bz"><div class="bsc"><div class="bpn
 <div class="bmsg"><div class="bav">${esc(e.icono||"📖")}</div><div><div class="bmt">${negritas(e.titulo||"")}</div><div class="bmx">${negritas(e.texto||"").replace(/\n/g,"<br>")}</div></div></div>
 <div class="bpie"><div class="binf">${e.quien?`${e.id?"REGISTRADO":"PROTAGONISTA"} · ${esc(e.quien)}`:"ARCHIVO DEL ALMIRANTAZGO"}</div>${sig?'<button class="bbtn" data-bsig="1">▸ Siguiente</button>':""}</div>
 </div><div class="bled"><i></i><i></i><i></i><i></i></div></div></div>`}
-function bitCard(){if(!BIT.length)return"";const e=BIT[(rot(BIT.length,"bitacora")+BIT_OFF)%BIT.length];
+function bitCard(){if(!BIT.length||!ON("bitacora"))return"";const e=BIT[(rot(BIT.length,"bitacora")+BIT_OFF)%BIT.length];
   return`<div id="bitC" class="bitW"><div class="bitK">📖 DE LA BITÁCORA <a href="#" data-bver="1">· ver todas (${BIT.length})</a></div>${bitPanel(e,BIT.length>1)}</div>`}
 // cada 5 min cambian anuncio, dibujo y bitácora sin redibujar la página (fundido suave)
 let SLOT_V=SLOT();
@@ -1534,7 +1539,7 @@ function estampa(txt){let h=2166136261;for(const c of String(txt))h=Math.imul(h^
   const m=`url('data:image/svg+xml,${encodeURIComponent(svg)}')`;   // comillas simples: va dentro de style="..."
   return{sello:`transform:translate(${dx}px,${dy}px) rotate(${rot.toFixed(1)}deg);opacity:${op};filter:brightness(${br});-webkit-mask-image:${m};mask-image:${m};-webkit-mask-size:100% 100%;mask-size:100% 100%`,
     firma:`transform:rotate(${(-5+R()*4).toFixed(1)}deg);opacity:${(.86+R()*.12).toFixed(2)}`}}
-function fijas(){if(!FIJA.length)return"";const F=FIJA.slice().reverse();   // v1.58: el último escrito, arriba; recortado; los demás plegados
+function fijas(){if(!FIJA.length||!ON("comunicados"))return"";const F=FIJA.slice().reverse();   // v1.58: el último escrito, arriba; recortado; los demás plegados
   // v1.61: bando clavado (papel usado y rasgado, chincheta y sello del almirante)
   const ROT=[-1.2,.9,-.6,1.3,-1],uno=([t,x],corta,i,pq)=>{const E=estampa(t);return`<div class="bandoW${pq?" pq":""}" style="transform:rotate(${ROT[i%ROT.length]}deg)"><i class="chin"></i><div class="fija bando"><div class="porK">📌 COMUNICADO DEL ALMIRANTE · OFICIAL</div><div class="porT">${negritas(t)}</div>${x?`<div class="porE${corta?" fijC":""}">${negritas(x).replace(/\n/g,"<br>")}</div>${corta?'<span class="fijL">▸ leer completo</span>':""}`:""}<div class="firmaA" style="${E.firma}"><img src="firma.png" alt="Firma: Ortem Ed Der">${pq?'<div class="firmaC">ALMIRANTE · CDSN</div>':'<img class="pieF" src="pie-firma.png" alt="Almirante — Caballeros de Sión · Veritas est vita">'}</div><img class="selloA" src="sello-tinta.png" alt="Sello del almirante Ortem Ed Der" title="Almirante Ortem Ed Der" style="${E.sello}"></div></div>`};
   let h=uno(F[0],F[0][1]&&(F[0][1].length>220||F[0][1].split("\n").length>2),0,false);
@@ -1566,7 +1571,7 @@ addEventListener("hashchange",almRuta);almRuta();
 
 // ---------- v1.67: aviso de NUEVA VERSIÓN (satélite emitiendo). Mira cada 10 min y al volver a la app ----------
 let NVV="";
-async function miraVersion(){if(document.hidden||NVV)return;
+async function miraVersion(){if(document.hidden||NVV||!ON("nueva_version"))return;
   try{const t=await(await fetch("app.js?nv="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const VERSION="(v[\d.]+)"/);
     if(m&&m[1]!=VERSION){NVV=m[1];const b=document.createElement("button");b.id="nuevaV";b.innerHTML=`<span class="sat">🛰<i></i><i></i><i></i></span><span><b>Nueva versión ${esc(NVV)}</b><br><small>toca para actualizar</small></span>`;
       b.onclick=async()=>{b.disabled=true;b.querySelector("small").textContent="actualizando…";
