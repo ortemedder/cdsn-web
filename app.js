@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.76";
+const VERSION="v1.77";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.77","29/11/2026",["⏭ Una sola hora del próximo tick en toda la web (cabecera, Llamada a filas, La Crónica) y en el Almirantazgo; con el escucha v12.7 la calcula él para todos"]],
  ["v1.76","29/11/2026",["◆ Menos repetición: las tarjetas (Territorio, Alertas, Tráfico) y las franjas salen solo en Hoy; en el Radar, solo la franja roja de lo crítico; en el resto, la línea resumen, que al tocarla lleva a Hoy","«A avisar hoy» en texto seguido, un CMDR detrás de otro","«Alrededor» agrupado por sistema nuestro: cuántas facciones en expansión pueden llegar y cuántas están a punto de empezar (toca para ver la lista). Fuera las que no alcanzan ningún sistema nuestro y los datos de más de 7 días"]],
  ["v1.75","29/11/2026",["◆ La pestaña Hoy vuelve a ir rápida: «Alrededor» enseña las 15 expansiones más cercanas a nuestros sistemas (había más de 2.000; con un botón para verlas todas)"]],
  ["v1.74","29/11/2026",["◆ En «qué hacer hoy» (Hoy y el parte) los bastiones van siempre primero, en su propio grupo; después Defender, Ganar, Crecer y Mantener la vista","En el parte, la línea dice «Bastiones ahora» (es el estado actual, no el del momento en que se escribió el parte)"]],
@@ -142,6 +143,12 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 function hace(t){if(!t)return"—";let m=Math.round((now()-t)/60);if(m<1)return"ahora";if(m<120)return m+" min";if(m<2880)return Math.round(m/60)+" h";return Math.round(m/1440)+" d"}
 function hora(t){return t?new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):"—"}
 function hoyUTC(){return new Date().toISOString().slice(0,10)}
+// v1.77: un solo próximo tick para todo (cabecera, Llamada a filas, Crónica): el que calcula el escucha (v12.7, D.tick_prox);
+// con un escucha antiguo, el mismo cálculo aquí: el más temprano de los sistemas con previsión fiable, o el de la galaxia + 24 h
+function tickProx(){let tg=D&&D.tick_prox||0;
+  if(!tg){for(const s of Object.values(D.sistemas||{}))if(!s.fuera&&s.tick_prox&&s.tick_disp!=null&&s.tick_disp<=180){const p=proxTick(s);if(p&&(!tg||p<tg))tg=p}}
+  if(!tg&&D.tick_global)tg=D.tick_global+86400;
+  while(tg&&tg<now()-1800)tg+=86400;return tg}
 function proxTick(s){let p=s.tick_prox;if(!p)return 0;while(p<now()-1800)p+=86400;return p}
 // ---------- boton para copiar el nombre del sistema ----------
 // v1.31: bastiones (imprescindibles.txt de cdsn-datos, a mano) e historicos (heredados de arquitectos.txt)
@@ -352,8 +359,7 @@ function pinta(){
   if(!D)return;
   let F=filas();const q=document.getElementById("q").value.toLowerCase();
   const tot=F.length,ctrl=F.filter(f=>f.s.ctrl).length,al=F.filter(f=>f.niv).length,traf=F.reduce((a,f)=>a+f.traf,0);
-  let tg=0;for(const f of F)if(f.tick&&f.s.tick_disp!=null&&f.s.tick_disp<=180&&(!tg||f.tick<tg))tg=f.tick;
-  if(!tg&&D.tick_global){tg=D.tick_global+86400;while(tg<now()-1800)tg+=86400}
+  let tg=tickProx();
   window.TG=tg;   // v1.39: para la cinta del parte
   pintaResumen(F,tot,ctrl,traf);
   const tm=document.getElementById("tickmini");if(tm){tm.textContent=" · ⏭ "+(tg?hora(tg):"…");tm.title=tg?"Próximo tick, aproximado":"Próximo tick: el escucha aún lo está aprendiendo"}
@@ -695,7 +701,7 @@ const SLOT=()=>Math.floor(now()/300);
 function rot(n,sal,sl){if(!n)return 0;sl=sl==null?SLOT():sl;const h=k=>{let x=Math.imul((k^0x9e3779b9)+sal.length*7919,2654435761);x^=x>>>15;x=Math.imul(x,2246822507);x^=x>>>13;return(x>>>0)%n};
   let i=h(sl);if(n>1&&i==h(sl-1)){i=(i+1)%n}return i}
 function llamadaFilas(){if(!D||!ON("llamada"))return"";const M=avisarMapa(tareas());if(!M.size)return"";
-  const tk=D.tick_global?Math.max(0,Math.round((D.tick_global+86400-now())/3600)):null,ed=edicion(),d=new Date();
+  const tk=(t_=>t_?Math.max(0,Math.round((t_-now())/3600)):null)(tickProx()),ed=edicion(),d=new Date();
   const f=`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()+1286}`;
   return`<div class="cart"><div class="cH">LLAMADA A FILAS</div><div class="cS">SE CONVOCA A LOS SIGUIENTES COMANDANTES</div><img src="${LLAMADA[rot(LLAMADA.length,"llamada")]}" alt="">
 <div class="cI">Sus sistemas necesitan presencia${tk!=null?` antes del próximo tick (~${tk} h)`:""}:</div>`+
@@ -1195,7 +1201,7 @@ function pintaCro(){
   const N=agrupaNot([...(D.noticias||[]),...EXTRA].filter(n=>n[2]!="escucha").map(n=>n[2]=="expansion"&&String(n[1]).startsWith("🛸")?[n[0],n[1],"vecindario",0,n[4],n[5]]:n)).reverse();   // la mas nueva primero; v1.20: 🛸 de otras facciones = vecindario
   // v1.29: cabecera con emblemas y banda HUD (AÑO · N.º · noticias de hoy), teletipo, ultima hora compacta, informe
   const hoyMad=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),diaMad=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"});
-  const nHoy=N.filter(n=>diaMad(n[0])==hoyMad).length,ed=edicion(),tk=D.tick_global?Math.max(0,Math.round((D.tick_global+86400-now())/3600)):null;
+  const nHoy=N.filter(n=>diaMad(n[0])==hoyMad).length,ed=edicion(),tk=(t_=>t_?Math.max(0,Math.round((t_-now())/3600)):null)(tickProx());
   const ph=parteHoy(),pp=ph&&now()-(ph.sel.t||ph.sel.publicar_t||0)<86400?ph.sel:null,ojo=pp?(pp.roto||pp.perdido?"alto":(pp.riesgo||"medio")):"off";   // v1.41: ojos segun el riesgo del parte
   const emb=l=>`<span class="cabE ${l} ojos o-${ojo}"><img src="logo-azul.png" alt=""><i></i><i></i></span>`;
   let h=`<div class="cro deco"><div class="cab">${emb("i")}${emb("d")}
