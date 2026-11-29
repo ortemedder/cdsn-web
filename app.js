@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.79";
+const VERSION="v1.80";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.80","30/11/2026",["🎉 Cuando termina una obra en un sistema cuyo arquitecto es de CDSN, La Crónica le felicita por su nombre («¡Formidable, CMDR!», diez felicitaciones distintas)"]],
  ["v1.79","29/11/2026",["📡 «Desde el último parte»: qué ha llegado del escucha después del último parte de la IA (sistemas con datos nuevos, controlados al día tras el tick, cambios de influencia de 1 punto o más con los bastiones primero, conflictos y noticias nuevas). En La Crónica junto a la Bitácora, en Hoy arriba a la derecha y en el Almirantazgo (📡 Parte). En el móvil va plegada"]],
  ["v1.78","29/11/2026",["📰 Botón de La Crónica abajo a la derecha en todas las pestañas: el globo dorado dice cuántas noticias hay desde la última vez que la abriste y, si hay un parte nuevo de la IA, late con el color de su riesgo. Al tocarlo se abre La Crónica","El escudo de la cabecera también abre La Crónica y lleva un punto dorado mientras haya un parte sin leer"]],
  ["v1.77","29/11/2026",["⏭ Una sola hora del próximo tick en toda la web (cabecera, Llamada a filas, La Crónica) y en el Almirantazgo; con el escucha v12.7 la calcula él para todos"]],
@@ -1167,6 +1168,8 @@ function pintaGra(){
  v.addEventListener("pointermove",tip);v.addEventListener("pointerdown",tip);v.addEventListener("pointerleave",()=>{const t=document.getElementById("gtip");if(t)t.hidden=true})}
 
 // ---------- pestaña Crónica: La Crónica de Sion (los avisos del escucha v11.6 como periódico) ----------
+// v1.80: obra terminada en un sistema de un arquitecto de CDSN: enhorabuena (siempre la misma para cada noticia)
+const ENHORA=["¡Enhorabuena, @!","¡Gran trabajo, @!","¡Obra enorme, @!","¡Magnífico, @!","¡Bien hecho, @!","¡Espléndido, @!","¡Formidable, @!","¡Impresionante, @!","¡Chapó, @!","¡Honor a @, constructor de Sion!"];
 // D.noticias = [[hora, texto, seccion, urgente, sistema], ...] (las 300 ultimas, la mas nueva al final)
 const SECS=[["","Todas"],["cronica","📌 Almirante"],["conflictos","⚔ Conflictos"],["expansion","🛸 Expansión"],["vecindario","🔭 Vecindario"],["oportunidad","🎯 Oportunidades"],["obras","🏗 Obras"],["estaciones","🏢 Estaciones"],["poblacion","👥 Población"],["actividad","📈 Actividad"],["thargoides","👾 Thargoides"],["resumen","📊 Resúmenes"],["bitacora","📖 Bitácora"]];
 let CS="";   // seccion elegida
@@ -1184,6 +1187,7 @@ function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{
   for(let n of L){let t=String(n[1]).replace(/\*\*/g,"");
     {const m=t.match(/^(?:🚨|👁️?)\s*(?:POSIBLE ATAQUE|ACTIVIDAD INUSUAL) en (.+?):\s*(.*)$/),op=m&&opDe(n[4]||m[1]);   // v1.66: operación propia, no ataque
      if(op){n=[n[0],`🛡 **OPERACIÓN PROPIA** en ${m[1]}: ${op.txt} · (${m[2]})`,n[2],0,n[4]||m[1],n[5]];t=String(n[1]).replace(/\*\*/g,"")}}
+    if(n[2]=="obras"&&/terminada la obra/.test(t)){const c=cmdrDe(n[4]);if(c)n=[n[0],n[1]+` · ${ENHORA[Math.abs((+n[0]||0)%ENHORA.length)].replace("@",`**${c}**`)}`,n[2],n[3],n[4],n[5]]}   // v1.80
     if(t.startsWith("🏃")){const sy=n[4]||(t.match(/^🏃 (.+?):/)||[])[1]||"",hs=D&&(D.sistemas||{})[sy],hu=hs&&hueco(hs);   // v1.32
       n=hu?[n[0],n[1]+` · ⚠ **hueco en ${hu.tit.slice(9).toLowerCase()}**: ${hu.E.length?`${hu.E.length} facciones en expansión pueden llegar (la más cercana ${hu.E[0].n}, a ${c1(hu.E[0].ly)} al)`:"ninguna expansión enemiga cerca, por ahora"}`,"conflictos",hu.grave?1:0,sy,n[5]]
         :[n[0],n[1],"oportunidad",n[3],n[4],n[5]]}   // retirada de otra faccion en un sistema nuestro: hueco para crecer
