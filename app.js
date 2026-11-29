@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.74";
+const VERSION="v1.75";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.75","29/11/2026",["◆ La pestaña Hoy vuelve a ir rápida: «Alrededor» enseña las 15 expansiones más cercanas a nuestros sistemas (había más de 2.000; con un botón para verlas todas)"]],
  ["v1.74","29/11/2026",["◆ En «qué hacer hoy» (Hoy y el parte) los bastiones van siempre primero, en su propio grupo; después Defender, Ganar, Crecer y Mantener la vista","En el parte, la línea dice «Bastiones ahora» (es el estado actual, no el del momento en que se escribió el parte)"]],
  ["v1.73","29/11/2026",["🛰 El botón de nueva versión ya actualiza de verdad: antes, la caché del navegador podía seguir sirviendo la versión vieja unos minutos"]],
  ["v1.72","29/11/2026",["◆ Los imprescindibles pasan a llamarse BASTIONES. Arriba de «qué hacer hoy» (en Hoy y en el parte) una línea con su estado; al tocarla, la lista con 🟢🟠🔴","🎡 Ruleta en Hoy: «¿Qué te apetece hacer hoy?» (combate, comercio, exploración, misiones o sorpréndeme) y te propone la mejor tarea para eso","Qué hacer hoy por objetivos: 🛡 Defender · ⚔ Ganar · 📈 Crecer · 👁 Mantener la vista (datos viejos), con iconos de qué hace falta (⚔ 📦 📜 🔭 🚀), también en el parte de la IA"]],
@@ -752,20 +753,24 @@ function pintaHoy(){
   document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+avisarHoy(L0)+bastLinea()+ruletaHTML()+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
    (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+alrededor();
 }
-document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
+document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
 // expansiones y retiradas de otras facciones (escucha v11: D.vecinos)
 function alrededor(){
   const V=Object.entries(D.vecinos||{});
   const ex=V.flatMap(([n,v])=>(v.exp||[]).map(e=>({n,v,e}))).sort((a,b)=>(b.e.obj||[]).length-(a.e.obj||[]).length||a.v.ly-b.v.ly);
   const re=V.flatMap(([n,v])=>(v.ret||[]).map(e=>({n,v,e}))).sort((a,b)=>a.v.ly-b.v.ly);
+  // v1.74: con cientos de vecinos la pestaña llegaba a 1 MB: primero las que pueden llegar a nuestros sistemas, y solo 15 (el resto con «ver todas»)
+  ex.sort((a,b)=>((b.e.obj||[]).length>0)-((a.e.obj||[]).length>0)||(b.e.obj||[]).length-(a.e.obj||[]).length||a.v.ly-b.v.ly);
+  const exV=R_.hoyAlr?ex:ex.slice(0,15),reV=R_.hoyAlr?re:re.slice(0,30);
   let h="";if(D.vecinos){h=`<h3 style="margin-top:16px">Alrededor: expansiones de otras facciones (${ex.length})</h3>`;
-  h+=ex.length?ex.map(o=>`<div class="hoy" data-s="${esc((o.e.obj||[])[0]?.[0]||(o.v.propio?o.n:o.v.junto))}"><b>🛸 ${esc(o.e.n)}</b> <span class="sub">${o.e.est=="pend"?"pendiente":"en curso"} · ${c1(o.e.inf)} %</span>
+  h+=exV.length?exV.map(o=>`<div class="hoy" data-s="${esc((o.e.obj||[])[0]?.[0]||(o.v.propio?o.n:o.v.junto))}"><b>🛸 ${esc(o.e.n)}</b> <span class="sub">${o.e.est=="pend"?"pendiente":"en curso"} · ${c1(o.e.inf)} %</span>
     <div class="sub">desde ${esc(o.n)}${CP(o.n)}${o.v.propio?" (sistema nuestro)":` · a ${c1(o.v.ly)} al de ${esc(o.v.junto)}`}</div>
-    <div class="acc">${(o.e.obj||[]).length?"➜ puede llegar a: "+o.e.obj.map(([n,l])=>`${esc(n)} (${c1(l)} al)`).join(", "):"➜ ninguno de nuestros sistemas tiene hueco a menos de 20 al"}</div></div>`).join(""):`<p class="sub">Ninguna a la vista.</p>`;}
+    <div class="acc">${(o.e.obj||[]).length?"➜ puede llegar a: "+o.e.obj.map(([n,l])=>`${esc(n)} (${c1(l)} al)`).join(", "):"➜ ninguno de nuestros sistemas tiene hueco a menos de 20 al"}</div></div>`).join(""):`<p class="sub">Ninguna a la vista.</p>`;
+  if(ex.length>exV.length)h+=`<button id="hoyAlr" class="favb" style="margin:0 0 8px">Ver las ${ex.length} expansiones (son muchas: puede ir lento)</button>`;}
   const OB=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null).map(s=>({s,o:obras(s)})).filter(x=>x.o.length).sort((a,b)=>b.o.length-a.o.length||a.s.sys.localeCompare(b.s.sys));
   if(OB.length)h+=`<h3>Obras en nuestros sistemas (${OB.reduce((a,x)=>a+x.o.length,0)} en ${OB.length})</h3>`+OB.map(x=>`<div class="hoy" data-s="${esc(x.s.sys)}"><b style="color:${x.s.ctrl?"#fff":"#ff8c00"}">🏗️ ${esc(x.s.sys)}</b>${CP(x.s.sys)} <span class="sub">${x.o.length} obra${x.o.length>1?"s":""}</span>
     <div class="sub">${x.o.map(o=>esc(o.n)+(o.pl?" (planetaria)":" (orbital)")).join(" · ")}</div></div>`).join("")+`<div class="sub" style="margin-bottom:12px">Salen cuando alguien atraca en la obra. El arquitecto y el avance no llegan por EDDN: se ven en Inara (enlace en la ficha).</div>`;
-  if(re.length)h+=`<h3>Retiradas de otras facciones (${re.length})</h3><div class="sub" style="margin-bottom:12px">`+re.map(o=>`${esc(o.e.n)} en ${esc(o.n)}${o.v.propio?" <span class=up>(nuestro: hueco si sale)</span>":` (${c1(o.v.ly)} al)`}`).join(" · ")+"</div>";
+  if(re.length)h+=`<h3>Retiradas de otras facciones (${re.length})</h3><div class="sub" style="margin-bottom:12px">`+reV.map(o=>`${esc(o.e.n)} en ${esc(o.n)}${o.v.propio?" <span class=up>(nuestro: hueco si sale)</span>":` (${c1(o.v.ly)} al)`}`).join(" · ")+"</div>";
   return h}
 function abreFicha(n){const s=(D.sistemas||{})[n];if(!s)return;const a=alerta(s);fichaEntera(R_.S.find(o=>o.s.sys==n)||{s,niv:a[0],al:a})}
 // ---------- pestaña Evolucion ----------
