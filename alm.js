@@ -1,4 +1,4 @@
-// alm.js v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -16,6 +16,8 @@ const ARCH = {
         ayuda: "Quién colonizó cada sistema. Si es un CMDR de CDSN, la web le avisa cuando su sistema está en peligro. «heredado *» = anterior a la colonización. El escucha añade al final los sistemas nuevos."},
   an:  {repo: "cdsn-datos", path: "anuncios.txt", nom: "📢 Anuncios", tipo: "an",
         ayuda: "Anuncios al final del informe de la IA, uno distinto cada día. Primera línea = titular; una línea con ~ = subtítulo; «pie: …» = pie; el resto, el texto (**negrita**). --- separa anuncios."},
+  bit: {repo: "cdsn-datos", path: "bitacora.txt", nom: "📖 Bitácora", tipo: "bit",
+        ayuda: "Anécdotas y efemérides del escuadrón. Arriba, las propuestas automáticas (récords de tráfico, victorias, sistemas nuevos): edítalas si quieres y apruébalas o descártalas. Debajo, escribe anécdotas nuevas. Luego «Revisar y guardar»."},
   mie: {repo: "cdsn-web", path: "miembros.txt", nom: "👥 Miembros", tipo: "mie",
         ayuda: "Miembros de CDSN tal cual salen en el juego (uno por fila). Sirve para las insignias doradas, «A avisar hoy» y la pestaña Miembros."}
 };
@@ -150,7 +152,7 @@ function pinta() {
   h += `<div class="almAy">${e_(A.ayuda)}</div>`;
   if (!S || S.cargando) h += `<p>Cargando ${e_(A.path)}…</p>`;
   else if (S.error) h += `<p class="almErr">⚠ ${e_(S.error)}</p>`;
-  else h += ({op: pintaOp, nf: pintaNf, an: pintaNf, imp: pintaImp, arq: pintaArq, mie: pintaMie})[A.tipo]();
+  else h += ({op: pintaOp, nf: pintaNf, an: pintaNf, bit: pintaBit, imp: pintaImp, arq: pintaArq, mie: pintaMie})[A.tipo]();
   if (S && S.L) {
     h += `<div class="almRow"><button data-a="texto" class="almB">📝 ${S.verTexto ? "Ver como tabla" : "Ver como texto"}</button><span style="flex:1"></span>
 <button data-a="descarta" class="almB"${cambiado(TAB) ? "" : " disabled"}>Descartar cambios</button>
@@ -308,6 +310,61 @@ function ligero() {
   for (const b of document.querySelectorAll('#alm [data-a="descarta"],#alm [data-a="revisa"]')) b.disabled = !cambiado(TAB);
 }
 
+// ---------- v1.70: 📖 Bitácora: propuestas automáticas (aprobar / descartar) y anécdotas ----------
+let PROPS = null;
+const ICONOS = ["📖", "🏆", "⚔", "🎉", "🛡", "👨‍🚀", "🚀", "⭐", "💎", "🏗"];
+const diaIso = t => new Date(t * 1000).toLocaleDateString("sv-SE", {timeZone: "Europe/Madrid"});
+function bitModelo() {
+  const txt = texto("bit"), head = [];
+  for (const l of txt.split("\n")) { if (l.trim() == "---") break; if (l.startsWith("#") && !/^#\s*descartada:/.test(l)) head.push(l); }
+  const B = typeof leeBitacora == "function" ? leeBitacora(txt) : {des: new Set(), E: []};
+  return {head, des: B.des, E: B.E};
+}
+function bitGuarda(M) {
+  const L = [...M.head, ...[...M.des].map(d => "# descartada: " + d)];
+  for (const e of M.E) L.push("", "---", `fecha: ${e.fecha}`, `icono: ${e.icono || "📖"}`, `titulo: ${e.titulo || ""}`, ...(e.sistema ? [`sistema: ${e.sistema}`] : []),
+    ...(e.quien ? [`quien: ${e.quien}`] : []), ...(e.id ? [`id: ${e.id}`] : []), ...String(e.texto || "").split("\n"));
+  aTexto(L.join("\n") + "\n"); PROPS = null;
+}
+function bitPropuestas(M) {
+  const P = [], ids = new Set(M.E.map(e => e.id).filter(Boolean)), ex = typeof EXTRA != "undefined" ? EXTRA : [];
+  if (typeof D != "undefined" && D) {
+    const T = [];   // récord de tráfico: el día con más pilotos, si es 15+ y al menos el triple de lo normal en ese sistema (los 6 más llamativos)
+    for (const s of Object.values(D.sistemas || {})) { if (s.fuera) continue; let b = null; const V = Object.entries(s.trafico || {});
+      for (const [d, v] of V) if (!b || v > b[1]) b = [d, v];
+      const resto = V.filter(([d]) => !b || d != b[0]).map(([, v]) => v), media = resto.length ? resto.reduce((x, y) => x + y, 0) / resto.length : 0;
+      if (b && b[1] >= 15 && b[1] >= 3 * Math.max(media, 1)) T.push([b[1] / Math.max(media, 1), s, b]); }
+    for (const [, s, b] of T.sort((x, y) => y[0] - x[0]).slice(0, 6)) {
+      P.push({id: `trafico-${s.sys}-${b[0]}`, fecha: b[0], icono: "🏆", titulo: `Récord de tráfico · ${b[1]} pilotos`, sistema: s.sys, quien: "",
+        texto: `${b[1]} pilotos pasaron por ${s.sys} en un solo día: el récord de tráfico del sistema.`}); }
+    for (const n of [...(D.noticias || []), ...ex]) { const t = String(n[1]).replace(/\*\*/g, "");
+      let m = t.match(/^🏁 (.+?): terminó el conflicto contra (.+?) \((\d+)-(\d+) días, GANADO\)/);
+      if (m) P.push({id: `victoria-${m[1]}-${diaIso(n[0])}`, fecha: diaIso(n[0]), icono: "⚔", titulo: `Victoria en ${m[1]}`, sistema: m[1], quien: "",
+        texto: `CDSN ganó el conflicto contra ${m[2]} (${m[3]}-${m[4]} días).`});
+      m = t.match(/^🎉 (.+?): nuevo sistema para Caballeros de Sion · arquitecto (.+?) \(CDSN\)/);
+      if (m) P.push({id: `nuevo-${m[1]}`, fecha: diaIso(n[0]), icono: "🎉", titulo: `${m[1]} se une a CDSN`, sistema: m[1], quien: m[2],
+        texto: `Nuevo sistema colonizado por el CMDR ${m[2]}. ¡Enhorabuena!`}); }
+  }
+  const vistos = new Set();
+  return P.filter(p => !M.des.has(p.id) && !ids.has(p.id) && !vistos.has(p.id) && vistos.add(p.id)).sort((x, y) => String(y.fecha).localeCompare(String(x.fecha))).slice(0, 15);
+}
+function pintaBit() {
+  if (ST.bit.verTexto) return pintaTexto();
+  const M = bitModelo(); if (!PROPS) PROPS = bitPropuestas(M);
+  const panel = e => typeof bitPanel == "function" ? bitPanel(e, false) : `<b>${e_(e.titulo)}</b>`;
+  let h = `<h3 class="almH">🔎 Propuestas pendientes (${PROPS.length})</h3>`;
+  h += PROPS.length ? PROPS.map((p, i) => `<div class="almProp"><div class="almRow" style="margin:0"><span style="font-size:22px">${e_(p.icono)}</span><input data-pi="${i}" data-pf="titulo" value="${e_(p.titulo)}" style="flex:1"><span class="almAy" style="margin:0">${e_(p.fecha)}${p.sistema ? " · " + e_(p.sistema) : ""}</span></div>
+<textarea data-pi="${i}" data-pf="texto" rows="2" style="margin-top:6px">${e_(p.texto)}</textarea>
+<div class="almRow" style="margin-top:6px"><button class="almB almP" data-bap="${i}">✔ Aprobar</button><button class="almB" data-bdes="${i}">✕ Descartar</button></div></div>`).join("")
+    : `<p class="almAy">No hay propuestas nuevas. Saldrán solas con récords de tráfico, victorias y sistemas nuevos.</p>`;
+  h += `<h3 class="almH">✍ Nueva anécdota</h3><div class="almProp"><div class="almRow" style="margin:0"><select id="bnIc" style="width:auto">${ICONOS.map(x => `<option>${x}</option>`).join("")}</select>
+<input id="bnF" type="date" value="${hoyIso()}" style="width:auto"><input id="bnT" placeholder="Titular" style="flex:1"></div>
+<div class="almRow"><input id="bnS" list="almSis" placeholder="Sistema (opcional)" style="flex:1"><input id="bnQ" list="almArq" placeholder="Protagonista (opcional)" style="flex:1"></div>
+<textarea id="bnX" rows="3" placeholder="Lo que pasó…" style="margin-top:8px"></textarea><div class="almRow"><button class="almB almP" data-a="bnAdd">＋ Añadir a la bitácora</button></div></div>`;
+  h += `<h3 class="almH">📖 En la bitácora (${M.E.length})</h3>` + (M.E.length ? M.E.map((e, i) => `<div class="almBitE">${panel(e)}<button class="almDel" data-bdel="${i}" title="Quitar de la bitácora">🗑 Quitar</button></div>`).join("") : `<p class="almAy">Aún no hay entradas.</p>`);
+  return h;
+}
+
 // ---------- editar ----------
 function fija(i, c, val) {
   const S = ST[TAB], l = S.L[i]; if (!l) return;
@@ -351,6 +408,7 @@ function eventos(v) {
   v.addEventListener("input", e => {
     const el = e.target;
     if (el.id == "ptNota") { PT.nota = el.value; return; }
+    if (el.dataset.pi != null && PROPS && PROPS[+el.dataset.pi]) { PROPS[+el.dataset.pi][el.dataset.pf] = el.value; return; }
     if (el.id == "almTxt") { aTexto(el.value + (ST[TAB].fin ? "\n" : "")); clearTimeout(v._tt); v._tt = setTimeout(ligero, 400); return; }
     if (el.id == "almNfT") { const S = ST[TAB], cab = S.L.filter(l => !l.del).slice(0, S._cab).map(l => l.t);
       const cuerpo = el.value.replace(/\s+$/, ""); const sep = cab.length && !cab[cab.length - 1].trim() ? [] : [""]; S.L = [...cab, ...(cuerpo ? [...sep, ...cuerpo.split("\n")] : [])].map(t => ({t}));
@@ -363,7 +421,7 @@ function eventos(v) {
   v.addEventListener("change", e => { const el = e.target; if (el.id == "ptNo") { PT.cuenta = !el.checked; pinta(); return; } if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); el.classList.toggle("mal", !!el.value && el.value < hoyIso()); ligero(); } });
   v.addEventListener("keydown", e => { if (e.key == "Enter" && /^almImp\d$/.test(e.target.id)) { impAnade(+e.target.id.slice(-1), e.target.value); pinta(); } });
   v.addEventListener("click", async e => {
-    const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add]"); if (!el) return;
+    const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel]"); if (!el) return;
     if (el.tagName == "A") e.preventDefault();
     const S = ST[TAB];
     if (el.dataset.tab) { TAB = el.dataset.tab; REVISA = null; MSG = ""; pinta(); if (TAB == "parte") parteInfo(); else carga(TAB); return; }
@@ -383,10 +441,17 @@ function eventos(v) {
       pinta(); carga(TAB, true); return; }
     if (a == "texto") { S.verTexto = !S.verTexto; pinta(); return; }
     if (a == "nuevo") { nuevo(); return; }
-    if (a == "descarta") { if (!cambiado(TAB) || confirm("¿Descartar los cambios sin guardar?")) { REVISA = null; delete ST[TAB]; MSG = ""; carga(TAB, true); } return; }
+    if (a == "descarta") { if (!cambiado(TAB) || confirm("¿Descartar los cambios sin guardar?")) { REVISA = null; delete ST[TAB]; MSG = ""; PROPS = null; carga(TAB, true); } return; }
     if (a == "revisa") { REVISA = TAB; pinta(); const d = $(".almDif"); if (d) d.scrollIntoView({behavior: "smooth", block: "center"}); return; }
     if (a == "cancela") { REVISA = null; pinta(); return; }
     if (a == "sube") { sube(); return; }
+    if (el.dataset.bap != null) { const M = bitModelo(), p = PROPS[+el.dataset.bap]; M.E.unshift({...p}); M.E.sort((x, y) => String(y.fecha).localeCompare(String(x.fecha))); const keep = PROPS.filter((_, i) => i != +el.dataset.bap); bitGuarda(M); PROPS = keep; pinta(); return; }
+    if (el.dataset.bdes != null) { const M = bitModelo(), p = PROPS[+el.dataset.bdes]; M.des.add(p.id); const keep = PROPS.filter((_, i) => i != +el.dataset.bdes); bitGuarda(M); PROPS = keep; pinta(); return; }
+    if (el.dataset.bdel != null) { if (!confirm("¿Quitar esta entrada de la bitácora?")) return; const M = bitModelo(), e = M.E.splice(+el.dataset.bdel, 1)[0]; if (e && e.id) M.des.add(e.id); bitGuarda(M); pinta(); return; }
+    if (a == "bnAdd") { const g = id => ($("#" + id) || {}).value || "", t = g("bnT").trim(), x = g("bnX").trim();
+      if (!t && !x) { alert("Escribe al menos el titular o el texto."); return; }
+      const M = bitModelo(); M.E.push({fecha: g("bnF") || hoyIso(), icono: g("bnIc") || "📖", titulo: t, sistema: g("bnS").trim(), quien: g("bnQ").trim(), id: "", texto: x});
+      M.E.sort((p, q) => String(q.fecha).localeCompare(String(p.fecha))); bitGuarda(M); pinta(); return; }
     if (a == "ptGo") { parteGo(); return; }
     if (a == "ptRec") { parteInfo(); return; }
     if (a == "nfQuita") { const t = $("#almNfT"); if (t && confirm("¿Quitar la noticia fija de La Crónica?")) { t.value = ""; t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
@@ -407,7 +472,7 @@ const CSS = `body.almOn>*:not(#alm){display:none!important}#alm{min-height:100vh
 .almB{background:#1a1208;color:#e8d9b8;border:1px solid #5a4020;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}.almB:disabled{opacity:.4;cursor:default}.almP{background:#ff8c00;color:#1a1208;border-color:#ff8c00}.almS{padding:5px 10px;font-size:12px}
 .almDif{margin-top:16px;border:1px dashed #66cbff;border-radius:8px;padding:10px 14px;font:13px ui-monospace,Consolas,monospace}.almDT{color:#66cbff;font-weight:700;margin-bottom:6px;letter-spacing:.08em}.almMas{color:#4cd964;white-space:pre-wrap}.almMenos{color:#ff6a60;white-space:pre-wrap}
 .almCols{display:grid;grid-template-columns:1fr 1fr;gap:18px}.almCol h3{margin:0 0 8px;color:#ffd228;font-size:15px}.almIt{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #2a1e10}.almIt span{flex:1}
-.almMie{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 16px}.almNf{display:grid;grid-template-columns:1fr 1fr;gap:18px}.almTok{border:1px solid #ffd228;border-radius:8px;padding:12px 16px;margin-bottom:14px;background:rgba(255,210,40,.05)}.almTok a{color:#66cbff}.almTok li{margin:3px 0}.almPI{display:grid;gap:4px;padding:10px 12px;border:1px solid #5a4020;border-radius:8px;margin-bottom:10px}
+.almMie{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 16px}.almNf{display:grid;grid-template-columns:1fr 1fr;gap:18px}.almTok{border:1px solid #ffd228;border-radius:8px;padding:12px 16px;margin-bottom:14px;background:rgba(255,210,40,.05)}.almTok a{color:#66cbff}.almTok li{margin:3px 0}.almH{color:#ffd228;font-size:15px;margin:16px 0 8px}.almProp{border:1px solid #5a4020;border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#140e06}.almBitE{margin-bottom:12px;max-width:560px}.almBitE .almDel{margin-top:6px}#alm select{background:#120c05;color:#e8d9b8;border:1px solid #5a4020;border-radius:6px;padding:6px}.almPI{display:grid;gap:4px;padding:10px 12px;border:1px solid #5a4020;border-radius:8px;margin-bottom:10px}
 .almTabs,.almBox,.almMsg{max-width:1000px;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}.almTabs{padding:14px 0 0}.almTop{justify-content:center}.almTop>*{max-width:1000px}
 @media(max-width:1040px){.almTabs,.almBox,.almMsg{margin-left:12px!important;margin-right:12px!important}}
 @media(max-width:800px){.almCols,.almNf{grid-template-columns:1fr}.almBox,.almMsg{margin:0 8px}.almTabs{padding:10px 8px 0}}`;
