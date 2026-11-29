@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.73";
+const VERSION="v1.74";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.74","29/11/2026",["◆ En «qué hacer hoy» (Hoy y el parte) los bastiones van siempre primero, en su propio grupo; después Defender, Ganar, Crecer y Mantener la vista","En el parte, la línea dice «Bastiones ahora» (es el estado actual, no el del momento en que se escribió el parte)"]],
  ["v1.73","29/11/2026",["🛰 El botón de nueva versión ya actualiza de verdad: antes, la caché del navegador podía seguir sirviendo la versión vieja unos minutos"]],
  ["v1.72","29/11/2026",["◆ Los imprescindibles pasan a llamarse BASTIONES. Arriba de «qué hacer hoy» (en Hoy y en el parte) una línea con su estado; al tocarla, la lista con 🟢🟠🔴","🎡 Ruleta en Hoy: «¿Qué te apetece hacer hoy?» (combate, comercio, exploración, misiones o sorpréndeme) y te propone la mejor tarea para eso","Qué hacer hoy por objetivos: 🛡 Defender · ⚔ Ganar · 📈 Crecer · 👁 Mantener la vista (datos viejos), con iconos de qué hace falta (⚔ 📦 📜 🔭 🚀), también en el parte de la IA"]],
  ["v1.71","29/11/2026",["⚙ Ajustes en el Almirantazgo: interruptores para encender o apagar anuncios, bitácora, LLAMADA A FILAS, comunicados, operaciones propias, el SITREP FLASH automático y el aviso de nueva versión","🟢/⚪ Cada operación, anuncio, noticia fija y entrada de la bitácora se puede apagar sin borrarla ([off])"]],
@@ -698,9 +699,9 @@ function llamadaFilas(){if(!D||!ON("llamada"))return"";const M=avisarMapa(tareas
   [...M].map(([c,T])=>{const S=T.slice(0,3);return`<div class="cL"><b>CMDR ${esc(c)}</b> — ${S.map(t=>`<span class="s" data-s="${esc(t.s.sys)}">${esc(t.s.sys)}</span>`).join(" · ")}${T.length>3?` · +${T.length-3}`:""}<i>${esc((x=>x.charAt(0).toUpperCase()+x.slice(1))([...new Set(S.map(t=>t.tag.toLowerCase()))].join(" y ")))} · ${esc(queHacer(S))}</i></div>`}).join("")+
   `<div class="cA">✦ ACUDID A VUESTROS SISTEMAS ✦</div><div class="cP">LA CRÓNICA DE SION${ed?` · AÑO ${ed[0]} · EDICIÓN ${ed[1]}`:""} · ${f}</div></div>`}
 // ---------- v1.72: BASTIONES, grupos de «qué hacer hoy» y ruleta ----------
-const GRUPOS=[["def","🛡 DEFENDER","#ff6a60","#a3150b"],["gan","⚔ GANAR","#ffb347","#8a4a08"],["cre","📈 CRECER","#7fe08f","#2f6a2a"],["man","👁 MANTENER LA VISTA","#66cbff","#1d3f8a"],["otr","· OTRAS","#c9b48a","#5a4630"]];
+const GRUPOS=[["bas","◆ BASTIONES","#ffd228","#7a5a08"],["def","🛡 DEFENDER","#ff6a60","#a3150b"],["gan","⚔ GANAR","#ffb347","#8a4a08"],["cre","📈 CRECER","#7fe08f","#2f6a2a"],["man","👁 MANTENER LA VISTA","#66cbff","#1d3f8a"],["otr","· OTRAS","#c9b48a","#5a4630"]];
 function tipoConf(s){const C=s.conflictos||[],c=C.find(c=>c.estado=="active")||C.find(c=>c.estado=="pending");return c?(c.tipo||"").toLowerCase():""}
-function grupoTarea(t){const s=t.s,c=(s.conflictos||[]).find(c=>c.estado=="active");
+function grupoTarea(t){const s=t.s,c=(s.conflictos||[]).find(c=>c.estado=="active");if(nivImp(s.sys))return"bas";   // v1.74: los bastiones, siempre primero
   if(c){const k=conflicto(c);return k.fase=="derrota"||k.fase=="sin_remedio"?"def":"gan"}
   if((s.conflictos||[]).some(c=>c.estado=="pending"))return"gan";
   if(t.k=="fa"||t.tag=="EXPANSIÓN")return"cre";
@@ -708,10 +709,10 @@ function grupoTarea(t){const s=t.s,c=(s.conflictos||[]).find(c=>c.estado=="activ
 function iconosTarea(t){const ty=tipoConf(t.s);if(ty=="war"||ty=="civilwar")return"⚔";if(t.tag=="SEGURIDAD BAJADA")return"⚔";if(/ATAQUE A LA ESTACI|BAJO ATAQUE/.test(t.tag))return"⚔📜";return"📦📜🔭"}
 function mantener(excl){return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&!excl.has(s.sys)&&(nivImp(s.sys)||s.ctrl)&&now()-(s.t||0)>3*86400)
   .sort((a,b)=>prImp(a.sys)-prImp(b.sys)||(a.t||0)-(b.t||0)).slice(0,5)}
-function bastLinea(){if(!D)return"";const B=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&nivImp(s.sys)).map(s=>({s,n:nivImp(s.sys),a:alerta(s)}));if(!B.length)return"";
+function bastLinea(ahora){if(!D)return"";const BT=ahora?"◆ Bastiones ahora":"◆ Bastiones";const B=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&nivImp(s.sys)).map(s=>({s,n:nivImp(s.sys),a:alerta(s)}));if(!B.length)return"";
   const n1=B.filter(x=>x.n==1).length,n2=B.filter(x=>x.n==2).length,mal=B.filter(x=>x.a[0]>0),cnt=`los ${n1} de nivel 1${n2?` y ${n2==1?"el":"los "+n2} de nivel 2`:""}`;
   const gr=mal.filter(x=>x.a[0]==2),av=mal.filter(x=>x.a[0]==1);
-  const head=!mal.length?`◆ Bastiones: <b>sin novedad</b> en ${cnt}`:`◆ Bastiones: `+[gr.length?`<b>${gr.length} con alerta grave</b> (${gr.slice(0,3).map(x=>esc(x.s.sys)).join(", ")}${gr.length>3?"…":""})`:"",av.length?`${gr.length?"":"<b>"}${av.length} con aviso${gr.length?"":"</b>"}`:""].filter(Boolean).join(" · ")+` · el resto sin novedad`;
+  const head=!mal.length?`${BT}: <b>sin novedad</b> en ${cnt}`:`${BT}: `+[gr.length?`<b>${gr.length} con alerta grave</b> (${gr.slice(0,3).map(x=>esc(x.s.sys)).join(", ")}${gr.length>3?"…":""})`:"",av.length?`${gr.length?"":"<b>"}${av.length} con aviso${gr.length?"":"</b>"}`:""].filter(Boolean).join(" · ")+` · el resto sin novedad`;
   const fila=n=>B.filter(x=>x.n==n).sort((a,b)=>a.s.sys.localeCompare(b.s.sys)).map(x=>`<span class="bsN" data-s="${esc(x.s.sys)}">${x.a[0]==2?"🔴":x.a[0]==1?"🟠":"🟢"} ${esc(x.s.sys)}</span>`).join(" ");
   return`<details class="bast ${mal.some(x=>x.a[0]==2)?"bR":mal.length?"bA":"bV"}"><summary>${head} <span class="bTog">▾</span></summary><div class="bLis"><div><b>NIVEL 1</b> ${fila(1)}</div>${n2?`<div><b>NIVEL 2</b> ${fila(2)}</div>`:""}</div></details>`}
 const RUL=[["⚔","COMBATE","#c0392b"],["📦","COMERCIO","#2e7ab8"],["🔭","EXPLORACIÓN","#2f9a56"],["📜","MISIONES","#b8901f"],["🎲","SORPRÉNDEME","#7a4ab8"]];
@@ -730,11 +731,11 @@ function gira(){const b=document.getElementById("rGo"),d=document.getElementById
   d.style.transition="transform 2.6s cubic-bezier(.17,.67,.2,1)";d.style.transform=`rotate(${RUL_ANG}deg)`;b.disabled=true;
   setTimeout(()=>{RUL_RES=resRul(RUL[i]);const r=document.getElementById("rRes");if(r)r.innerHTML=RUL_RES;const g=document.getElementById("rGo");if(g){g.disabled=false;g.textContent="🎡 Girar otra vez"}},2700)}
 function hacerHTML(p,d){const T=D?tareas():[],por={};for(const t of T)if(!por[t.s.sys])por[t.s.sys]=t;
-  const G={def:[],gan:[],cre:[],man:[],otr:[]};
+  const G={bas:[],def:[],gan:[],cre:[],man:[],otr:[]};
   for(const x of p.hacer||[]){const m=String(x).match(/\[\[(.+?)\]\]/),sys=m?m[1]:"",t=por[sys],s=D&&(D.sistemas||{})[sys];let g="otr",ic="";
-    if(t){g=grupoTarea(t);ic=iconosTarea(t)}else if(s&&now()-(s.t||0)>3*86400){g="man";ic="🚀"}else if(s){const ty=tipoConf(s);ic=ty=="war"||ty=="civilwar"?"⚔":"📦📜🔭";g=ty?"gan":"otr"}
+    if(t){g=grupoTarea(t);ic=iconosTarea(t)}else if(s&&nivImp(sys)){g="bas";ic=now()-(s.t||0)>3*86400?"🚀":"📦📜🔭"}else if(s&&now()-(s.t||0)>3*86400){g="man";ic="🚀"}else if(s){const ty=tipoConf(s);ic=ty=="war"||ty=="civilwar"?"⚔":"📦📜🔭";g=ty?"gan":"otr"}
     G[g].push([x,ic])}
-  let n=0,h=bastLinea()+`<div style="margin-top:8px"><b style="color:#4cd964">QUÉ HACER HOY</b>`;
+  let n=0,h=bastLinea(true)+`<div style="margin-top:8px"><b style="color:#4cd964">QUÉ HACER HOY</b>`;
   for(const[k,tit,,c2]of GRUPOS){if(!G[k].length)continue;h+=`<div class="qgr" style="color:${c2}">${tit}</div><ol class="qol" start="${n+1}">`+G[k].map(([x,ic])=>`<li class="porE" style="font-size:14px;margin:3px 0">${ic?`<span class="qic">${ic}</span>`:""}${marcaSis(x,d)}</li>`).join("")+"</ol>";n+=G[k].length}
   return h+"</div>"}
 function pintaHoy(){
@@ -742,8 +743,8 @@ function pintaHoy(){
   // v1.36: las «expansión enemiga» leves de sistemas normales van juntas en una linea al final (no saturan)
   const EE=L0.filter(t=>t.tag=="EXPANSIÓN ENEMIGA"&&t.sev<3&&!nivImp(t.s.sys)),L=R_.hoyEE?L0:L0.filter(t=>!EE.includes(t));
   // v1.72: arriba avisos, bastiones y ruleta; luego las tareas por objetivo
-  const G={def:[],gan:[],cre:[],man:[],otr:[]};for(const t of L)G[grupoTarea(t)].push(t);
-  for(const s of mantener(new Set(L0.map(t=>t.s.sys))))G.man.push({s,tag:"DATO VIEJO",k:"pu",por:`dato de hace ${Math.floor((now()-(s.t||0))/86400)} días · basta con saltar y atracar con EDMC`,acc:"Pasar por el sistema con EDMC encendido",ico:"",man:1});
+  const G={bas:[],def:[],gan:[],cre:[],man:[],otr:[]};for(const t of L)G[grupoTarea(t)].push(t);
+  for(const s of mantener(new Set(L0.map(t=>t.s.sys))))G[nivImp(s.sys)?"bas":"man"].push({s,tag:"DATO VIEJO",k:"pu",por:`dato de hace ${Math.floor((now()-(s.t||0))/86400)} días · basta con saltar y atracar con EDMC`,acc:"Pasar por el sistema con EDMC encendido",ico:"",man:1});
   const tar=t=>`<div class="hoy" data-s="${esc(t.s.sys)}"><span class="hic">${t.man?"🚀":iconosTarea(t)}</span><b style="color:${t.s.ctrl?"#fff":"#ff8c00"}">${FAV.has(t.s.sys)?"⭐ ":""}${esc(t.s.sys)}</b>${CP(t.s.sys)} <span class="tag k-${t.k}${t.parp?" parp":""}">${t.ico?t.ico+" ":""}${esc(t.tag)}</span>
    <div class="sub">${esc(t.por)}${!t.man&&mover(t.s)?" · "+mover(t.s):""}</div><div class="acc">➜ ${esc(t.acc)}</div></div>`;
   let mas=false;const grp=GRUPOS.map(([k,tit,c1])=>{if(!G[k].length)return"";const V=R_.hoyTodo?G[k]:G[k].slice(0,5);if(V.length<G[k].length)mas=true;
