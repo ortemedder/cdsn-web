@@ -10,7 +10,7 @@ const ARCH = {
         ayuda: "Lo que hace CDSN a propósito (p. ej. bajar nuestra influencia para que otra facción no se retire). Mientras dure, la web pone 🛡 OPERACIÓN PROPIA, no salta el FLASH y la IA lo explica. Al pasar la fecha se ignora sola."},
   nf:  {repo: "cdsn-datos", path: "noticia_fija.txt", nom: "📌 Noticia fija", tipo: "nf",
         ayuda: "Sale en La Crónica como 📌 COMUNICADO DEL ALMIRANTE. Primera línea = titular; el resto, el texto. **así** = negrita. Una línea con solo --- separa dos noticias. Vacío = sin noticia fija."},
-  imp: {repo: "cdsn-datos", path: "imprescindibles.txt", nom: "◆ Imprescindibles", tipo: "imp",
+  imp: {repo: "cdsn-datos", path: "imprescindibles.txt", nom: "◆ Bastiones", tipo: "imp",
         ayuda: "Los sistemas que no queremos perder. Nivel 1 (◆): controlarlos. Nivel 2 (◇): no perder presencia. Sus alertas van siempre primero y pueden lanzar el FLASH."},
   arq: {repo: "cdsn-datos", path: "arquitectos.txt", nom: "🏗 Arquitectos", tipo: "arq",
         ayuda: "Quién colonizó cada sistema. Si es un CMDR de CDSN, la web le avisa cuando su sistema está en peligro. «heredado *» = anterior a la colonización. El escucha añade al final los sistemas nuevos."},
@@ -109,7 +109,7 @@ function revisa(k) {
   if (k == "imp") {
     const vistos = new Set();
     S.L.forEach((l, i) => { if (l.del || esCom(l.t) || /^\[/.test(l.t.trim())) return; const n = l.t.trim();
-      const m = malSis(n, "Imprescindible"); if (m) err.push(m);
+      const m = malSis(n, "Bastión"); if (m) err.push(m);
       if (vistos.has(n.toLowerCase())) err.push(`«${n}» está repetido`); vistos.add(n.toLowerCase()); });
   }
   if (k == "arq") {

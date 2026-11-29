@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.71";
+const VERSION="v1.72";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.72","29/11/2026",["◆ Los imprescindibles pasan a llamarse BASTIONES. Arriba de «qué hacer hoy» (en Hoy y en el parte) una línea con su estado; al tocarla, la lista con 🟢🟠🔴","🎡 Ruleta en Hoy: «¿Qué te apetece hacer hoy?» (combate, comercio, exploración, misiones o sorpréndeme) y te propone la mejor tarea para eso","Qué hacer hoy por objetivos: 🛡 Defender · ⚔ Ganar · 📈 Crecer · 👁 Mantener la vista (datos viejos), con iconos de qué hace falta (⚔ 📦 📜 🔭 🚀), también en el parte de la IA"]],
  ["v1.71","29/11/2026",["⚙ Ajustes en el Almirantazgo: interruptores para encender o apagar anuncios, bitácora, LLAMADA A FILAS, comunicados, operaciones propias, el SITREP FLASH automático y el aviso de nueva versión","🟢/⚪ Cada operación, anuncio, noticia fija y entrada de la bitácora se puede apagar sin borrarla ([off])"]],
  ["v1.70","29/11/2026",["📖 BITÁCORA: anécdotas y efemérides del escuadrón (récords de tráfico, victorias, sistemas nuevos) en un panel como el de servicios de las estaciones. Sale en La Crónica y en su sección 📖 Bitácora. El almirante aprueba o descarta las propuestas y escribe anécdotas desde el Almirantazgo","Anuncios, dibujos de LLAMADA A FILAS y entradas de la bitácora cambian cada 5 minutos, al azar y sin repetir, con un fundido suave"]],
  ["v1.69","29/11/2026",["Almirantazgo: al escribir ya no salta el texto al principio ni se pierde el cursor (solo se actualizan la vista previa y los avisos)"]],
@@ -139,13 +140,13 @@ function hora(t){return t?new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-d
 function hoyUTC(){return new Date().toISOString().slice(0,10)}
 function proxTick(s){let p=s.tick_prox;if(!p)return 0;while(p<now()-1800)p+=86400;return p}
 // ---------- boton para copiar el nombre del sistema ----------
-// v1.31: imprescindibles (imprescindibles.txt de cdsn-datos, a mano) e historicos (heredados de arquitectos.txt)
+// v1.31: bastiones (imprescindibles.txt de cdsn-datos, a mano) e historicos (heredados de arquitectos.txt)
 const IMP_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/imprescindibles.txt";
 let IMP=new Map();   // nombre en minusculas -> nivel (1 = el mas importante)
 const nivImp=n=>IMP.get((n||"").toLowerCase())||0,esImp=n=>nivImp(n)==1,esHist=n=>/^heredad/i.test(ARQ[(n||"").toLowerCase()]||"");
 const cmdrDe=n=>{const a=arqDe(n);return a&&esMiem(a)?MIEM.get(a.toLowerCase().trim()):""};   // v1.43: arquitecto miembro de CDSN (nunca cambia)
 const prImp=n=>{const v=nivImp(n);return v?v:cmdrDe(n)?20:esHist(n)?50:99};   // v1.43: grupos: nivel 1, nivel 2..., CMDRs de CDSN, historicos y el resto
-const MK=n=>{const v=nivImp(n),c=cmdrDe(n);return(c?`<span class="mkC" title="Arquitecto: ${esc(c)} (CDSN)">👤</span>`:"")+(v==1?`<span class="mkI" title="Imprescindible (nivel 1)">◆</span>`:v?`<span class="mkI" title="Imprescindible (nivel ${v})">◇</span>`:"")+(esHist(n)?`<span class="mkH" title="Histórico (heredado, anterior a la colonización)">🏛</span>`:"")};
+const MK=n=>{const v=nivImp(n),c=cmdrDe(n);return(c?`<span class="mkC" title="Arquitecto: ${esc(c)} (CDSN)">👤</span>`:"")+(v==1?`<span class="mkI" title="Bastión (nivel 1)">◆</span>`:v?`<span class="mkI" title="Bastión (nivel ${v})">◇</span>`:"")+(esHist(n)?`<span class="mkH" title="Histórico (heredado, anterior a la colonización)">🏛</span>`:"")};
 
 // v1.49: insignia dorada con destello para los CMDR de CDSN. La web los reconoce sola en el texto (no gasta tokens del parte).
 // Los arquitectos miembros se reconocen escriban como escriban; el resto de miembros, solo tal cual salen en miembros.txt (evita palabras comunes como PIEDRA).
@@ -235,12 +236,12 @@ function origenExp(){return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.
 const inaraSis=n=>`https://inara.cz/elite/starsystem/?search=${encodeURIComponent(n)}`;
 const retAjena=s=>(s.todas||[]).filter(x=>x.n!=FAC&&[...(x.act||[]),...(x.pend||[])].includes("Retreat"));
 const sinConf=s=>!(s.conflictos||[]).some(c=>c.estado=="active"||c.estado=="pending");
-// v1.32: hueco en un historico o imprescindible: otra faccion en retirada -> puede entrar una de fuera
+// v1.32: hueco en un historico o bastión: otra faccion en retirada -> puede entrar una de fuera
 function hueco(s){if(!esHist(s.sys)&&!nivImp(s.sys))return null;
   const V=(s.todas||[]).filter(x=>x.n!=FAC&&[...(x.act||[]),...(x.pend||[])].includes("Retreat"));   // solo retirada de verdad: las nativas al 1 % no se van de su sistema
  if(!V.length)return null;
   const E=(AMZ[s.sys]||[]).slice().sort((a,b)=>a.ly-b.ly).filter((e,i,A)=>A.findIndex(x=>x.n==e.n)==i),   // una vez por faccion (la mas cercana)
-   tipo=nivImp(s.sys)?"IMPRESCINDIBLE":"HISTÓRICO";
+   tipo=nivImp(s.sys)?"BASTIÓN":"HISTÓRICO";
   const txt=V.map(x=>`${x.n} se retira (${c1(x.inf)} %)`).join(", ")+
     " · "+(E.length?`${E.length} facci${E.length==1?"ón en expansión puede":"ones en expansión pueden"} llegar, la más cercana ${E[0].n} a ${c1(E[0].ly)} al`:"ninguna expansión enemiga cerca, por ahora");
   return{tit:"HUECO EN "+tipo,txt,grave:E.length>0,V,E}}
@@ -257,7 +258,7 @@ const OVR=/^(POSIBLE ATAQUE|BAJADA|ACTIVIDAD INUSUAL|VENTAJA BAJA|PRESENCIA EN P
 function opDe(n){if(!ON("operaciones"))return null;const o=((ALR||{}).ops||[]).find(o=>(o.sys||"").toLowerCase()==(n||"").toLowerCase());return o&&(!o.hasta||o.hasta>now())?o:null}
 function opPropia(s,a){const o=opDe(s.sys);if(!o||!(a[0]==0||OVR.test(a[1]||"")))return a;
   return[1,"OPERACIÓN PROPIA",o.txt+(a[1]?` · (${a[1].toLowerCase()})`:""),"av","🛡",0,0]}
-// v1.54: FLASH sin IA: alerta crítica en un imprescindible (nivel 1 o 2) con dato de menos de 6 h y sin operación propia
+// v1.54: FLASH sin IA: alerta crítica en un bastión (nivel 1 o 2) con dato de menos de 6 h y sin operación propia
 const CRITF=/DECISIVO|DERROTA|RETIRADA INMINENTE|^RETIRADA$|POSIBLE ATAQUE|^HUECO/;
 function flashes(){if(!D)return[];return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&nivImp(s.sys)&&now()-(s.t||0)<6*3600&&!opDe(s.sys))
   .map(s=>[s,alerta(s)]).filter(([s,a])=>a[0]==2&&CRITF.test(a[1]||"")).sort((x,y)=>nivImp(x[0].sys)-nivImp(y[0].sys))}
@@ -270,19 +271,19 @@ const SINNOV={"":["SIN NOVEDAD","Nada que contar por ahora. Buena señal."],cron
   thargoides:["ZONA LIMPIA","Ni rastro de los bichos. Que siga así.",1],resumen:["PENDIENTE","El resumen llegará con el próximo tick."],bitacora:["BITÁCORA EN BLANCO","El almirante aún no ha aprobado ninguna entrada."]};
 function sinNovedad(k){const x=SINNOV[k]||SINNOV[""];return`<div class="sinnov"><div class="snS${x[2]?" ok":""}">${esc(x[0])}</div><div class="snF">${esc(x[1])}</div></div>`}
 function flashHTML(){const F=flashes();if(!F.length)return"";
-  return`<div class="flash"><div class="flT">🚨 FLASH · ${F.length==1?"SITUACIÓN GRAVE EN UN IMPRESCINDIBLE":F.length+" IMPRESCINDIBLES EN PELIGRO"}</div>`+F.map(([s,a])=>`<div class="flL" data-s="${esc(s.sys)}"><b>${esc(s.sys)}</b> ${nivImp(s.sys)==1?"◆":"◇"} · <b>${esc(a[1])}</b> · ${esc(a[2])}</div>`).join("")+`<div class="flP">Toca un sistema para ver su ficha y qué hacer.</div></div>`}
+  return`<div class="flash"><div class="flT">🚨 FLASH · ${F.length==1?"SITUACIÓN GRAVE EN UN BASTIÓN":F.length+" BASTIONES EN PELIGRO"}</div>`+F.map(([s,a])=>`<div class="flL" data-s="${esc(s.sys)}"><b>${esc(s.sys)}</b> ${nivImp(s.sys)==1?"◆":"◇"} · <b>${esc(a[1])}</b> · ${esc(a[2])}</div>`).join("")+`<div class="flP">Toca un sistema para ver su ficha y qué hacer.</div></div>`}
 function alertaLocal(s){const a=alerta0(s),nv=nivImp(s.sys);
   if(nv==2){if(a[0]==2)return a;   // v1.33: nivel 2 = no perder presencia
-    if(s.inf>0&&s.inf<10)return[2,"PRESENCIA EN PELIGRO",`${c1(s.inf)} % (por debajo del 10 %) · ◇ imprescindible`,"gr"];
-    if(s.prev!=null&&s.prev-s.inf>=1.5)return[2,"BAJADA",`${c1(s.inf-s.prev)} desde ayer · ◇ imprescindible`,"gr"];
-    if(a[1]=="EXPANSIÓN ENEMIGA"||a[1]=="BAJADA"||a[1]=="ACTIVIDAD INUSUAL")return[2,a[1],a[2]+" · ◇ imprescindible","gr",a[4],a[5],a[6]];
+    if(s.inf>0&&s.inf<10)return[2,"PRESENCIA EN PELIGRO",`${c1(s.inf)} % (por debajo del 10 %) · ◇ bastión`,"gr"];
+    if(s.prev!=null&&s.prev-s.inf>=1.5)return[2,"BAJADA",`${c1(s.inf-s.prev)} desde ayer · ◇ bastión`,"gr"];
+    if(a[1]=="EXPANSIÓN ENEMIGA"||a[1]=="BAJADA"||a[1]=="ACTIVIDAD INUSUAL")return[2,a[1],a[2]+" · ◇ bastión","gr",a[4],a[5],a[6]];
     return a}
-  if(nv!=1)return a;   // v1.31: un imprescindible se vigila con mas cuidado
-  if(a[0]==1&&["BAJADA","ACTIVIDAD INUSUAL","PROBABLE POWERPLAY"].includes(a[1]))return[2,a[1],a[2]+" · ◆ imprescindible","gr",a[4],a[5],a[6]];
+  if(nv!=1)return a;   // v1.31: un bastión se vigila con mas cuidado
+  if(a[0]==1&&["BAJADA","ACTIVIDAD INUSUAL","PROBABLE POWERPLAY"].includes(a[1]))return[2,a[1],a[2]+" · ◆ bastión","gr",a[4],a[5],a[6]];
   if(a[0])return a;
   const vent=s.inf-(s.segunda_inf||0);
-  if(s.ctrl&&vent<10)return[2,"VENTAJA BAJA",`solo ${c1(vent)} sobre ${s.segunda} · ◆ imprescindible`,"gr"];
-  if(s.prev!=null&&s.prev-s.inf>=1.5)return[2,"BAJADA",`${c1(s.inf-s.prev)} desde ayer · ◆ imprescindible`,"gr"];
+  if(s.ctrl&&vent<10)return[2,"VENTAJA BAJA",`solo ${c1(vent)} sobre ${s.segunda} · ◆ bastión`,"gr"];
+  if(s.prev!=null&&s.prev-s.inf>=1.5)return[2,"BAJADA",`${c1(s.inf-s.prev)} desde ayer · ◆ bastión`,"gr"];
   return a}
 function alerta0(s){
   for(const c of s.conflictos||[]){const t=TIPO[(c.tipo||"").toLowerCase()]||"Conflicto",ico=(c.tipo||"").toLowerCase()=="election"?"✉":"⚔";
@@ -335,7 +336,7 @@ function pintaResumen(F,tot,ctrl,traf){
   r.innerHTML=`🛡 ${ctrl}/${tot} · <span style="color:${gr.length?"#ff4632":"#5adc78"}">🔴 ${gr.length} grave${gr.length==1?"":"s"}</span> · 👥 ${traf} hoy <span class="rMas">▾</span>`;
   const c=document.getElementById("cards");
   c.innerHTML=`<div class="rC rW"><div class="rK">TERRITORIO</div><div><b class="rBig" style="color:#ffd228">${ctrl}</b><span class="rS2"> controlados de ${tot}</span></div>
-     <div class="rBar"><i style="width:${tot?Math.round(ctrl/tot*100):0}%"></i></div><div class="rS">${tot?Math.round(ctrl/tot*100):0} % · ◆ ${imp} imprescindibles · 🏛 ${his} históricos</div></div>
+     <div class="rBar"><i style="width:${tot?Math.round(ctrl/tot*100):0}%"></i></div><div class="rS">${tot?Math.round(ctrl/tot*100):0} % · ◆ ${imp} bastiones · 🏛 ${his} históricos</div></div>
    <div class="rC" id="rAl" style="cursor:pointer"><div class="rK">ALERTAS</div><div><b class="rBig" style="color:#ff4632">${gr.length}</b> <span style="color:#ff4632">grave${gr.length==1?"":"s"}</span></div>
      <div class="rS"><span style="color:#ff9a2e">${av.length} avisos</span>${ee?` · ${ee} de expansión enemiga`:""}</div>${pills}</div>
    <div class="rC"><div class="rK">TRÁFICO HOY</div><div><b class="rBig">${traf}</b> ${flecha}</div><div class="rS">pilotos en nuestros sistemas${ayer?` · ayer, el día entero: ${ayer}`:""}${S.length>1?" · gráfica: días completos":""}</div>
@@ -661,11 +662,11 @@ function tareas(){
     else if(s.ctrl&&s.inf>=70)add(30,"CERCA DE EXPANSIÓN","fa",`${c1(s.inf)} %, la expansión salta al 75 %`,SUB);
     else if(retAjena(s).length){const r=retAjena(s)[0];add(35,"OPORTUNIDAD","fa",`${r.n} está en retirada (${c1(r.inf)} %): si sale, queda un hueco`,"Trabajar para CDSN mientras dura: su influencia se reparte entre las demás")}
   }
-  // v1.36: primero la gravedad (la de la alerta del sistema, que ya sube a los imprescindibles), luego el nivel y luego la urgencia
+  // v1.36: primero la gravedad (la de la alerta del sistema, que ya sube a los bastiones), luego el nivel y luego la urgencia
   // gravedad por niveles: 4 se pierde ya · 3 grave · 2 conflicto en marcha · 1 aviso · 0 buenas noticias
   const CRIT=/DECISIVO|DERROTA|RETIRADA INMINENTE|^RETIRADA$|POSIBLE ATAQUE|^HUECO/,CONF=/DISPUTADO|PEND\.|DEFENSA|UN DÍA DE GANAR|IGUALADO/;
   for(const t of L){const a=alerta(t.s);
-    if(a[0]==2&&t.k!="gr"&&!CONF.test(t.tag)){t.tag=a[1];t.k="gr";t.por=a[2];t.ico=a[4]||t.ico}   // la alerta del sistema (p. ej. un hueco en un imprescindible) manda
+    if(a[0]==2&&t.k!="gr"&&!CONF.test(t.tag)){t.tag=a[1];t.k="gr";t.por=a[2];t.ico=a[4]||t.ico}   // la alerta del sistema (p. ej. un hueco en un bastión) manda
     t.sev=CRIT.test(t.tag)?4:CONF.test(t.tag)?2:t.k=="gr"?3:t.k=="fa"?0:1}
   for(const t of L){const c=cmdrDe(t.s.sys);if(c&&!String(t.por).includes("👤"))t.por+=` · 👤 ${c} · avísale`}
   return L.sort((a,b)=>(b.sev==4)-(a.sev==4)||prImp(a.s.sys)-prImp(b.s.sys)||b.sev-a.sev||b.p-a.p||a.s.inf-b.s.inf);
@@ -695,15 +696,61 @@ function llamadaFilas(){if(!D||!ON("llamada"))return"";const M=avisarMapa(tareas
 <div class="cI">Sus sistemas necesitan presencia${tk!=null?` antes del próximo tick (~${tk} h)`:""}:</div>`+
   [...M].map(([c,T])=>{const S=T.slice(0,3);return`<div class="cL"><b>CMDR ${esc(c)}</b> — ${S.map(t=>`<span class="s" data-s="${esc(t.s.sys)}">${esc(t.s.sys)}</span>`).join(" · ")}${T.length>3?` · +${T.length-3}`:""}<i>${esc((x=>x.charAt(0).toUpperCase()+x.slice(1))([...new Set(S.map(t=>t.tag.toLowerCase()))].join(" y ")))} · ${esc(queHacer(S))}</i></div>`}).join("")+
   `<div class="cA">✦ ACUDID A VUESTROS SISTEMAS ✦</div><div class="cP">LA CRÓNICA DE SION${ed?` · AÑO ${ed[0]} · EDICIÓN ${ed[1]}`:""} · ${f}</div></div>`}
+// ---------- v1.72: BASTIONES, grupos de «qué hacer hoy» y ruleta ----------
+const GRUPOS=[["def","🛡 DEFENDER","#ff6a60","#a3150b"],["gan","⚔ GANAR","#ffb347","#8a4a08"],["cre","📈 CRECER","#7fe08f","#2f6a2a"],["man","👁 MANTENER LA VISTA","#66cbff","#1d3f8a"],["otr","· OTRAS","#c9b48a","#5a4630"]];
+function tipoConf(s){const C=s.conflictos||[],c=C.find(c=>c.estado=="active")||C.find(c=>c.estado=="pending");return c?(c.tipo||"").toLowerCase():""}
+function grupoTarea(t){const s=t.s,c=(s.conflictos||[]).find(c=>c.estado=="active");
+  if(c){const k=conflicto(c);return k.fase=="derrota"||k.fase=="sin_remedio"?"def":"gan"}
+  if((s.conflictos||[]).some(c=>c.estado=="pending"))return"gan";
+  if(t.k=="fa"||t.tag=="EXPANSIÓN")return"cre";
+  return"def"}
+function iconosTarea(t){const ty=tipoConf(t.s);if(ty=="war"||ty=="civilwar")return"⚔";if(t.tag=="SEGURIDAD BAJADA")return"⚔";if(/ATAQUE A LA ESTACI|BAJO ATAQUE/.test(t.tag))return"⚔📜";return"📦📜🔭"}
+function mantener(excl){return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&!excl.has(s.sys)&&(nivImp(s.sys)||s.ctrl)&&now()-(s.t||0)>3*86400)
+  .sort((a,b)=>prImp(a.sys)-prImp(b.sys)||(a.t||0)-(b.t||0)).slice(0,5)}
+function bastLinea(){if(!D)return"";const B=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&nivImp(s.sys)).map(s=>({s,n:nivImp(s.sys),a:alerta(s)}));if(!B.length)return"";
+  const n1=B.filter(x=>x.n==1).length,n2=B.filter(x=>x.n==2).length,mal=B.filter(x=>x.a[0]>0),cnt=`los ${n1} de nivel 1${n2?` y ${n2==1?"el":"los "+n2} de nivel 2`:""}`;
+  const gr=mal.filter(x=>x.a[0]==2),av=mal.filter(x=>x.a[0]==1);
+  const head=!mal.length?`◆ Bastiones: <b>sin novedad</b> en ${cnt}`:`◆ Bastiones: `+[gr.length?`<b>${gr.length} con alerta grave</b> (${gr.slice(0,3).map(x=>esc(x.s.sys)).join(", ")}${gr.length>3?"…":""})`:"",av.length?`${gr.length?"":"<b>"}${av.length} con aviso${gr.length?"":"</b>"}`:""].filter(Boolean).join(" · ")+` · el resto sin novedad`;
+  const fila=n=>B.filter(x=>x.n==n).sort((a,b)=>a.s.sys.localeCompare(b.s.sys)).map(x=>`<span class="bsN" data-s="${esc(x.s.sys)}">${x.a[0]==2?"🔴":x.a[0]==1?"🟠":"🟢"} ${esc(x.s.sys)}</span>`).join(" ");
+  return`<details class="bast ${mal.some(x=>x.a[0]==2)?"bR":mal.length?"bA":"bV"}"><summary>${head} <span class="bTog">▾</span></summary><div class="bLis"><div><b>NIVEL 1</b> ${fila(1)}</div>${n2?`<div><b>NIVEL 2</b> ${fila(2)}</div>`:""}</div></details>`}
+const RUL=[["⚔","COMBATE","#c0392b"],["📦","COMERCIO","#2e7ab8"],["🔭","EXPLORACIÓN","#2f9a56"],["📜","MISIONES","#b8901f"],["🎲","SORPRÉNDEME","#7a4ab8"]];
+const RUL_ACC={"⚔":"zonas de conflicto y misiones de combate a favor de CDSN","📦":"comercia con beneficio y vende en estaciones de CDSN","🔭":"vende datos de exploración en estaciones de CDSN","📜":"haz misiones para CDSN en sus estaciones"};
+let RUL_ANG=0,RUL_RES="";
+function ruletaHTML(){return`<div class="rul"><div class="rT">🎡 ¿QUÉ TE APETECE HACER HOY?</div><div class="rw"><div class="wheel" id="rWh"><div class="ptr"></div><div class="disc" id="rDisc" style="transform:rotate(${RUL_ANG}deg)">${RUL.map((r,i)=>`<span style="transform:rotate(${i*72+36}deg) translate(-11px,-56px)">${r[0]}</span>`).join("")}</div><div class="hub"></div></div>
+<div class="rR"><div id="rRes">${RUL_RES||'<span class="sub">Toca la ruleta y te propongo algo para hoy.</span>'}</div><button class="rBtn" id="rGo">🎡 ${RUL_RES?"Girar otra vez":"Girar"}</button></div></div></div>`}
+function resRul([ic,nom,col]){const L=tareas().filter(t=>!(t.tag=="EXPANSIÓN ENEMIGA"&&t.sev<3&&!nivImp(t.s.sys)));
+  const C=ic=="🎲"?L.slice(0,8):ic=="⚔"?L.filter(t=>iconosTarea(t).includes("⚔")):L.filter(t=>iconosTarea(t).includes("📦"));
+  const k=`<div class="rK" style="color:${col}">${ic} ${nom}</div>`;
+  if(!C.length)return k+`<div>Hoy ${ic=="⚔"?"el combate":"esto"} no mueve nada importante en nuestros sistemas. Prueba otra vez.</div>`;
+  const t=C[Math.floor(Math.random()*Math.min(3,C.length))];
+  return k+`<b class="rS" data-s="${esc(t.s.sys)}">${esc(t.s.sys)}</b> · ${esc(t.tag.toLowerCase())}<div class="sub">${esc(String(t.por).split(" · ")[0])}</div><div class="acc">➜ ${esc(ic=="🎲"?t.acc:RUL_ACC[ic])}</div>`}
+function gira(){const b=document.getElementById("rGo"),d=document.getElementById("rDisc");if(!d||b.disabled)return;
+  const i=Math.floor(Math.random()*RUL.length),c=i*72+36;RUL_ANG=RUL_ANG-(RUL_ANG%360)+360*5+((360-c)%360);
+  d.style.transition="transform 2.6s cubic-bezier(.17,.67,.2,1)";d.style.transform=`rotate(${RUL_ANG}deg)`;b.disabled=true;
+  setTimeout(()=>{RUL_RES=resRul(RUL[i]);const r=document.getElementById("rRes");if(r)r.innerHTML=RUL_RES;const g=document.getElementById("rGo");if(g){g.disabled=false;g.textContent="🎡 Girar otra vez"}},2700)}
+function hacerHTML(p,d){const T=D?tareas():[],por={};for(const t of T)if(!por[t.s.sys])por[t.s.sys]=t;
+  const G={def:[],gan:[],cre:[],man:[],otr:[]};
+  for(const x of p.hacer||[]){const m=String(x).match(/\[\[(.+?)\]\]/),sys=m?m[1]:"",t=por[sys],s=D&&(D.sistemas||{})[sys];let g="otr",ic="";
+    if(t){g=grupoTarea(t);ic=iconosTarea(t)}else if(s&&now()-(s.t||0)>3*86400){g="man";ic="🚀"}else if(s){const ty=tipoConf(s);ic=ty=="war"||ty=="civilwar"?"⚔":"📦📜🔭";g=ty?"gan":"otr"}
+    G[g].push([x,ic])}
+  let n=0,h=bastLinea()+`<div style="margin-top:8px"><b style="color:#4cd964">QUÉ HACER HOY</b>`;
+  for(const[k,tit,,c2]of GRUPOS){if(!G[k].length)continue;h+=`<div class="qgr" style="color:${c2}">${tit}</div><ol class="qol" start="${n+1}">`+G[k].map(([x,ic])=>`<li class="porE" style="font-size:14px;margin:3px 0">${ic?`<span class="qic">${ic}</span>`:""}${marcaSis(x,d)}</li>`).join("")+"</ol>";n+=G[k].length}
+  return h+"</div>"}
 function pintaHoy(){
   if(!D)return;const L0=tareas();
   // v1.36: las «expansión enemiga» leves de sistemas normales van juntas en una linea al final (no saturan)
   const EE=L0.filter(t=>t.tag=="EXPANSIÓN ENEMIGA"&&t.sev<3&&!nivImp(t.s.sys)),L=R_.hoyEE?L0:L0.filter(t=>!EE.includes(t));
-  document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+avisarHoy(L0)+(L.length?`<div class="sub" style="margin-bottom:8px">${L.length} sistemas, de más a menos urgente. Toca uno para ver su ficha.</div>`:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
-   L.slice(0,R_.hoyTodo?999:15).map(t=>`<div class="hoy" data-s="${esc(t.s.sys)}"><b style="color:${t.s.ctrl?"#fff":"#ff8c00"}">${FAV.has(t.s.sys)?"⭐ ":""}${esc(t.s.sys)}</b>${CP(t.s.sys)} <span class="tag k-${t.k}${t.parp?" parp":""}">${t.ico?t.ico+" ":""}${esc(t.tag)}</span>
-   <div class="sub">${esc(t.por)}${mover(t.s)?" · "+mover(t.s):""}</div><div class="acc">➜ ${esc(t.acc)}</div></div>`).join("")+(EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(L.length>15&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver los ${L.length-15} restantes</button>`:"")+alrededor();
+  // v1.72: arriba avisos, bastiones y ruleta; luego las tareas por objetivo
+  const G={def:[],gan:[],cre:[],man:[],otr:[]};for(const t of L)G[grupoTarea(t)].push(t);
+  for(const s of mantener(new Set(L0.map(t=>t.s.sys))))G.man.push({s,tag:"DATO VIEJO",k:"pu",por:`dato de hace ${Math.floor((now()-(s.t||0))/86400)} días · basta con saltar y atracar con EDMC`,acc:"Pasar por el sistema con EDMC encendido",ico:"",man:1});
+  const tar=t=>`<div class="hoy" data-s="${esc(t.s.sys)}"><span class="hic">${t.man?"🚀":iconosTarea(t)}</span><b style="color:${t.s.ctrl?"#fff":"#ff8c00"}">${FAV.has(t.s.sys)?"⭐ ":""}${esc(t.s.sys)}</b>${CP(t.s.sys)} <span class="tag k-${t.k}${t.parp?" parp":""}">${t.ico?t.ico+" ":""}${esc(t.tag)}</span>
+   <div class="sub">${esc(t.por)}${!t.man&&mover(t.s)?" · "+mover(t.s):""}</div><div class="acc">➜ ${esc(t.acc)}</div></div>`;
+  let mas=false;const grp=GRUPOS.map(([k,tit,c1])=>{if(!G[k].length)return"";const V=R_.hoyTodo?G[k]:G[k].slice(0,5);if(V.length<G[k].length)mas=true;
+    return`<div class="hgr" style="color:${c1}">${tit} <span class="sub">(${G[k].length})</span></div>`+V.map(tar).join("")}).join("");
+  document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+avisarHoy(L0)+bastLinea()+ruletaHTML()+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
+   (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+alrededor();
 }
-document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.closest(".pfr")){vista("cro");return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
+document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
 // expansiones y retiradas de otras facciones (escucha v11: D.vecinos)
 function alrededor(){
   const V=Object.entries(D.vecinos||{});
@@ -884,7 +931,7 @@ document.getElementById("atk").onclick=e=>{
 addEventListener("keydown",e=>{if(e.key=="Escape")cierraAtaque(true)});
 
 // ---------- franja de ACTIVIDAD INUSUAL (pico de visitas sin bajada de influencia) ----------
-// v1.37: franja fija de sistemas principales (imprescindibles): fija si cabe, teletipo si no; al tocar se para y salen los sistemas
+// v1.37: franja fija de sistemas principales (bastiones): fija si cabe, teletipo si no; al tocar se para y salen los sistemas
 let PRIN_ABIERTA=false;
 function revisaPrincipales(){
   const b=document.getElementById("princ");if(!b||!D)return;
@@ -892,11 +939,11 @@ function revisaPrincipales(){
     .sort((x,y)=>y.a[0]-x.a[0]||nivImp(x.s.sys)-nivImp(y.s.sys)||x.s.sys.localeCompare(y.s.sys));
   if(!P.length){b.hidden=true;return}
   const mal=P.filter(o=>o.a[0]&&o.a[3]!="fa"),ok=P.length-mal.length,col=o=>o.a[0]==2?"#ff4632":"#ff9a2e",nom=o=>(nivImp(o.s.sys)==2?"◇ ":"")+o.s.sys;   // lo bueno (actividad a favor) cuenta como sin novedad
-  const corto=t=>t.replace(/ EN (IMPRESCINDIBLE|HISTÓRICO)$/,"").toLowerCase();
+  const corto=t=>t.replace(/ EN (BASTIÓN|HISTÓRICO)$/,"").toLowerCase();
   const G={};mal.filter(o=>o.a[0]==1).forEach(o=>(G[o.a[1]]=G[o.a[1]]||[]).push(o));   // los avisos leves, juntos por tipo
-  const txt=mal.length?`<b style="color:#ffd228">◆ PRINCIPALES</b> · `+[...mal.filter(o=>o.a[0]==2).map(o=>`<b style="color:${col(o)}">${esc(nom(o))}</b>: ${esc(corto(o.a[1]))}`),
+  const txt=mal.length?`<b style="color:#ffd228">◆ BASTIONES</b> · `+[...mal.filter(o=>o.a[0]==2).map(o=>`<b style="color:${col(o)}">${esc(nom(o))}</b>: ${esc(corto(o.a[1]))}`),
       ...Object.entries(G).map(([k,L])=>`<span style="color:#ff9a2e">${esc(corto(k))}</span>: ${L.map(o=>`<b>${esc(nom(o))}</b>`).join(", ")}`)].join(" · ")+(ok?` · <span style="color:#5adc78">${ok} sin novedad</span>`:"")
-    :`<b style="color:#5adc78">◆ PRINCIPALES · sin novedad en los ${P.length} sistemas</b>`;
+    :`<b style="color:#5adc78">◆ BASTIONES · sin novedad en los ${P.length} sistemas</b>`;
   b.className=mal.some(o=>o.a[0]==2)?"prR":mal.length?"prA":"prV";
   b.innerHTML=`<div class="prL"><span class="prT">${txt}</span></div>`+(PRIN_ABIERTA?`<div class="prC">`+P.map(o=>{const m=mal.includes(o),c=m?col(o):"#7fe08f";return`<button data-s="${esc(o.s.sys)}" style="color:${c};border-color:${m?c:"#2fae55"}">${esc(nom(o))}${o.a[0]?" · "+esc(corto(o.a[1])):""}</button>`}).join("")+`</div>`:"");
   b.hidden=false;
@@ -1458,7 +1505,7 @@ function parteCuerpo(p){const d=p.dudosos,r=p.riesgo;
   return`<div class="porT">${marcaSis(p.titular,d)}</div>${r?`<div class="semaf"><i class="b ${r=="bajo"?"on":""}"></i><i class="m ${r=="medio"?"on":""}"></i><i class="a ${r=="alto"?"on":""}"></i> RIESGO ${esc(String(r).toUpperCase())}</div>`:""}
 <div class="porE">${marcaSis(p.entradilla,d)}</div>
 ${(p.puntos||[]).length?`<div style="margin-top:8px">${p.puntos.map(x=>`<div style="margin:6px 0"><b style="color:#ffd228">▸ ${marcaSis(x.titulo,d)}</b><div class="porE" style="font-size:14px">${marcaSis(x.texto,d)}</div></div>`).join("")}</div>`:""}
-${(p.hacer||[]).length?`<div style="margin-top:8px"><b style="color:#4cd964">QUÉ HACER HOY</b><ol style="margin:4px 0 0 18px;padding:0">${p.hacer.map(x=>`<li class="porE" style="font-size:14px;margin:3px 0">${marcaSis(x,d)}</li>`).join("")}</ol></div>`:""}
+${(p.hacer||[]).length?hacerHTML(p,d):""}
 ${p.oportunidad?`<div style="margin-top:8px"><b style="color:#66cbff">💡 OPORTUNIDAD</b><div class="porE" style="font-size:14px">${marcaSis(p.oportunidad,d)}</div></div>`:""}
 ${CINTA}${pie}`}
 // v1.68: anuncios.txt -> [{t: titular, s: subtítulo, c: cuerpo, p: pie}]; bloques separados por ---;
