@@ -1,4 +1,4 @@
-// alm.js v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -80,13 +80,14 @@ const cambiado = k => ST[k] && ST[k].L && texto(k) != ST[k].orig;
 
 // ---------- formatos de cada archivo ----------
 const RX_HASTA = /\s*[·\-,;]?\s*hasta\s+(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\s*$/i;
-function opLee(t) { const i = t.indexOf("="); const sys = t.slice(0, i).trim(); let q = t.slice(i + 1).trim(), f = "";
+const RX_OFF = /^\s*\[off\]\s*/i;
+function opLee(t) { const off = RX_OFF.test(t); t = t.replace(RX_OFF, ""); const i = t.indexOf("="); const sys = t.slice(0, i).trim(); let q = t.slice(i + 1).trim(), f = "";
   const m = q.match(RX_HASTA);
   if (m) { let y = m[3] ? +m[3] : new Date().getFullYear(); if (y < 100) y += 2000;
     f = `${y}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`; q = q.slice(0, m.index).trim(); }
-  return {sys, q, f}; }
+  return {sys, q, f, off}; }
 function opEsc(o) { let h = ""; if (o.f) { const [y, m, d] = o.f.split("-"); h = ` · hasta ${d}/${m}` + (+y != new Date().getFullYear() ? "/" + y : ""); }
-  return `${o.sys.trim()} = ${o.q.trim()}${h}`; }
+  return `${o.off ? "[off] " : ""}${o.sys.trim()} = ${o.q.trim()}${h}`; }
 const filasKV = k => ST[k].L.map((l, i) => [l, i]).filter(([l]) => !l.del && !esCom(l.t) && l.t.includes("="));
 function nivDe(L, i) { let n = 1; for (let j = 0; j <= i; j++) { const m = L[j].t.trim().match(/^\[\s*nivel\s*(\d+)\s*\]$/i); if (m && !L[j].del) n = +m[1]; } return n; }
 
@@ -101,6 +102,7 @@ function revisa(k) {
       if (!o.sys) err.push("Hay una operación sin sistema");
       else { const m = malSis(o.sys, fila); if (m) err.push(m); if (vistos.has(o.sys.toLowerCase())) err.push(fila + ": repetida"); vistos.add(o.sys.toLowerCase()); }
       if (!o.q) err.push(fila + ": falta qué hacemos");
+      if (o.off) continue;
       if (!o.f) av.push(fila + ": sin fecha, dura 7 días desde que se guarda");
       else if (o.f < hoyIso()) av.push(fila + ": la fecha ya pasó (se ignora; puedes borrarla)"); }
   }
@@ -141,12 +143,13 @@ function diff(a, b) {
 const dl = (id, L) => `<datalist id="${id}">${L.map(x => `<option value="${e_(x)}">`).join("")}</datalist>`;
 function pinta() {
   const v = $("#alm"); if (!v) return;
-  const S = ST[TAB], A = ARCH[TAB] || PARTE, t = tok(), rv = TAB == "parte" ? {err: [], av: []} : revisa(TAB);
+  const S = ST[TAB], A = ARCH[TAB] || (TAB == "aj" ? AJUSTES : PARTE), t = tok(), rv = TAB == "parte" || TAB == "aj" ? {err: [], av: []} : revisa(TAB);
   let h = `<div class="almTop"><img src="sello-almirante.png" alt="Sello del almirante"><h1>ACCESO: ALMIRANTAZGO</h1>
 <span class="almK">${t ? `🔑 token guardado en este navegador${ST._caduca ? ` · caduca el ${e_(new Date(ST._caduca).toLocaleDateString("es-ES"))}` : ""} · <a href="#" data-a="olvida">olvidar</a>` : `<span style="color:#ffd228">🔒 solo lectura: falta el token</span> · <a href="#" data-a="token">poner token</a>`}
  · <a href="#" data-a="salir">volver a la web</a></span></div>`;
   if (MSG) h += `<div class="almMsg">${MSG}</div>`;
-  h += `<div class="almTabs">${Object.entries(ARCH).map(([k, x]) => `<button data-tab="${k}" class="${k == TAB ? "on" : ""}">${x.nom}${cambiado(k) ? " ●" : ""}</button>`).join("")}<button data-tab="parte" class="${TAB == "parte" ? "on" : ""}">${PARTE.nom}</button></div><div class="almBox">`;
+  h += `<div class="almTabs">${Object.entries(ARCH).map(([k, x]) => `<button data-tab="${k}" class="${k == TAB ? "on" : ""}">${x.nom}${cambiado(k) ? " ●" : ""}</button>`).join("")}<button data-tab="parte" class="${TAB == "parte" ? "on" : ""}">${PARTE.nom}</button><button data-tab="aj" class="${TAB == "aj" ? "on" : ""}">${AJUSTES.nom}</button></div><div class="almBox">`;
+  if (TAB == "aj") { if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML(); h += ajHTML() + `</div>`; v.innerHTML = h; return; }
   if (TAB == "parte") { if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML(); h += parteHTML() + `</div>`; v.innerHTML = h; return; }
   if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML();
   h += `<div class="almAy">${e_(A.ayuda)}</div>`;
@@ -175,14 +178,15 @@ function tokenHTML() {
 <div class="almRow"><input type="password" id="almTokIn" placeholder="github_pat_…" style="flex:1" autocomplete="off"><button data-a="tokOk" class="almB almP">Probar y guardar</button><button data-a="tokNo" class="almB">Ahora no</button></div>
 <div class="almAy" style="margin-top:6px">Se guarda solo en este navegador. No lo compartas: con él se puede cambiar la web y los datos.</div></div>`;
 }
+const togB = (i, off) => `<button class="almTog${off ? "" : " on"}" data-tog="${i}" title="${off ? "Apagada: no se aplica. Toca para encender" : "Activa. Toca para apagar"}">${off ? "⚪" : "🟢"}</button>`;
 const inp = (i, c, val, extra = "") => `<input data-i="${i}" data-c="${c}" value="${e_(val)}" ${extra}>`;
 function pintaTexto() { return `<textarea id="almTxt" class="almTA" spellcheck="false">${e_(texto(TAB).replace(/\n$/, ""))}</textarea><div class="almAy">Escribe libremente; las líneas con # son comentarios. Al cambiar a tabla se aplica.</div>`; }
 function pintaOp() {
   if (ST.op.verTexto) return pintaTexto();
   const F = filasKV("op");
-  return `<table class="almT"><tr><th style="width:30%">Sistema</th><th>Qué hacemos</th><th style="width:160px">Hasta</th><th style="width:44px"></th></tr>` +
+  return `<table class="almT"><tr><th style="width:56px"></th><th style="width:28%">Sistema</th><th>Qué hacemos</th><th style="width:160px">Hasta</th><th style="width:44px"></th></tr>` +
     F.map(([l, i]) => { const o = opLee(l.t), malo = o.sys && sisCDSN().length && !sisCDSN().some(x => x.toLowerCase() == o.sys.toLowerCase());
-      return `<tr><td>${inp(i, "sys", o.sys, `list="almSis" class="${malo ? "mal" : o.sys ? "ok" : ""}" placeholder="sistema"`)}</td><td>${inp(i, "q", o.q, 'placeholder="qué estamos haciendo"')}</td><td><input type="date" data-i="${i}" data-c="f" value="${e_(o.f)}" class="${o.f && o.f < hoyIso() ? "mal" : ""}"></td><td><button class="almDel" data-del="${i}" title="Borrar">🗑</button></td></tr>`; }).join("") +
+      return `<tr class="${o.off ? "almOff" : ""}"><td>${togB(i, o.off)}</td><td>${inp(i, "sys", o.sys, `list="almSis" class="${malo ? "mal" : o.sys ? "ok" : ""}" placeholder="sistema"`)}</td><td>${inp(i, "q", o.q, 'placeholder="qué estamos haciendo"')}</td><td><input type="date" data-i="${i}" data-c="f" value="${e_(o.f)}" class="${o.f && o.f < hoyIso() ? "mal" : ""}"></td><td><button class="almDel" data-del="${i}" title="Borrar">🗑</button></td></tr>`; }).join("") +
     `</table>${F.length ? "" : '<p class="almAy">No hay operaciones.</p>'}<div class="almRow"><button data-a="nuevo" class="almB">＋ Añadir operación</button></div>`;
 }
 function nfTexto() {    // cabecera (comentarios) + cuerpo de noticia_fija.txt / anuncios.txt
@@ -191,12 +195,19 @@ function nfTexto() {    // cabecera (comentarios) + cuerpo de noticia_fija.txt /
   S._cab = cab.length;
   return cuerpo.join("\n").replace(/^\n+|\n+$/g, "");
 }
-function prevHTML(txt) {   // v1.69: solo la vista previa (se actualiza mientras escribes sin tocar el cuadro de texto)
-  if (TAB == "an") { const A = typeof leeAnuncios == "function" ? leeAnuncios(txt) : [];
-    return `<b>Vista previa (${A.length} anuncio${A.length == 1 ? "" : "s"})</b><div style="background:#efe2c4;padding:6px;border-radius:8px">${A.map((x, i) => anuncioHTML(A, i)).join("") || '<p style="color:#2b1f12">Sin anuncios.</p>'}</div>`; }
-  const N = txt.split(/^---\s*$/m).map(b => b.split("\n").filter(l => !l.trim().startsWith("#")).join("\n").trim()).filter(Boolean).map(b => { const [t, ...x] = b.split("\n"); return [t, x.join("\n").trim()]; });
-  const ng = typeof negritas == "function" ? negritas : e_;
-  return `<b>Vista previa</b>${N.length ? N.map(([t, x]) => `<div class="fija"><div class="porK">📌 COMUNICADO DEL ALMIRANTE</div><div class="porT">${ng(t)}</div>${x ? `<div class="porE">${ng(x).replace(/\n/g, "<br>")}</div>` : ""}</div>`).join("") : '<p class="almAy">Sin noticia fija: no sale nada en La Crónica.</p>'}`;
+function prevHTML(txt) {   // v1.69: solo la vista previa · v1.71: con interruptor 🟢/⚪ en cada bloque
+  const ng = typeof negritas == "function" ? negritas : e_, B = txt.split(/^---\s*$/m);
+  const it = B.map((b, r) => {
+    const off = /^\s*\[off\]\s*$/mi.test(b), L = b.split("\n").filter(l => !l.trim().startsWith("#") && !/^\s*\[off\]\s*$/i.test(l)).join("\n").trim();
+    if (!L) return "";
+    let card;
+    if (TAB == "an") { const A = typeof leeAnuncios == "function" ? leeAnuncios(L, true) : []; card = A.length ? `<div style="background:#efe2c4;padding:4px;border-radius:8px">${anuncioHTML(A, 0)}</div>` : ""; }
+    else { const [t, ...x] = L.split("\n"), xx = x.join("\n").trim(); card = `<div class="fija"><div class="porK">📌 COMUNICADO DEL ALMIRANTE</div><div class="porT">${ng(t)}</div>${xx ? `<div class="porE">${ng(xx).replace(/\n/g, "<br>")}</div>` : ""}</div>`; }
+    return `<div class="almBlk${off ? " almOff" : ""}"><button class="almTog${off ? "" : " on"}" data-blk="${r}">${off ? "⚪ Apagado" : "🟢 Activo"}</button>${card}</div>`;
+  }).filter(Boolean);
+  const act = it.filter(x => !x.includes("almOff")).length;
+  if (TAB == "an") return `<b>Vista previa (${act} activo${act == 1 ? "" : "s"} de ${it.length})</b>${it.join("") || '<p class="almAy">Sin anuncios.</p>'}`;
+  return `<b>Vista previa</b>${it.join("") || '<p class="almAy">Sin noticia fija: no sale nada en La Crónica.</p>'}`;
 }
 function pintaNf() {
   const txt = nfTexto(), an = TAB == "an";
@@ -322,7 +333,7 @@ function bitModelo() {
 }
 function bitGuarda(M) {
   const L = [...M.head, ...[...M.des].map(d => "# descartada: " + d)];
-  for (const e of M.E) L.push("", "---", `fecha: ${e.fecha}`, `icono: ${e.icono || "📖"}`, `titulo: ${e.titulo || ""}`, ...(e.sistema ? [`sistema: ${e.sistema}`] : []),
+  for (const e of M.E) L.push("", "---", ...(e.off ? ["[off]"] : []), `fecha: ${e.fecha}`, `icono: ${e.icono || "📖"}`, `titulo: ${e.titulo || ""}`, ...(e.sistema ? [`sistema: ${e.sistema}`] : []),
     ...(e.quien ? [`quien: ${e.quien}`] : []), ...(e.id ? [`id: ${e.id}`] : []), ...String(e.texto || "").split("\n"));
   aTexto(L.join("\n") + "\n"); PROPS = null;
 }
@@ -361,8 +372,48 @@ function pintaBit() {
 <input id="bnF" type="date" value="${hoyIso()}" style="width:auto"><input id="bnT" placeholder="Titular" style="flex:1"></div>
 <div class="almRow"><input id="bnS" list="almSis" placeholder="Sistema (opcional)" style="flex:1"><input id="bnQ" list="almArq" placeholder="Protagonista (opcional)" style="flex:1"></div>
 <textarea id="bnX" rows="3" placeholder="Lo que pasó…" style="margin-top:8px"></textarea><div class="almRow"><button class="almB almP" data-a="bnAdd">＋ Añadir a la bitácora</button></div></div>`;
-  h += `<h3 class="almH">📖 En la bitácora (${M.E.length})</h3>` + (M.E.length ? M.E.map((e, i) => `<div class="almBitE">${panel(e)}<button class="almDel" data-bdel="${i}" title="Quitar de la bitácora">🗑 Quitar</button></div>`).join("") : `<p class="almAy">Aún no hay entradas.</p>`);
+  h += `<h3 class="almH">📖 En la bitácora (${M.E.length})</h3>` + (M.E.length ? M.E.map((e, i) => `<div class="almBitE${e.off ? " almOff" : ""}">${panel(e)}<div class="almRow" style="margin-top:6px"><button class="almTog${e.off ? "" : " on"}" data-boff="${i}">${e.off ? "⚪ Apagada" : "🟢 Activa"}</button><button class="almDel" data-bdel="${i}" title="Quitar de la bitácora">🗑 Quitar</button></div></div>`).join("") : `<p class="almAy">Aún no hay entradas.</p>`);
   return h;
+}
+
+// ---------- v1.71: ⚙ Ajustes (ajustes.json + «flash» de cronica_config.json) ----------
+const AJUSTES = {nom: "⚙ Ajustes", tipo: "aj", ayuda: "Interruptores generales: apagar un apartado entero sin tocar su contenido. Nada cambia hasta «Guardar ajustes»."};
+const AJL = [["anuncios", "📢 Anuncios en el informe de la IA"], ["bitacora", "📖 Bitácora en La Crónica"], ["llamada", "📜 Cartel LLAMADA A FILAS"],
+  ["comunicados", "📌 Comunicados del almirante (bandos)"], ["operaciones", "🛡 Operaciones propias (si se apaga, ninguna se aplica)"],
+  ["flash", "🚨 SITREP FLASH automático de la IA"], ["nueva_version", "🛰 Aviso de nueva versión (satélite)"]];
+let AJS = null;
+async function ajCarga() {
+  AJS = {cargando: true}; pinta();
+  try {
+    const [a, c] = await Promise.all([gh("GET", "cdsn-datos", "ajustes.json"), gh("GET", "cdsn-datos", "cronica_config.json")]);
+    const ao = JSON.parse(b64d(a.content || "") || "{}"), co = JSON.parse(b64d(c.content || "") || "{}");
+    const cur = {}; for (const [k] of AJL) cur[k] = k == "flash" ? co.flash !== false : ao[k] !== false;
+    AJS = {ao, co, sa: a.sha, sc: c.sha, orig: {...cur}, cur};
+  } catch (x) { AJS = {error: x.status == 404 ? "Falta ajustes.json en cdsn-datos (fusiona primero el PR de datos)." : "No se pudo leer: " + x.message}; }
+  pinta();
+}
+function ajHTML() {
+  let h = `<div class="almAy">${e_(AJUSTES.ayuda)}</div>`;
+  if (!AJS || AJS.cargando) return h + "<p>Cargando…</p>";
+  if (AJS.error) return h + `<p class="almErr">⚠ ${e_(AJS.error)}</p>`;
+  h += AJL.map(([k, n]) => { const on = AJS.cur[k] !== false, ca = on != (AJS.orig[k] !== false);
+    return `<div class="almAjR${on ? "" : " almOff"}"><button class="almTog${on ? " on" : ""}" data-aj="${k}">${on ? "🟢 Encendido" : "⚪ Apagado"}</button><span>${e_(n)}${ca ? ' <b style="color:#ffd228">· cambiado</b>' : ""}</span></div>`; }).join("");
+  const cam = AJL.filter(([k]) => (AJS.cur[k] !== false) != (AJS.orig[k] !== false));
+  h += `<div class="almRow"><span style="flex:1"></span><button class="almB" data-a="ajDes"${cam.length ? "" : " disabled"}>Descartar</button><button class="almB almP" data-a="ajSube"${cam.length && tok() && !OCUP ? "" : " disabled"}>${OCUP ? "Guardando…" : "💾 Guardar ajustes"}</button></div>`;
+  return h;
+}
+async function ajSube() {
+  const cam = AJL.filter(([k]) => (AJS.cur[k] !== false) != (AJS.orig[k] !== false));
+  if (!cam.length || !confirm("¿Guardar estos cambios?\n\n" + cam.map(([k, n]) => (AJS.cur[k] !== false ? "🟢 " : "⚪ ") + n).join("\n"))) return;
+  OCUP = true; pinta();
+  try {
+    const ao = {...AJS.ao}; for (const [k] of AJL) if (k != "flash") ao[k] = AJS.cur[k] !== false;
+    if (cam.some(([k]) => k != "flash")) await gh("PUT", "cdsn-datos", "ajustes.json", {message: "Almirantazgo: ajustes", content: b64e(JSON.stringify(ao, null, 2) + "\n"), sha: AJS.sa, branch: "main"});
+    if (cam.some(([k]) => k == "flash")) { const co = {...AJS.co, flash: AJS.cur.flash !== false};
+      await gh("PUT", "cdsn-datos", "cronica_config.json", {message: "Almirantazgo: SITREP FLASH " + (co.flash ? "encendido" : "apagado"), content: b64e(JSON.stringify(co, null, 2) + "\n"), sha: AJS.sc, branch: "main"}); }
+    MSG = "✅ Ajustes guardados. La web los aplica en 1–2 minutos.";
+  } catch (x) { MSG = x.status == 409 || x.status == 422 ? "⚠ Los ajustes cambiaron en GitHub mientras tanto; vuelve a abrir la pestaña." : "⚠ No se pudo guardar: " + e_(x.message); }
+  OCUP = false; await ajCarga(); window.scrollTo(0, 0);
 }
 
 // ---------- editar ----------
@@ -421,10 +472,10 @@ function eventos(v) {
   v.addEventListener("change", e => { const el = e.target; if (el.id == "ptNo") { PT.cuenta = !el.checked; pinta(); return; } if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); el.classList.toggle("mal", !!el.value && el.value < hoyIso()); ligero(); } });
   v.addEventListener("keydown", e => { if (e.key == "Enter" && /^almImp\d$/.test(e.target.id)) { impAnade(+e.target.id.slice(-1), e.target.value); pinta(); } });
   v.addEventListener("click", async e => {
-    const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel]"); if (!el) return;
+    const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel],[data-tog],[data-blk],[data-boff],[data-aj]"); if (!el) return;
     if (el.tagName == "A") e.preventDefault();
     const S = ST[TAB];
-    if (el.dataset.tab) { TAB = el.dataset.tab; REVISA = null; MSG = ""; pinta(); if (TAB == "parte") parteInfo(); else carga(TAB); return; }
+    if (el.dataset.tab) { TAB = el.dataset.tab; REVISA = null; MSG = ""; pinta(); if (TAB == "parte") parteInfo(); else if (TAB == "aj") ajCarga(); else carga(TAB); return; }
     if (el.dataset.del != null) { S.L[+el.dataset.del].del = true; pinta(); return; }
     if (el.dataset.mv != null) { const i = +el.dataset.mv, n = nivDe(S.L, i), nom = S.L[i].t.trim(); S.L[i].del = true; impAnade(n == 1 ? 2 : 1, nom); pinta(); return; }
     if (el.dataset.add) { const x = $("#almImp" + el.dataset.add); impAnade(+el.dataset.add, x && x.value); pinta(); return; }
@@ -445,6 +496,12 @@ function eventos(v) {
     if (a == "revisa") { REVISA = TAB; pinta(); const d = $(".almDif"); if (d) d.scrollIntoView({behavior: "smooth", block: "center"}); return; }
     if (a == "cancela") { REVISA = null; pinta(); return; }
     if (a == "sube") { sube(); return; }
+    if (el.dataset.tog != null) { const l = ST[TAB].L[+el.dataset.tog]; if (l) { const o = opLee(l.t); o.off = !o.off; l.t = opEsc(o); } pinta(); return; }
+    if (el.dataset.blk != null) { const t = $("#almNfT"); if (!t) return; const B = t.value.split(/^---\s*$/m), r = +el.dataset.blk, b = B[r] || "";
+      B[r] = /^\s*\[off\]\s*$/mi.test(b) ? b.replace(/^\s*\[off\]\s*\n?/mi, "") : (b.startsWith("\n") ? "\n[off]" + b : "[off]\n" + b);
+      t.value = B.join("---"); t.dispatchEvent(new Event("input", {bubbles: true})); clearTimeout(ST[TAB]._tm); ligero(); return; }
+    if (el.dataset.boff != null) { const M = bitModelo(), e = M.E[+el.dataset.boff]; if (e) e.off = !e.off; bitGuarda(M); pinta(); return; }
+    if (el.dataset.aj) { AJS.cur[el.dataset.aj] = !(AJS.cur[el.dataset.aj] !== false); pinta(); return; }
     if (el.dataset.bap != null) { const M = bitModelo(), p = PROPS[+el.dataset.bap]; M.E.unshift({...p}); M.E.sort((x, y) => String(y.fecha).localeCompare(String(x.fecha))); const keep = PROPS.filter((_, i) => i != +el.dataset.bap); bitGuarda(M); PROPS = keep; pinta(); return; }
     if (el.dataset.bdes != null) { const M = bitModelo(), p = PROPS[+el.dataset.bdes]; M.des.add(p.id); const keep = PROPS.filter((_, i) => i != +el.dataset.bdes); bitGuarda(M); PROPS = keep; pinta(); return; }
     if (el.dataset.bdel != null) { if (!confirm("¿Quitar esta entrada de la bitácora?")) return; const M = bitModelo(), e = M.E.splice(+el.dataset.bdel, 1)[0]; if (e && e.id) M.des.add(e.id); bitGuarda(M); pinta(); return; }
@@ -453,6 +510,8 @@ function eventos(v) {
       const M = bitModelo(); M.E.push({fecha: g("bnF") || hoyIso(), icono: g("bnIc") || "📖", titulo: t, sistema: g("bnS").trim(), quien: g("bnQ").trim(), id: "", texto: x});
       M.E.sort((p, q) => String(q.fecha).localeCompare(String(p.fecha))); bitGuarda(M); pinta(); return; }
     if (a == "ptGo") { parteGo(); return; }
+    if (a == "ajSube") { ajSube(); return; }
+    if (a == "ajDes") { AJS.cur = {...AJS.orig}; pinta(); return; }
     if (a == "ptRec") { parteInfo(); return; }
     if (a == "nfQuita") { const t = $("#almNfT"); if (t && confirm("¿Quitar la noticia fija de La Crónica?")) { t.value = ""; t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
     if (a == "nfSep") { const t = $("#almNfT"); if (t) { t.value = t.value.replace(/\s+$/, "") + (TAB == "an" ? "\n---\nTITULAR\n~ subtítulo\ntexto del anuncio\npie: …" : "\n---\nTitular\nTexto"); t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
@@ -472,7 +531,7 @@ const CSS = `body.almOn>*:not(#alm){display:none!important}#alm{min-height:100vh
 .almB{background:#1a1208;color:#e8d9b8;border:1px solid #5a4020;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}.almB:disabled{opacity:.4;cursor:default}.almP{background:#ff8c00;color:#1a1208;border-color:#ff8c00}.almS{padding:5px 10px;font-size:12px}
 .almDif{margin-top:16px;border:1px dashed #66cbff;border-radius:8px;padding:10px 14px;font:13px ui-monospace,Consolas,monospace}.almDT{color:#66cbff;font-weight:700;margin-bottom:6px;letter-spacing:.08em}.almMas{color:#4cd964;white-space:pre-wrap}.almMenos{color:#ff6a60;white-space:pre-wrap}
 .almCols{display:grid;grid-template-columns:1fr 1fr;gap:18px}.almCol h3{margin:0 0 8px;color:#ffd228;font-size:15px}.almIt{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #2a1e10}.almIt span{flex:1}
-.almMie{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 16px}.almNf{display:grid;grid-template-columns:1fr 1fr;gap:18px}.almTok{border:1px solid #ffd228;border-radius:8px;padding:12px 16px;margin-bottom:14px;background:rgba(255,210,40,.05)}.almTok a{color:#66cbff}.almTok li{margin:3px 0}.almH{color:#ffd228;font-size:15px;margin:16px 0 8px}.almProp{border:1px solid #5a4020;border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#140e06}.almBitE{margin-bottom:12px;max-width:560px}.almBitE .almDel{margin-top:6px}#alm select{background:#120c05;color:#e8d9b8;border:1px solid #5a4020;border-radius:6px;padding:6px}.almPI{display:grid;gap:4px;padding:10px 12px;border:1px solid #5a4020;border-radius:8px;margin-bottom:10px}
+.almMie{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 16px}.almNf{display:grid;grid-template-columns:1fr 1fr;gap:18px}.almTok{border:1px solid #ffd228;border-radius:8px;padding:12px 16px;margin-bottom:14px;background:rgba(255,210,40,.05)}.almTok a{color:#66cbff}.almTok li{margin:3px 0}.almTog{background:#1a1208;color:#9a8a6a;border:1px solid #5a4020;border-radius:14px;padding:4px 10px;font-weight:700;cursor:pointer;white-space:nowrap}.almTog.on{color:#4cd964;border-color:#2f8a46}tr.almOff td+td,.almBlk.almOff>div,.almBitE.almOff .bz,.almAjR.almOff span{opacity:.45}.almBlk{margin:8px 0}.almBlk .almTog{margin-bottom:4px}.almAjR{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #2a1e10}.almH{color:#ffd228;font-size:15px;margin:16px 0 8px}.almProp{border:1px solid #5a4020;border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#140e06}.almBitE{margin-bottom:12px;max-width:560px}.almBitE .almDel{margin-top:6px}#alm select{background:#120c05;color:#e8d9b8;border:1px solid #5a4020;border-radius:6px;padding:6px}.almPI{display:grid;gap:4px;padding:10px 12px;border:1px solid #5a4020;border-radius:8px;margin-bottom:10px}
 .almTabs,.almBox,.almMsg{max-width:1000px;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}.almTabs{padding:14px 0 0}.almTop{justify-content:center}.almTop>*{max-width:1000px}
 @media(max-width:1040px){.almTabs,.almBox,.almMsg{margin-left:12px!important;margin-right:12px!important}}
 @media(max-width:800px){.almCols,.almNf{grid-template-columns:1fr}.almBox,.almMsg{margin:0 8px}.almTabs{padding:10px 8px 0}}`;
