@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.75";
+const VERSION="v1.76";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.76","29/11/2026",["◆ Menos repetición: las tarjetas (Territorio, Alertas, Tráfico) y las franjas salen solo en Hoy; en el Radar, solo la franja roja de lo crítico; en el resto, la línea resumen, que al tocarla lleva a Hoy","«A avisar hoy» en texto seguido, un CMDR detrás de otro","«Alrededor» agrupado por sistema nuestro: cuántas facciones en expansión pueden llegar y cuántas están a punto de empezar (toca para ver la lista). Fuera las que no alcanzan ningún sistema nuestro y los datos de más de 7 días"]],
  ["v1.75","29/11/2026",["◆ La pestaña Hoy vuelve a ir rápida: «Alrededor» enseña las 15 expansiones más cercanas a nuestros sistemas (había más de 2.000; con un botón para verlas todas)"]],
  ["v1.74","29/11/2026",["◆ En «qué hacer hoy» (Hoy y el parte) los bastiones van siempre primero, en su propio grupo; después Defender, Ganar, Crecer y Mantener la vista","En el parte, la línea dice «Bastiones ahora» (es el estado actual, no el del momento en que se escribió el parte)"]],
  ["v1.73","29/11/2026",["🛰 El botón de nueva versión ya actualiza de verdad: antes, la caché del navegador podía seguir sirviendo la versión vieja unos minutos"]],
@@ -335,7 +336,7 @@ function pintaResumen(F,tot,ctrl,traf){
   const pts=S.map((v,i)=>`${S.length>1?Math.round(i*120/(S.length-1)):60},${Math.round(24-v/mx*20)}`).join(" ");
   let r=document.getElementById("resumen");
   if(!r){r=document.createElement("button");r.id="resumen";r.type="button";document.getElementById("est").after(r);
-    r.onclick=()=>{const c=document.getElementById("cards");c.hidden=!c.hidden;try{localStorage.setItem("cdsn_res",c.hidden?"0":"1")}catch(e){}}}
+    r.onclick=()=>{if(!document.body.classList.contains("enHoy")){vista("hoy");return}const c=document.getElementById("cards");c.hidden=!c.hidden;try{localStorage.setItem("cdsn_res",c.hidden?"0":"1")}catch(e){}}}
   r.innerHTML=`🛡 ${ctrl}/${tot} · <span style="color:${gr.length?"#ff4632":"#5adc78"}">🔴 ${gr.length} grave${gr.length==1?"":"s"}</span> · 👥 ${traf} hoy <span class="rMas">▾</span>`;
   const c=document.getElementById("cards");
   c.innerHTML=`<div class="rC rW"><div class="rK">TERRITORIO</div><div><b class="rBig" style="color:#ffd228">${ctrl}</b><span class="rS2"> controlados de ${tot}</span></div>
@@ -620,7 +621,8 @@ function vista(v){
   if(!VISTAS[v])v="tabla";contarVisita(v);try{localStorage.setItem("cdsn_vista",v)}catch(e){}
   for(const[k,id]of Object.entries(VISTAS))document.getElementById(id).hidden=k!=v;
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));
-  document.body.classList.toggle("lectura",v=="cro");document.body.classList.remove("menuAb");barLectura();   // v1.38: modo lectura en La Cronica
+  document.body.classList.toggle("lectura",v=="cro");document.body.classList.toggle("enHoy",v=="hoy");document.body.classList.toggle("enRadar",v=="radar");   // v1.76: tarjetas y franjas solo donde hacen falta
+document.body.classList.remove("menuAb");barLectura();   // v1.38: modo lectura en La Cronica
   if(v=="radar"&&!R_.on){R_.on=true;R_.t0=0;requestAnimationFrame(dibuja)}if(v!="radar")R_.on=false;
   if(v=="hoy")pintaHoy();if(v=="pp")pintaPP();if(v=="vis")pintaVis();if(v=="evo")pintaEvo();if(v=="gra")pintaGra();if(v=="cro")pintaCro();if(v=="con")pintaCon();if(v=="arq")pintaArq();if(v=="mie")pintaMie();if(v=="anq")pintaAnq();
 }
@@ -680,7 +682,7 @@ function avisarMapa(L0){const M=new Map();
   return M}
 function avisarHoy(L0){const M=avisarMapa(L0);
   if(!M.size)return"";AVISO_TXT="📣 **A avisar hoy (CDSN)**\n"+[...M].map(([c,T])=>"- CMDR "+c+": "+T.slice(0,3).map(t=>t.s.sys+" — "+t.tag.toLowerCase()).join("; ")+(T.length>3?"; +"+(T.length-3)+" más":"")).join("\n");
-  return`<div class="avisar"><div class="avt">📣 A AVISAR HOY</div>`+[...M].map(([c,T])=>`<div class="avl">${esc(c)}<div class="sub">${T.slice(0,3).map(t=>`<span data-s="${esc(t.s.sys)}" class="avs">${esc(t.s.sys)}</span> · ${t.ico?t.ico+" ":""}${esc(t.tag.toLowerCase())}`).join(" · ")}${T.length>3?` · +${T.length-3} más`:""}</div></div>`).join("")+`<button id="avCopia" class="favb" style="margin:6px 0 0">📋 Copiar para Discord</button></div>`}
+  return`<div class="avisar"><div class="avt">📣 A AVISAR HOY</div><div class="avC">`+[...M].map(([c,T])=>`<span class="avl">${esc(c)} <span class="sub">${T.slice(0,3).map(t=>`<span data-s="${esc(t.s.sys)}" class="avs">${esc(t.s.sys)}</span> · ${t.ico?t.ico+" ":""}${esc(t.tag.toLowerCase())}`).join(", ")}${T.length>3?` · +${T.length-3} más`:""}</span></span>`).join('<span class="avSep"> — </span>')+`</div><button id="avCopia" class="favb" style="margin:6px 0 0">📋 Copiar para Discord</button></div>`}
 let AVISO_TXT="";
 // v1.54: cartel LLAMADA A FILAS en La Crónica (mismos CMDR que «A avisar hoy»)
 function queHacer(T){const C=T.flatMap(t=>t.s.conflictos||[]).map(c=>(c.tipo||"").toLowerCase());
@@ -757,16 +759,20 @@ document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.r
 // expansiones y retiradas de otras facciones (escucha v11: D.vecinos)
 function alrededor(){
   const V=Object.entries(D.vecinos||{});
-  const ex=V.flatMap(([n,v])=>(v.exp||[]).map(e=>({n,v,e}))).sort((a,b)=>(b.e.obj||[]).length-(a.e.obj||[]).length||a.v.ly-b.v.ly);
-  const re=V.flatMap(([n,v])=>(v.ret||[]).map(e=>({n,v,e}))).sort((a,b)=>a.v.ly-b.v.ly);
-  // v1.74: con cientos de vecinos la pestaña llegaba a 1 MB: primero las que pueden llegar a nuestros sistemas, y solo 15 (el resto con «ver todas»)
-  ex.sort((a,b)=>((b.e.obj||[]).length>0)-((a.e.obj||[]).length>0)||(b.e.obj||[]).length-(a.e.obj||[]).length||a.v.ly-b.v.ly);
-  const exV=R_.hoyAlr?ex:ex.slice(0,15),reV=R_.hoyAlr?re:re.slice(0,30);
-  let h="";if(D.vecinos){h=`<h3 style="margin-top:16px">Alrededor: expansiones de otras facciones (${ex.length})</h3>`;
-  h+=exV.length?exV.map(o=>`<div class="hoy" data-s="${esc((o.e.obj||[])[0]?.[0]||(o.v.propio?o.n:o.v.junto))}"><b>🛸 ${esc(o.e.n)}</b> <span class="sub">${o.e.est=="pend"?"pendiente":"en curso"} · ${c1(o.e.inf)} %</span>
-    <div class="sub">desde ${esc(o.n)}${CP(o.n)}${o.v.propio?" (sistema nuestro)":` · a ${c1(o.v.ly)} al de ${esc(o.v.junto)}`}</div>
-    <div class="acc">${(o.e.obj||[]).length?"➜ puede llegar a: "+o.e.obj.map(([n,l])=>`${esc(n)} (${c1(l)} al)`).join(", "):"➜ ninguno de nuestros sistemas tiene hueco a menos de 20 al"}</div></div>`).join(""):`<p class="sub">Ninguna a la vista.</p>`;
-  if(ex.length>exV.length)h+=`<button id="hoyAlr" class="favb" style="margin:0 0 8px">Ver las ${ex.length} expansiones (son muchas: puede ir lento)</button>`;}
+  // v1.76: solo importan las expansiones que alcanzan algún sistema nuestro; agrupadas por ese sistema (el juego no dice a cuál irá: «pueden llegar»)
+  const VIEJO=now()-7*86400,G=new Map();let fuera=0,tot=0;
+  for(const[n,v]of V){if(v.t&&v.t<VIEJO)continue;for(const e of v.exp||[]){tot++;if(!(e.obj||[]).length){fuera++;continue}
+    for(const[o,l]of e.obj){if(!G.has(o))G.set(o,new Map());const m=G.get(o),p=m.get(e.n);if(!p||l<p.l)m.set(e.n,{f:e.n,desde:n,l,est:e.est,inf:e.inf})}}}
+  const GS=[...G].map(([o,m])=>({o,L:[...m.values()].sort((a,b)=>(b.est=="pend")-(a.est=="pend")||a.l-b.l),niv:nivImp(o)||9})).map(x=>({...x,np:x.L.filter(f=>f.est=="pend").length}))
+    .sort((a,b)=>a.niv-b.niv||b.np-a.np||b.L.length-a.L.length||a.o.localeCompare(b.o));
+  const GV=R_.hoyAlr?GS:GS.slice(0,10);
+  const re=V.filter(([n,v])=>!(v.t&&v.t<VIEJO)).flatMap(([n,v])=>(v.ret||[]).map(e=>({n,v,e}))).sort((a,b)=>(b.v.propio-a.v.propio)||a.v.ly-b.v.ly);
+  const reV=R_.hoyAlr?re:re.slice(0,30);
+  let h="";if(D.vecinos){h=`<h3 style="margin-top:16px">Alrededor: sistemas nuestros al alcance de expansiones (${GS.length})</h3>`;
+  h+=GV.length?GV.map(x=>`<details class="hoy exG"><summary><b>🛸 ${x.niv<9?(x.niv==1?"◆ ":"◇ "):""}<span class="avs" data-s="${esc(x.o)}">${esc(x.o)}</span></b> <span class="sub">— ${x.L.length} facci${x.L.length==1?"ón":"ones"} en expansión pueden llegar${x.np?` · <span style="color:#ff9a2e">${x.np} a punto de empezar</span>`:""}</span></summary>
+    <div class="sub">${x.L.map(f=>`<div${f.est=="pend"?' style="color:#ff9a2e"':""}>${esc(f.f)} · desde ${esc(f.desde)} a ${c1(f.l)} al · ${c1(f.inf)} %${f.est=="pend"?" · pendiente":""}</div>`).join("")}</div></details>`).join(""):`<p class="sub">Ninguna expansión alcanza nuestros sistemas.</p>`;
+  if(GS.length>GV.length)h+=`<button id="hoyAlr" class="favb" style="margin:0 0 8px">Ver los ${GS.length} sistemas</button>`;
+  h+=`<div class="sub" style="margin-bottom:12px">El juego no dice a qué sistema irá cada expansión: solo cuáles pueden llegar. No se muestran ${fuera} expansiones que no alcanzan ninguno nuestro ni los datos de más de 7 días.</div>`;}
   const OB=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null).map(s=>({s,o:obras(s)})).filter(x=>x.o.length).sort((a,b)=>b.o.length-a.o.length||a.s.sys.localeCompare(b.s.sys));
   if(OB.length)h+=`<h3>Obras en nuestros sistemas (${OB.reduce((a,x)=>a+x.o.length,0)} en ${OB.length})</h3>`+OB.map(x=>`<div class="hoy" data-s="${esc(x.s.sys)}"><b style="color:${x.s.ctrl?"#fff":"#ff8c00"}">🏗️ ${esc(x.s.sys)}</b>${CP(x.s.sys)} <span class="sub">${x.o.length} obra${x.o.length>1?"s":""}</span>
     <div class="sub">${x.o.map(o=>esc(o.n)+(o.pl?" (planetaria)":" (orbital)")).join(" · ")}</div></div>`).join("")+`<div class="sub" style="margin-bottom:12px">Salen cuando alguien atraca en la obra. El arquitecto y el avance no llegan por EDDN: se ven en Inara (enlace en la ficha).</div>`;
