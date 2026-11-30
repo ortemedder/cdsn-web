@@ -384,8 +384,35 @@ const AJL = [["anuncios", "📢 Anuncios en el informe de la IA"], ["bitacora", 
   ["comunicados", "📌 Comunicados del almirante (bandos)"], ["operaciones", "🛡 Operaciones propias (si se apaga, ninguna se aplica)"],
   ["flash", "🚨 SITREP FLASH automático de la IA"], ["nueva_version", "🛰 Aviso de nueva versión (satélite)"]];
 let AJS = null;
+// v1.83: espacio en GitHub (solo lectura, sin tokens de IA)
+let GHE = null;
+const mb = kb => kb >= 1024 ? (kb / 1024).toFixed(1).replace(".", ",") + " MB" : kb < 1 ? "<1 KB" : Math.round(kb) + " KB";
+async function espCarga() {
+  GHE = {cargando: true};
+  try {
+    const desde = new Date(Date.now() - 86400e3).toISOString();
+    const [rd, rw, raiz] = await Promise.all([ghApi("GET", `/repos/${DUENO}/cdsn-datos`), ghApi("GET", `/repos/${DUENO}/cdsn-web`), gh("GET", "cdsn-datos", "")]);
+    let sub = 0;
+    for (let p = 1; p <= 5; p++) { const c = await ghApi("GET", `/repos/${DUENO}/cdsn-datos/commits?since=${desde}&per_page=100&page=${p}`); sub += c.length; if (c.length < 100) break; }
+    const fic = (raiz || []).filter(f => f.type == "file" && /\.(json|txt|csv)$/.test(f.name)).sort((x, y) => y.size - x.size).slice(0, 6);
+    GHE = {datos: rd.size, web: rw.size, fic, sub};
+  } catch (x) { GHE = {error: x.message}; }
+  pinta();
+}
+function espHTML() {
+  if (!GHE || GHE.cargando) return `<div class="almEsp"><b>📦 Espacio en GitHub</b><p class="sub">Consultando…</p></div>`;
+  if (GHE.error) return `<div class="almEsp"><b>📦 Espacio en GitHub</b><p class="almErr">⚠ No se pudo consultar: ${e_(GHE.error)}</p></div>`;
+  const pc = GHE.datos / (1024 * 1024) * 100, col = GHE.datos >= 800 * 1024 ? "#ff4632" : GHE.datos >= 500 * 1024 ? "#ffb020" : "#5adc78";
+  return `<div class="almEsp"><b>📦 Espacio en GitHub</b>
+  <div>cdsn-datos: <b>${mb(GHE.datos)}</b> de 1 GB recomendado · ${pc < 0.1 ? "<0,1" : pc.toFixed(1).replace(".", ",")} %</div>
+  <div class="almBar"><i style="width:${Math.max(1, Math.min(100, pc))}%;background:${col}"></i></div>
+  <div>cdsn-web: <b>${mb(GHE.web)}</b></div>
+  <div class="sub">📄 ${GHE.fic.map(f => `${e_(f.name)} ${mb(f.size / 1024)}`).join(" · ")}</div>
+  <div>🔁 ${GHE.sub >= 500 ? "500+" : GHE.sub} subidas a cdsn-datos en las últimas 24 h</div>
+  <div class="sub">🧹 Limpieza del historial (3 meses): aún no activada. El tamaño que da GitHub se actualiza con retraso (puede tardar horas).</div></div>`;
+}
 async function ajCarga() {
-  AJS = {cargando: true}; pinta();
+  AJS = {cargando: true}; pinta(); espCarga();
   try {
     const [a, c] = await Promise.all([gh("GET", "cdsn-datos", "ajustes.json"), gh("GET", "cdsn-datos", "cronica_config.json")]);
     const ao = JSON.parse(b64d(a.content || "") || "{}"), co = JSON.parse(b64d(c.content || "") || "{}");
@@ -396,11 +423,12 @@ async function ajCarga() {
 }
 function ajHTML() {
   let h = `<div class="almAy">${e_(AJUSTES.ayuda)}</div>`;
-  if (!AJS || AJS.cargando) return h + "<p>Cargando…</p>";
-  if (AJS.error) return h + `<p class="almErr">⚠ ${e_(AJS.error)}</p>`;
+  if (!AJS || AJS.cargando) return h + "<p>Cargando…</p>" + espHTML();
+  if (AJS.error) return h + `<p class="almErr">⚠ ${e_(AJS.error)}</p>` + espHTML();
   h += AJL.map(([k, n]) => { const on = AJS.cur[k] !== false, ca = on != (AJS.orig[k] !== false);
     return `<div class="almAjR${on ? "" : " almOff"}"><button class="almTog${on ? " on" : ""}" data-aj="${k}">${on ? "🟢 Encendido" : "⚪ Apagado"}</button><span>${e_(n)}${ca ? ' <b style="color:#ffd228">· cambiado</b>' : ""}</span></div>`; }).join("");
   const cam = AJL.filter(([k]) => (AJS.cur[k] !== false) != (AJS.orig[k] !== false));
+  h += espHTML();
   h += `<div class="almRow"><span style="flex:1"></span><button class="almB" data-a="ajDes"${cam.length ? "" : " disabled"}>Descartar</button><button class="almB almP" data-a="ajSube"${cam.length && tok() && !OCUP ? "" : " disabled"}>${OCUP ? "Guardando…" : "💾 Guardar ajustes"}</button></div>`;
   return h;
 }
