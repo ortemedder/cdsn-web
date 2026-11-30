@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.81";
+const VERSION="v1.82";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.82","30/11/2026",["«Dato viejo» pasa a llamarse «DATO OBSOLETO» y salta a las 84 h (3 días y medio); la línea de Bastiones dice cuántos llevan más de 3 días y medio sin datos, y el parte de la IA pone «pasar con EDMC» como tarea de bastión"]],
  ["v1.81","30/11/2026",["⏭ El próximo tick que se ve en la web es siempre el de la galaxia (+24 h desde el último), el mismo que usa el parte de la IA; la previsión por sistemas ya no lo adelanta"]],
  ["v1.80","30/11/2026",["🎉 Cuando termina una obra en un sistema cuyo arquitecto es de CDSN, La Crónica le felicita por su nombre («¡Formidable, CMDR!», diez felicitaciones distintas)"]],
  ["v1.79","29/11/2026",["📡 «Desde el último parte»: qué ha llegado del escucha después del último parte de la IA (sistemas con datos nuevos, controlados al día tras el tick, cambios de influencia de 1 punto o más con los bastiones primero, conflictos y noticias nuevas). En La Crónica junto a la Bitácora, en Hoy arriba a la derecha y en el Almirantazgo (📡 Parte). En el móvil va plegada"]],
@@ -721,14 +722,15 @@ function grupoTarea(t){const s=t.s,c=(s.conflictos||[]).find(c=>c.estado=="activ
   if(t.k=="fa"||t.tag=="EXPANSIÓN")return"cre";
   return"def"}
 function iconosTarea(t){const ty=tipoConf(t.s);if(ty=="war"||ty=="civilwar")return"⚔";if(t.tag=="SEGURIDAD BAJADA")return"⚔";if(/ATAQUE A LA ESTACI|BAJO ATAQUE/.test(t.tag))return"⚔📜";return"📦📜🔭"}
-function mantener(excl){return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&!excl.has(s.sys)&&(nivImp(s.sys)||s.ctrl)&&now()-(s.t||0)>3*86400)
+function mantener(excl){return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&!excl.has(s.sys)&&(nivImp(s.sys)||s.ctrl)&&now()-(s.t||0)>84*3600)   // v1.82: 84 h (3 días y medio)
   .sort((a,b)=>prImp(a.sys)-prImp(b.sys)||(a.t||0)-(b.t||0)).slice(0,5)}
 function bastLinea(ahora){if(!D)return"";const BT=ahora?"◆ Bastiones ahora":"◆ Bastiones";const B=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&nivImp(s.sys)).map(s=>({s,n:nivImp(s.sys),a:alerta(s)}));if(!B.length)return"";
   const n1=B.filter(x=>x.n==1).length,n2=B.filter(x=>x.n==2).length,mal=B.filter(x=>x.a[0]>0),cnt=`los ${n1} de nivel 1${n2?` y ${n2==1?"el":"los "+n2} de nivel 2`:""}`;
   const gr=mal.filter(x=>x.a[0]==2),av=mal.filter(x=>x.a[0]==1);
   const head=!mal.length?`${BT}: <b>sin novedad</b> en ${cnt}`:`${BT}: `+[gr.length?`<b>${gr.length} con alerta grave</b> (${gr.slice(0,3).map(x=>esc(x.s.sys)).join(", ")}${gr.length>3?"…":""})`:"",av.length?`${gr.length?"":"<b>"}${av.length} con aviso${gr.length?"":"</b>"}`:""].filter(Boolean).join(" · ")+` · el resto sin novedad`;
+  const obs=B.filter(x=>now()-(x.s.t||0)>84*3600);   // v1.82: bastiones sin datos desde hace más de 3 días y medio
   const fila=n=>B.filter(x=>x.n==n).sort((a,b)=>a.s.sys.localeCompare(b.s.sys)).map(x=>`<span class="bsN" data-s="${esc(x.s.sys)}">${x.a[0]==2?"🔴":x.a[0]==1?"🟠":"🟢"} ${esc(x.s.sys)}</span>`).join(" ");
-  return`<details class="bast ${mal.some(x=>x.a[0]==2)?"bR":mal.length?"bA":"bV"}"><summary>${head} <span class="bTog">▾</span></summary><div class="bLis"><div><b>NIVEL 1</b> ${fila(1)}</div>${n2?`<div><b>NIVEL 2</b> ${fila(2)}</div>`:""}</div></details>`}
+  return`<details class="bast ${mal.some(x=>x.a[0]==2)?"bR":mal.length?"bA":"bV"}"><summary>${head}${obs.length?` · <span style="color:#c08aff">${obs.length} sin datos desde hace más de 3 días y medio</span>`:""} <span class="bTog">▾</span></summary><div class="bLis"><div><b>NIVEL 1</b> ${fila(1)}</div>${n2?`<div><b>NIVEL 2</b> ${fila(2)}</div>`:""}</div></details>`}
 const RUL=[["⚔","COMBATE","#c0392b"],["📦","COMERCIO","#2e7ab8"],["🔭","EXPLORACIÓN","#2f9a56"],["📜","MISIONES","#b8901f"],["🎲","SORPRÉNDEME","#7a4ab8"]];
 const RUL_ACC={"⚔":"zonas de conflicto y misiones de combate a favor de CDSN","📦":"comercia con beneficio y vende en estaciones de CDSN","🔭":"vende datos de exploración en estaciones de CDSN","📜":"haz misiones para CDSN en sus estaciones"};
 let RUL_ANG=0,RUL_RES="";
@@ -758,7 +760,7 @@ function pintaHoy(){
   const EE=L0.filter(t=>t.tag=="EXPANSIÓN ENEMIGA"&&t.sev<3&&!nivImp(t.s.sys)),L=R_.hoyEE?L0:L0.filter(t=>!EE.includes(t));
   // v1.72: arriba avisos, bastiones y ruleta; luego las tareas por objetivo
   const G={bas:[],def:[],gan:[],cre:[],man:[],otr:[]};for(const t of L)G[grupoTarea(t)].push(t);
-  for(const s of mantener(new Set(L0.map(t=>t.s.sys))))G[nivImp(s.sys)?"bas":"man"].push({s,tag:"DATO VIEJO",k:"pu",por:`dato de hace ${Math.floor((now()-(s.t||0))/86400)} días · basta con saltar y atracar con EDMC`,acc:"Pasar por el sistema con EDMC encendido",ico:"",man:1});
+  for(const s of mantener(new Set(L0.map(t=>t.s.sys))))G[nivImp(s.sys)?"bas":"man"].push({s,tag:"DATO OBSOLETO",k:"pu",por:`dato de hace ${Math.floor((now()-(s.t||0))/86400)} días · basta con saltar y atracar con EDMC`,acc:"Pasar por el sistema con EDMC encendido",ico:"",man:1});
   const tar=t=>`<div class="hoy" data-s="${esc(t.s.sys)}"><span class="hic">${t.man?"🚀":iconosTarea(t)}</span><b style="color:${t.s.ctrl?"#fff":"#ff8c00"}">${FAV.has(t.s.sys)?"⭐ ":""}${esc(t.s.sys)}</b>${CP(t.s.sys)} <span class="tag k-${t.k}${t.parp?" parp":""}">${t.ico?t.ico+" ":""}${esc(t.tag)}</span>
    <div class="sub">${esc(t.por)}${!t.man&&mover(t.s)?" · "+mover(t.s):""}</div><div class="acc">➜ ${esc(t.acc)}</div></div>`;
   let mas=false;const grp=GRUPOS.map(([k,tit,c1])=>{if(!G[k].length)return"";const V=R_.hoyTodo?G[k]:G[k].slice(0,5);if(V.length<G[k].length)mas=true;
