@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.83";
+const VERSION="v1.84";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.84","30/11/2026",["📦 Rutas comerciales a CDSN en Hoy: dónde comprar y en qué estación nuestra vender con más beneficio (40 ly o menos, bastiones primero), y pestaña ⛏ Minería con los minerales que mejor pagan nuestras estaciones. La ruleta, si sale COMERCIO, propone una ruta"]],
  ["v1.83","30/11/2026",["📦 Almirantazgo (⚙ Ajustes): espacio que ocupamos en GitHub (cdsn-datos y cdsn-web, ficheros más grandes y subidas de las últimas 24 h)"]],
  ["v1.82","30/11/2026",["«Dato viejo» pasa a llamarse «DATO OBSOLETO» y salta a las 84 h (3 días y medio); la línea de Bastiones dice cuántos llevan más de 3 días y medio sin datos, y el parte de la IA pone «pasar con EDMC» como tarea de bastión"]],
  ["v1.81","30/11/2026",["⏭ El próximo tick que se ve en la web es siempre el de la galaxia (+24 h desde el último), el mismo que usa el parte de la IA; la previsión por sistemas ya no lo adelanta"]],
@@ -740,6 +741,7 @@ function ruletaHTML(){return`<div class="rul"><div class="rT">🎡 ¿QUÉ TE APE
 function resRul([ic,nom,col]){const L=tareas().filter(t=>!(t.tag=="EXPANSIÓN ENEMIGA"&&t.sev<3&&!nivImp(t.s.sys)));
   const C=ic=="🎲"?L.slice(0,8):ic=="⚔"?L.filter(t=>iconosTarea(t).includes("⚔")):L.filter(t=>iconosTarea(t).includes("📦"));
   const k=`<div class="rK" style="color:${col}">${ic} ${nom}</div>`;
+  if(ic=="📦"){try{const R=rutas().R.slice(0,5);if(R.length)return k+rutaLinea(R[Math.floor(Math.random()*R.length)])+`<div class="acc">➜ Compra, lleva y vende allí: sube a CDSN</div>`}catch(x){}}   // v1.84
   if(!C.length)return k+`<div>Hoy ${ic=="⚔"?"el combate":"esto"} no mueve nada importante en nuestros sistemas. Prueba otra vez.</div>`;
   const t=C[Math.floor(Math.random()*Math.min(3,C.length))];
   return k+`<b class="rS" data-s="${esc(t.s.sys)}">${esc(t.s.sys)}</b> · ${esc(t.tag.toLowerCase())}<div class="sub">${esc(String(t.por).split(" · ")[0])}</div><div class="acc">➜ ${esc(ic=="🎲"?t.acc:RUL_ACC[ic])}</div>`}
@@ -767,9 +769,9 @@ function pintaHoy(){
   let mas=false;const grp=GRUPOS.map(([k,tit,c1])=>{if(!G[k].length)return"";const V=R_.hoyTodo?G[k]:G[k].slice(0,5);if(V.length<G[k].length)mas=true;
     return`<div class="hgr" style="color:${c1}">${tit} <span class="sub">(${G[k].length})</span></div>`+V.map(tar).join("")}).join("");
   document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`<div class="dpHoy"><div class="dpIzq">${avisarHoy(L0)+bastLinea()+ruletaHTML()}</div>${desdeParte("hoy")}</div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
-   (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+alrededor();
+   (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+rutasHTML()+alrededor();
 }
-document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
+document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.id=="rutTodo"){R_.rutTodo=true;pintaHoy();return}const rt=e.target.closest("[data-rt]");if(rt){RUT_TAB=rt.dataset.rt;const dd=document.querySelector("#vHoy details.rutas");const op=dd&&dd.open;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n&&op)n.open=true;return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
 // expansiones y retiradas de otras facciones (escucha v11: D.vecinos)
 function alrededor(){
   const V=Object.entries(D.vecinos||{});
@@ -1504,6 +1506,39 @@ function ppProb(s){const pp=s.pp||{},pot=pp.pot||(pp.pots||[])[0];if(!pot)return
 function resistHTML(s){if(s.inf==null)return"";const r=resist(s),col={alta:"#4cd964",media:"#ffd60a",baja:"#ff5050"}[r.niv];
   return`<div style="margin:6px 0;padding:6px 8px;border:1px solid ${col};border-radius:8px;background:rgba(255,255,255,.03)">🛡 <b style="color:${col}">Resistencia ${r.niv.toUpperCase()}</b> <span class="sub">(${r.p} de 10)</span><div class="sub">${r.r.map(esc).join(" · ")}</div>${r.mi.an.length?`<div class="sub">💍 Anillos: ${r.mi.an.map(([k,v])=>`${esc(k.replace(s.sys+" ",""))} (${esc(v.c)}${v.res?", "+esc(v.res):""})`).join(" · ")}</div>`:""}${r.mi.hot.length?`<div class="sub">🔥 Hotspots: ${r.mi.hot.map(([k,v])=>`${esc(k.replace(s.sys+" ",""))}: ${Object.entries(v).filter(([x])=>x!="t").map(([x,n])=>esc(mes(x))+(n>1?" ×"+n:"")).join(", ")}`).join(" · ")}</div>`:""}${r.mi.compra.length?`<div class="sub">💰 Compran: ${r.mi.compra.slice(0,4).map(m=>`${esc(m.n)} a ${m.p.toLocaleString("es")} en ${esc(m.e)}`).join(" · ")}</div>`:""}${r.ov.length?`<div class="sub">⛏ Overlaps cerca: ${r.ov.map(o=>`<b>${esc(o[1])}</b> en ${esc(o[0])}${CP(o[0])} ${o[2]<1?"(aquí)":c1(o[2])+" ly"}`).join(" · ")}</div>`:""}</div>`}
 
+// ---------- v1.84: rutas comerciales a CDSN y minería (con los mercados que ya guarda el escucha; sin tokens) ----------
+const PROD={lepidolite:"Lepidolita",animalmonitors:"Monitores de animales",aquaponicsystems:"Sistemas acuapónicos",ceramiccomposites:"Compuestos cerámicos",liquidoxygen:"Oxígeno líquido",syntheticfabrics:"Tejidos sintéticos",mineraloil:"Aceite mineral",polymers:"Polímeros",waterpurifiers:"Purificadores de agua",explosives:"Explosivos",surfacestabilisers:"Estabilizadores de superficie",copper:"Cobre",water:"Agua",beer:"Cerveza",iridium:"Iridio",platinum:"Platino",monazite:"Monacita",musgravite:"Musgravita",alexandrite:"Alejandrita",grandidierite:"Grandidierita",painite:"Painita",lowtemperaturediamond:"Diamantes de baja temperatura",opal:"Ópalos del vacío",tritium:"Tritio",benitoite:"Benitoíta",serendibite:"Serendibita",rhodplumsite:"Rodplumsita",bromellite:"Bromelita",osmium:"Osmio",palladium:"Paladio",gold:"Oro",silver:"Plata",helium:"Helio",helium3:"Helio-3",bauxite:"Bauxita",indite:"Indita",gallite:"Galita",coltan:"Coltán",uraninite:"Uraninita",rutile:"Rutilo",bertrandite:"Bertrandita",algae:"Algas",hydrogenfuel:"Combustible de hidrógeno",fruitandvegetables:"Frutas y verduras",grain:"Cereales",foodcartridges:"Cartuchos de alimentos",superconductors:"Superconductores",semiconductors:"Semiconductores",steel:"Acero",aluminium:"Aluminio",titanium:"Titanio",insulatingmembrane:"Membrana aislante",cmmcomposite:"Compuesto CMM",nonlethalweapons:"Armas no letales",reactivearmour:"Blindaje reactivo",basicmedicines:"Medicinas básicas",biowaste:"Residuos biológicos",clothing:"Ropa",consumertechnology:"Tecnología de consumo",domesticappliances:"Electrodomésticos",pesticides:"Pesticidas",fertilizer:"Fertilizante",landenrichmentsystems:"Sistemas de enriquecimiento de terrenos",heliostaticfurnaces:"Hornos helioestáticos",thermalcoolingunits:"Unidades de refrigeración térmica",powergenerators:"Generadores de energía",robotics:"Robótica",computercomponents:"Componentes informáticos",mutomimager:"Generador de imágenes muónicas",structuralregulators:"Reguladores estructurales",microcontrollers:"Microcontroladores",wine:"Vino",liquor:"Licor",tobacco:"Tabaco",coffee:"Café",tea:"Té",fish:"Pescado",syntheticmeat:"Carne sintética",animalmeat:"Carne animal",hazardousenvironmentsuits:"Trajes para entornos peligrosos",survivalequipment:"Equipo de supervivencia",evacuationshelter:"Refugio de evacuación",advancedcatalysers:"Catalizadores avanzados",agriculturalmedicines:"Medicinas agrícolas",combatstabilisers:"Estabilizadores de combate",performanceenhancers:"Potenciadores de rendimiento",progenitorcells:"Células progenitoras",leather:"Cuero",naturalfabrics:"Tejidos naturales",hydrogenperoxide:"Peróxido de hidrógeno",lithiumhydroxide:"Hidróxido de litio",methanolmonohydratecrystals:"Cristales de monohidrato de metanol",methaneclathrate:"Clatrato de metano"};
+const MINER=new Set(["platinum","painite","osmium","lowtemperaturediamond","rhodplumsite","serendibite","monazite","musgravite","grandidierite","benitoite","alexandrite","opal","tritium","bromellite","palladium","gold","silver"]);
+const prod=n=>PROD[(n||"").toLowerCase()]||(n?n.charAt(0).toUpperCase()+n.slice(1):"");
+const cr=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,".");
+let RUT_TAB="com";
+function estPads(e){const t=(e.tipo||"");if(/Outpost/i.test(t))return"puesto: sin plataforma grande";if(e.pads&&!(e.pads.Large>0))return"sin plataforma grande";return""}
+function rutas(){if(!D)return{R:[],M:[]};const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.pos),sup=[],dem=[],M=new Map();
+  for(const s of S)for(const[en,e]of Object.entries(s.estaciones||{})){const m=e.mer;if(!m)continue;
+    for(const c of m.barato||[])sup.push({n:c.n.toLowerCase(),p:c.p,s,en,t:m.t});
+    if(e.f!=D.faccion&&e.f!="Caballeros de Sion")continue;
+    const vis=new Set();for(const c of[...(m.vende||[]),...(m.alta||[])]){const n=c.n.toLowerCase();if(vis.has(n))continue;vis.add(n);dem.push({n,p:c.p,s,en,e,t:m.t});
+      if(MINER.has(n)){const x=M.get(n)||{n,L:[]};x.L.push({p:c.p,d:c.d,s,en,e,t:m.t});M.set(n,x)}}
+    for(const c of m.min||[]){const n=(c.n||"").toLowerCase().replace(/ /g,"").replace("voidopals","opal").replace("ltd","lowtemperaturediamond");if(!MINER.has(n)||vis.has(n))continue;vis.add(n);const x=M.get(n)||{n,L:[]};x.L.push({p:c.p,d:c.d,s,en,e,t:m.t});M.set(n,x)}}
+  const B=new Map();
+  for(const a of sup)for(const b of dem){if(a.n!=b.n||b.p<=a.p||(a.s===b.s&&a.en==b.en))continue;const d=Math.hypot(a.s.pos[0]-b.s.pos[0],a.s.pos[1]-b.s.pos[1],a.s.pos[2]-b.s.pos[2]);if(d>40)continue;
+    const k=b.s.sys+"/"+b.en,r={n:a.n,g:b.p-a.p,a,b,d,t:Math.min(a.t,b.t),niv:nivImp(b.s.sys)||9};const o=B.get(k);if(!o||r.g>o.g)B.set(k,r)}
+  const R=[...B.values()].sort((x,y)=>x.niv-y.niv||y.g-x.g);
+  const MM=[...M.values()].map(x=>({...x,L:x.L.sort((a,b)=>b.p-a.p)})).sort((a,b)=>b.L[0].p-a.L[0].p);
+  return{R,M:MM}}
+function rutaLinea(r){const ed=Math.floor((now()-r.t)/86400),pd=estPads(r.b.e);
+  return`<div class="rtL"><b>${r.niv==1?"◆ ":r.niv==2?"◇ ":""}<span class="avs" data-s="${esc(r.b.s.sys)}">${esc(r.b.s.sys)}</span></b> · ${esc(r.b.en)}${pd?` <span class="sub">(${pd})</span>`:""}
+    <div>${esc(prod(r.n))}: compra en <span class="avs" data-s="${esc(r.a.s.sys)}">${esc(r.a.s.sys)}</span> (${esc(r.a.en)}) → <b style="color:#5adc78">+${cr(r.g)} cr/t</b> · ${c1(r.d)} ly · <span class="sub">precios de hace ${ed} día${ed==1?"":"s"}</span></div></div>`}
+function rutasHTML(){const{R,M}=rutas();if(!R.length&&!M.length)return"";
+  const V=R_.rutTodo?R:R.slice(0,8);
+  const com=V.map(rutaLinea).join("")+(R.length>V.length?`<button class="favb" id="rutTodo" style="margin:6px 0 0">Ver las ${R.length} rutas</button>`:"")+
+    `<div class="sub" style="margin-top:6px">Vender con beneficio en una estación de CDSN sube nuestra influencia. Rutas de 40 ly o menos; una por estación, bastiones primero. Los precios solo se actualizan cuando alguien atraca con EDMC.</div>`;
+  const min=M.slice(0,10).map(x=>{const b=x.L[0],ed=Math.floor((now()-b.t)/86400);
+    return`<div class="rtL"><b>⛏ ${esc(prod(x.n))}</b>: hasta <b style="color:#ffd228">${cr(b.p)} cr/t</b> en ${nivImp(b.s.sys)?(nivImp(b.s.sys)==1?"◆ ":"◇ "):""}<span class="avs" data-s="${esc(b.s.sys)}">${esc(b.s.sys)}</span> · ${esc(b.en)} <span class="sub">· ${x.L.length} estaci${x.L.length==1?"ón nuestra lo compra":"ones nuestras lo compran"} · hace ${ed} día${ed==1?"":"s"}</span></div>`}).join("")+
+    `<div class="sub" style="margin-top:6px">Lo minado se vende entero como beneficio: es de lo que más sube nuestra influencia.</div>`;
+  const ab=matchMedia("(min-width:900px)").matches?" open":"";
+  return`<details class="rutas"${ab}><summary><span class="rtK">📦 RUTAS COMERCIALES A CDSN</span> <span class="sub">· ${R.length} rutas · ${M.length} minerales ▾</span></summary>
+  <div class="rtTabs"><button data-rt="com" class="${RUT_TAB=="com"?"on":""}">🚚 Comercio</button><button data-rt="min" class="${RUT_TAB=="min"?"on":""}">⛏ Minería</button></div>${RUT_TAB=="com"?com:min}</details>`}
 // ---------- v1.79: «Desde el último parte»: lo que ha llegado del escucha después del último parte de la IA (sin tokens) ----------
 function infEn(s,t){let v=null;for(const[x,i]of s.hinf||[]){if(x<=t)v=i;else break}return v}
 function desdeParte(modo){if(!D)return"";let tp=0,ed="";try{for(const p of partesVisibles()){const t=p.t||p.publicar_t||0;if(t>tp){tp=t;ed=p.edicion||""}}}catch(e){}
