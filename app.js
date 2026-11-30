@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.84";
+const VERSION="v1.85";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.85","30/11/2026",["📊 Balance de la semana en La Crónica (domingos y lunes): sistemas controlados, bastiones que suben y bajan, conflictos ganados y perdidos y obras","⚙ En el Almirantazgo se puede apagar la publicación del parte en Discord"]],
  ["v1.84","30/11/2026",["📦 Rutas comerciales a CDSN en Hoy: dónde comprar y en qué estación nuestra vender con más beneficio (40 ly o menos, bastiones primero), y pestaña ⛏ Minería con los minerales que mejor pagan nuestras estaciones. La ruleta, si sale COMERCIO, propone una ruta"]],
  ["v1.83","30/11/2026",["📦 Almirantazgo (⚙ Ajustes): espacio que ocupamos en GitHub (cdsn-datos y cdsn-web, ficheros más grandes y subidas de las últimas 24 h)"]],
  ["v1.82","30/11/2026",["«Dato viejo» pasa a llamarse «DATO OBSOLETO» y salta a las 84 h (3 días y medio); la línea de Bastiones dice cuántos llevan más de 3 días y medio sin datos, y el parte de la IA pone «pasar con EDMC» como tarea de bastión"]],
@@ -1226,7 +1227,7 @@ function pintaCro(){
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
-    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}${desdeParte("cro")}</div>`}   // v1.30: el comunicado del almirante, justo debajo del informe
+    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}${desdeParte("cro")}</div>`+balanceSemana()}   // v1.30: el comunicado del almirante, justo debajo del informe
   h+=`<div class="vper csec">${SECS.filter(([k])=>k!="bitacora"||ON("bitacora")).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
   const L=CS=="bitacora"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
@@ -1539,6 +1540,31 @@ function rutasHTML(){const{R,M}=rutas();if(!R.length&&!M.length)return"";
   const ab=matchMedia("(min-width:900px)").matches?" open":"";
   return`<details class="rutas"${ab}><summary><span class="rtK">📦 RUTAS COMERCIALES A CDSN</span> <span class="sub">· ${R.length} rutas · ${M.length} minerales ▾</span></summary>
   <div class="rtTabs"><button data-rt="com" class="${RUT_TAB=="com"?"on":""}">🚚 Comercio</button><button data-rt="min" class="${RUT_TAB=="min"?"on":""}">⛏ Minería</button></div>${RUT_TAB=="com"?com:min}</details>`}
+// ---------- v1.85: balance de la semana (domingo y lunes en La Crónica; sin IA, con el historial del escucha) ----------
+function balanceSemana(forzar){if(!D)return"";const d=new Date().getDay();if(!forzar&&d!=0&&d!=1)return"";const t7=now()-7*86400;
+  const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null);
+  const V=S.map(s=>{const a=infEn(s,t7);return a==null?null:{s,a,d:s.inf-a,n:nivImp(s.sys)}}).filter(Boolean);
+  const B=V.filter(x=>x.n),sub=B.filter(x=>x.d>=0.5).sort((a,b)=>b.d-a.d),baj=B.filter(x=>x.d<=-0.5).sort((a,b)=>a.d-b.d);
+  const otros=V.filter(x=>!x.n&&x.s.ctrl).sort((a,b)=>b.d-a.d);
+  const C=(D.conflictos_hist||[]).filter(c=>(c.fin||0)>t7),gan=C.filter(c=>c.res=="ganado"),per=C.filter(c=>c.res=="perdido"),emp=C.filter(c=>c.res&&c.res!="ganado"&&c.res!="perdido");
+  const N=(D.noticias||[]).filter(n=>(+n[0]||0)>t7),ob=N.filter(n=>n[2]=="obras"&&/terminada la obra/.test(n[1])).length,nob=N.filter(n=>n[2]=="obras"&&/nueva obra/.test(n[1])).length;
+  const RS=(D.noticias||[]).filter(n=>n[2]=="resumen").map(n=>{const m=String(n[1]).replace(/\*\*/g,"").match(/(\d+) controlados · (\d+) sistemas/);return m?{t:+n[0],c:+m[1],s:+m[2]}:null}).filter(Boolean).sort((a,b)=>a.t-b.t);
+  // suma de los cambios día a día de la semana; un salto de más de 10 en un día es una carga de datos (p. ej. lista de Inara), no un avance
+  const RW=RS.filter(r=>r.t>t7-43200);let dc=0,dsis=0;for(let i=1;i<RW.length;i++){const a=RW[i].c-RW[i-1].c,b=RW[i].s-RW[i-1].s;if(Math.abs(a)<=10)dc+=a;if(Math.abs(b)<=10)dsis+=b}
+  const r1=RS[RS.length-1];
+  const ss=n=>`<span class="avs" data-s="${esc(n)}">${esc(n)}</span>`,dl=x=>`${x.n==1?"◆ ":x.n==2?"◇ ":""}${ss(x.s.sys)} <b style="color:${x.d>0?"#5adc78":"#ff6a50"}">${x.d>0?"+":""}${c1(x.d)}</b>`;
+  const sg=v=>v>0?`<b style="color:#5adc78">+${v}</b>`:v<0?`<b style="color:#ff6a50">${v}</b>`:"=";
+  let h=`<div class="balS"><div class="balK">📊 BALANCE DE LA SEMANA</div>`;
+  if(r1)h+=`<div>🛡 Controlamos <b>${r1.c}</b> sistemas (${sg(dc)}) · presentes en <b>${r1.s}</b> (${sg(dsis)})</div>`;
+  h+=`<div>◆ Bastiones: <b style="color:#5adc78">${sub.length} suben</b> · <b style="color:#ff6a50">${baj.length} bajan</b> · ${B.length-sub.length-baj.length} estables</div>`;
+  if(sub.length)h+=`<div class="sub2">▲ ${sub.slice(0,3).map(dl).join(" · ")}</div>`;
+  if(baj.length)h+=`<div class="sub2">▼ ${baj.slice(0,3).map(dl).join(" · ")}</div>`;
+  if(otros.length)h+=`<div class="sub2">Mejor del resto: ${dl(otros[0])}${otros.length>1&&otros[otros.length-1].d<0?` · peor: ${dl(otros[otros.length-1])}`:""}</div>`;
+  h+=C.length?`<div>⚔ Conflictos terminados: <b>${C.length}</b> · 🏆 ${gan.length} ganados · 💀 ${per.length} perdidos${emp.length?` · ➖ ${emp.length} empates`:""}</div>`+
+    (gan.length?`<div class="sub2">🏆 ${gan.slice(0,4).map(c=>ss(c.sys)+(c.en_juego_rival?` (ganamos ${esc(c.en_juego_rival)})`:"")).join(" · ")}</div>`:"")+
+    (per.length?`<div class="sub2">💀 ${per.slice(0,4).map(c=>ss(c.sys)+(c.en_juego?` (perdimos ${esc(c.en_juego)})`:"")).join(" · ")}</div>`:""):`<div>⚔ Ningún conflicto terminado esta semana</div>`;
+  if(ob||nob)h+=`<div>🏗️ Obras: <b>${ob}</b> terminada${ob==1?"":"s"} · ${nob} nueva${nob==1?"":"s"} en marcha</div>`;
+  return h+`<div class="sub" style="margin-top:4px">Comparado con hace 7 días. Sale los domingos y los lunes.</div></div>`}
 // ---------- v1.79: «Desde el último parte»: lo que ha llegado del escucha después del último parte de la IA (sin tokens) ----------
 function infEn(s,t){let v=null;for(const[x,i]of s.hinf||[]){if(x<=t)v=i;else break}return v}
 function desdeParte(modo){if(!D)return"";let tp=0,ed="";try{for(const p of partesVisibles()){const t=p.t||p.publicar_t||0;if(t>tp){tp=t;ed=p.edicion||""}}}catch(e){}

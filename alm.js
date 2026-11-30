@@ -382,7 +382,7 @@ function pintaBit() {
 const AJUSTES = {nom: "⚙ Ajustes", tipo: "aj", ayuda: "Interruptores generales: apagar un apartado entero sin tocar su contenido. Nada cambia hasta «Guardar ajustes»."};
 const AJL = [["anuncios", "📢 Anuncios en el informe de la IA"], ["bitacora", "📖 Bitácora en La Crónica"], ["llamada", "📜 Cartel LLAMADA A FILAS"],
   ["comunicados", "📌 Comunicados del almirante (bandos)"], ["operaciones", "🛡 Operaciones propias (si se apaga, ninguna se aplica)"],
-  ["flash", "🚨 SITREP FLASH automático de la IA"], ["nueva_version", "🛰 Aviso de nueva versión (satélite)"]];
+  ["flash", "🚨 SITREP FLASH automático de la IA"], ["nueva_version", "🛰 Aviso de nueva versión (satélite)"], ["discord_parte", "💬 Publicar el parte de la IA en Discord"]];
 let AJS = null;
 // v1.83: espacio en GitHub (solo lectura, sin tokens de IA)
 let GHE = null;
