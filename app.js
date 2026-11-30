@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.82";
+const VERSION="v1.83";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.83","30/11/2026",["📦 Almirantazgo (⚙ Ajustes): espacio que ocupamos en GitHub (cdsn-datos y cdsn-web, ficheros más grandes y subidas de las últimas 24 h)"]],
  ["v1.82","30/11/2026",["«Dato viejo» pasa a llamarse «DATO OBSOLETO» y salta a las 84 h (3 días y medio); la línea de Bastiones dice cuántos llevan más de 3 días y medio sin datos, y el parte de la IA pone «pasar con EDMC» como tarea de bastión"]],
  ["v1.81","30/11/2026",["⏭ El próximo tick que se ve en la web es siempre el de la galaxia (+24 h desde el último), el mismo que usa el parte de la IA; la previsión por sistemas ya no lo adelanta"]],
  ["v1.80","30/11/2026",["🎉 Cuando termina una obra en un sistema cuyo arquitecto es de CDSN, La Crónica le felicita por su nombre («¡Formidable, CMDR!», diez felicitaciones distintas)"]],
