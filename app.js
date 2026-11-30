@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.86";
+const VERSION="v1.87";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.87","30/11/2026",["⛏ Minería: también los anillos donde minar osmio (metálicos o ricos en metales con reservas vírgenes) de nuestros sistemas"]],
  ["v1.86","30/11/2026",["⭐ Rutas → Minería: arriba, los puntos de minería de nuestros sistemas (solapes de hotspots), como la painita del anillo 2 A de Hyades Sector DB-X d1-112, de los mejores del juego"]],
  ["v1.85","30/11/2026",["📊 Balance de la semana en La Crónica (domingos y lunes): sistemas controlados, bastiones que suben y bajan, conflictos ganados y perdidos y obras","⚙ En el Almirantazgo se puede apagar la publicación del parte en Discord"]],
  ["v1.84","30/11/2026",["📦 Rutas comerciales a CDSN en Hoy: dónde comprar y en qué estación nuestra vender con más beneficio (40 ly o menos, bastiones primero), y pestaña ⛏ Minería con los minerales que mejor pagan nuestras estaciones. La ruleta, si sale COMERCIO, propone una ruta"]],
