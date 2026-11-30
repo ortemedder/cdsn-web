@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.80";
+const VERSION="v1.81";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.81","30/11/2026",["⏭ El próximo tick que se ve en la web es siempre el de la galaxia (+24 h desde el último), el mismo que usa el parte de la IA; la previsión por sistemas ya no lo adelanta"]],
  ["v1.80","30/11/2026",["🎉 Cuando termina una obra en un sistema cuyo arquitecto es de CDSN, La Crónica le felicita por su nombre («¡Formidable, CMDR!», diez felicitaciones distintas)"]],
  ["v1.79","29/11/2026",["📡 «Desde el último parte»: qué ha llegado del escucha después del último parte de la IA (sistemas con datos nuevos, controlados al día tras el tick, cambios de influencia de 1 punto o más con los bastiones primero, conflictos y noticias nuevas). En La Crónica junto a la Bitácora, en Hoy arriba a la derecha y en el Almirantazgo (📡 Parte). En el móvil va plegada"]],
  ["v1.78","29/11/2026",["📰 Botón de La Crónica abajo a la derecha en todas las pestañas: el globo dorado dice cuántas noticias hay desde la última vez que la abriste y, si hay un parte nuevo de la IA, late con el color de su riesgo. Al tocarlo se abre La Crónica","El escudo de la cabecera también abre La Crónica y lleva un punto dorado mientras haya un parte sin leer"]],
@@ -148,9 +149,10 @@ function hora(t){return t?new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-d
 function hoyUTC(){return new Date().toISOString().slice(0,10)}
 // v1.77: un solo próximo tick para todo (cabecera, Llamada a filas, Crónica): el que calcula el escucha (v12.7, D.tick_prox);
 // con un escucha antiguo, el mismo cálculo aquí: el más temprano de los sistemas con previsión fiable, o el de la galaxia + 24 h
-function tickProx(){let tg=D&&D.tick_prox||0;
-  if(!tg){for(const s of Object.values(D.sistemas||{}))if(!s.fuera&&s.tick_prox&&s.tick_disp!=null&&s.tick_disp<=180){const p=proxTick(s);if(p&&(!tg||p<tg))tg=p}}
-  if(!tg&&D.tick_global)tg=D.tick_global+86400;
+function tickProx(){let tg=0;   // v1.81: manda el tick de la galaxia (+24 h); la previsión por sistemas solo si no hay tick de la galaxia
+  if(D&&D.tick_global)tg=D.tick_global+86400;
+  else if(D&&D.tick_prox&&D.tick_fuente=="galaxia")tg=D.tick_prox;
+  else for(const s of Object.values(D&&D.sistemas||{}))if(!s.fuera&&s.tick_prox&&s.tick_disp!=null&&s.tick_disp<=180){const p=proxTick(s);if(p&&(!tg||p<tg))tg=p}
   while(tg&&tg<now()-1800)tg+=86400;return tg}
 function proxTick(s){let p=s.tick_prox;if(!p)return 0;while(p<now()-1800)p+=86400;return p}
 // ---------- boton para copiar el nombre del sistema ----------
