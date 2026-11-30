@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.88";
+const VERSION="v1.89";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.89","30/11/2026",["📜 LLAMADA A FILAS: tres viñetas nuevas (el vigía con prismáticos, el rinoceronte y «TERRITORIO CDSN»); ya son siete y van rotando"]],
  ["v1.88","30/11/2026",["🔥 Rutas → Minería: hotspots de nuestros sistemas (painita ×5 con solape en DB-X d1-112, musgravita ×3 en Catun…) y los mejores hotspots a 60 ly o menos de Catun por mineral (painita, platino, monacita, musgravita, diamantes, ópalos, tritio), de edtools.cc"]],
  ["v1.87","30/11/2026",["🪨 Rutas → Minería: qué se puede minar en cada anillo de nuestros bastiones (láser o núcleo, si es prístino y sus hotspots), la demanda de cada mineral y el recordatorio de vender en una estación de CDSN (no en un portanaves)"]],
  ["v1.86","30/11/2026",["⭐ Rutas → Minería: arriba, los puntos de minería de nuestros sistemas (solapes de hotspots), como la painita del anillo 2 A de Hyades Sector DB-X d1-112, de los mejores del juego"]],
@@ -707,7 +708,7 @@ function queHacer(T){const C=T.flatMap(t=>t.s.conflictos||[]).map(c=>(c.tipo||""
   if(C.includes("election"))return"misiones y comercio, sin violencia";
   if(C.some(x=>x=="war"||x=="civilwar"))return"zonas de conflicto y misiones de combate";
   return"misiones para CDSN, comercio con beneficio y datos de exploración"}
-const LLAMADA=["llamada.jpg","llamada2.jpg","llamada3.jpg","llamada4.jpg"];   // v1.64; v1.70: cambia cada 5 min
+const LLAMADA=["llamada.jpg","llamada2.jpg","llamada3.jpg","llamada4.jpg","llamada5.jpg","llamada6.jpg","llamada7.jpg"];   // v1.89: 3 viñetas más   // v1.64; v1.70: cambia cada 5 min
 // v1.70: rotación cada 5 min «al azar» pero igual para todos durante el tramo, y sin repetir el del tramo anterior
 const SLOT=()=>Math.floor(now()/300);
 function rot(n,sal,sl){if(!n)return 0;sl=sl==null?SLOT():sl;const h=k=>{let x=Math.imul((k^0x9e3779b9)+sal.length*7919,2654435761);x^=x>>>15;x=Math.imul(x,2246822507);x^=x>>>13;return(x>>>0)%n};
