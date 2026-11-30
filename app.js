@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.86";
+const VERSION="v1.87";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.87","30/11/2026",["🪨 Rutas → Minería: qué se puede minar en cada anillo de nuestros bastiones (láser o núcleo, si es prístino y sus hotspots), la demanda de cada mineral y el recordatorio de vender en una estación de CDSN (no en un portanaves)"]],
  ["v1.86","30/11/2026",["⭐ Rutas → Minería: arriba, los puntos de minería de nuestros sistemas (solapes de hotspots), como la painita del anillo 2 A de Hyades Sector DB-X d1-112, de los mejores del juego"]],
  ["v1.85","30/11/2026",["📊 Balance de la semana en La Crónica (domingos y lunes): sistemas controlados, bastiones que suben y bajan, conflictos ganados y perdidos y obras","⚙ En el Almirantazgo se puede apagar la publicación del parte en Discord"]],
  ["v1.84","30/11/2026",["📦 Rutas comerciales a CDSN en Hoy: dónde comprar y en qué estación nuestra vender con más beneficio (40 ly o menos, bastiones primero), y pestaña ⛏ Minería con los minerales que mejor pagan nuestras estaciones. La ruleta, si sale COMERCIO, propone una ruta"]],
@@ -773,7 +774,7 @@ function pintaHoy(){
   document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`<div class="dpHoy"><div class="dpIzq">${avisarHoy(L0)+bastLinea()+ruletaHTML()}</div>${desdeParte("hoy")}</div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
    (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+rutasHTML()+alrededor();
 }
-document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.id=="rutTodo"){R_.rutTodo=true;pintaHoy();return}const rt=e.target.closest("[data-rt]");if(rt){RUT_TAB=rt.dataset.rt;const dd=document.querySelector("#vHoy details.rutas");const op=dd&&dd.open;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n&&op)n.open=true;return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
+document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.id=="rutTodo"){R_.rutTodo=true;pintaHoy();return}if(e.target.id=="anTodo"){R_.anTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const rt=e.target.closest("[data-rt]");if(rt){RUT_TAB=rt.dataset.rt;const dd=document.querySelector("#vHoy details.rutas");const op=dd&&dd.open;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n&&op)n.open=true;return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
 // expansiones y retiradas de otras facciones (escucha v11: D.vecinos)
 function alrededor(){
   const V=Object.entries(D.vecinos||{});
@@ -1531,6 +1532,18 @@ function rutas(){if(!D)return{R:[],M:[]};const S=Object.values(D.sistemas||{}).f
 function rutaLinea(r){const ed=Math.floor((now()-r.t)/86400),pd=estPads(r.b.e);
   return`<div class="rtL"><b>${r.niv==1?"◆ ":r.niv==2?"◇ ":""}<span class="avs" data-s="${esc(r.b.s.sys)}">${esc(r.b.s.sys)}</span></b> · ${esc(r.b.en)}${pd?` <span class="sub">(${pd})</span>`:""}
     <div>${esc(prod(r.n))}: compra en <span class="avs" data-s="${esc(r.a.s.sys)}">${esc(r.a.s.sys)}</span> (${esc(r.a.en)}) → <b style="color:#5adc78">+${cr(r.g)} cr/t</b> · ${c1(r.d)} ly · <span class="sub">precios de hace ${ed} día${ed==1?"":"s"}</span></div></div>`}
+// v1.87: tabla de minerales (minerales.json de cdsn-datos) y qué se puede minar en los anillos de nuestros bastiones
+let MINJ=null,MINJ_C=false;
+function cargaMinJ(){if(MINJ||MINJ_C)return;MINJ_C=true;fetch(DATOS.replace("faccion.json","minerales.json")+"?"+Math.floor(Date.now()/36e5)).then(r=>r.json()).then(j=>{MINJ=j;if(document.querySelector("#vHoy details.rutas"))pintaHoy()}).catch(()=>{MINJ_C=false})}
+function anillosHTML(){if(!MINJ){cargaMinJ();return""}const T=MINJ.m||{},val=MINJ.valiosos||[],L=[];
+  for(const s of Object.values(D.sistemas||{}).filter(s=>!s.fuera&&nivImp(s.sys)).sort((a,b)=>nivImp(a.sys)-nivImp(b.sys))){
+    for(const[an,a]of Object.entries(s.anillos||{})){const c=a.c,v=a.res=="Virgen",hot=Object.entries((s.hot||{})[an]||{}).filter(([k])=>k!="t");
+      const las=val.filter(k=>T[k]&&T[k].laser.includes(c)&&v).map(k=>T[k].es),nuc=val.filter(k=>T[k]&&T[k].nucleo.includes(c)).map(k=>T[k].es);
+      if(!las.length&&!nuc.length&&!hot.length)continue;
+      L.push(`<div class="rtL"><b>${nivImp(s.sys)==1?"◆ ":"◇ "}<span class="avs" data-s="${esc(s.sys)}">${esc(s.sys)}</span></b> · anillo <b>${esc(an.replace(s.sys+" ","").replace(" Ring",""))}</b> <span class="sub">(${esc(c||"?")}${v?", prístino":a.res?", "+esc(a.res.toLowerCase()):""})</span>
+        <div>${las.length?`🔦 Láser: ${esc(las.join(", "))}`:`<span class="sub">🔦 Láser: nada valioso${v?"":" (no es prístino)"}</span>`}${nuc.length?` · 💥 Núcleo: ${esc(nuc.join(", "))}`:""}</div>
+        ${hot.length?`<div class="sub">🔥 Hotspots: ${hot.map(([k,n])=>esc((T[k.toLowerCase()]||{}).es||k)+" ×"+n).join(", ")}</div>`:""}</div>`)}}
+  return L.length?`<div class="rtK" style="margin-top:10px">🪨 QUÉ SE PUEDE MINAR EN NUESTROS BASTIONES</div>`+L.slice(0,R_.anTodo?99:6).join("")+(L.length>6&&!R_.anTodo?`<button class="favb" id="anTodo" style="margin:6px 0 0">Ver los ${L.length} anillos</button>`:""):""}
 function rutasHTML(){const{R,M}=rutas();if(!R.length&&!M.length)return"";
   const V=R_.rutTodo?R:R.slice(0,8);
   const com=V.map(rutaLinea).join("")+(R.length>V.length?`<button class="favb" id="rutTodo" style="margin:6px 0 0">Ver las ${R.length} rutas</button>`:"")+
@@ -1538,9 +1551,9 @@ function rutasHTML(){const{R,M}=rutas();if(!R.length&&!M.length)return"";
   // v1.86: puntos de minería (solapes de hotspots) dentro de nuestros sistemas, arriba
   const OVD=[];try{const OV=new Map(((ANQ&&ANQ.overlaps)||[]).map(o=>[o.sys+"|"+o.m,o]));for(const[n,l]of Object.entries((ANQ&&ANQ.ovl_cerca)||{}))for(const o of l)if(o[0]==n&&o[2]<0.5){const x=OV.get(o[0]+"|"+o[1])||{};OVD.push({n,m:o[1],a:(x.anillo||"").replace(" ring "," "),nota:x.nota||""})}}catch(x){}
   const est=OVD.map(o=>`<div class="rtL" style="border-color:#ffd228"><b>⭐ ${nivImp(o.n)?(nivImp(o.n)==1?"◆ ":"◇ "):""}<span class="avs" data-s="${esc(o.n)}">${esc(o.n)}</span></b> · ${esc(prod(o.m.toLowerCase().replace(/ /g,"")))} en el anillo <b>${esc(o.a||"?")}</b><div class="sub">${esc(o.nota||"Solape de hotspots: rinde más que un hotspot normal")}</div></div>`).join("");
-  const min=(est?`<div class="rtK" style="color:#ffd228;margin-top:4px">⭐ PUNTOS DE MINERÍA EN NUESTROS SISTEMAS</div>`+est+`<div class="rtK" style="margin-top:10px">💰 DÓNDE VENDER</div>`:"")+M.slice(0,10).map(x=>{const b=x.L[0],ed=Math.floor((now()-b.t)/86400);
-    return`<div class="rtL"><b>⛏ ${esc(prod(x.n))}</b>: hasta <b style="color:#ffd228">${cr(b.p)} cr/t</b> en ${nivImp(b.s.sys)?(nivImp(b.s.sys)==1?"◆ ":"◇ "):""}<span class="avs" data-s="${esc(b.s.sys)}">${esc(b.s.sys)}</span> · ${esc(b.en)} <span class="sub">· ${x.L.length} estaci${x.L.length==1?"ón nuestra lo compra":"ones nuestras lo compran"} · hace ${ed} día${ed==1?"":"s"}</span></div>`}).join("")+
-    `<div class="sub" style="margin-top:6px">Lo minado se vende entero como beneficio: es de lo que más sube nuestra influencia.</div>`;
+  const min=(est?`<div class="rtK" style="color:#ffd228;margin-top:4px">⭐ PUNTOS DE MINERÍA EN NUESTROS SISTEMAS</div>`+est:"")+anillosHTML()+`<div class="rtK" style="margin-top:10px">💰 DÓNDE VENDER</div>`+M.slice(0,10).map(x=>{const b=x.L[0],ed=Math.floor((now()-b.t)/86400);
+    return`<div class="rtL"><b>⛏ ${esc(prod(x.n))}</b>: hasta <b style="color:#ffd228">${cr(b.p)} cr/t</b> en ${nivImp(b.s.sys)?(nivImp(b.s.sys)==1?"◆ ":"◇ "):""}<span class="avs" data-s="${esc(b.s.sys)}">${esc(b.s.sys)}</span> · ${esc(b.en)} <span class="sub">${b.d?` · demanda <b>${cr(b.d)} t</b>`:""} · ${x.L.length} estaci${x.L.length==1?"ón nuestra lo compra":"ones nuestras lo compran"} · hace ${ed} día${ed==1?"":"s"}</span></div>`}).join("")+
+    `<div class="sub" style="margin-top:6px">Lo minado cuenta entero como beneficio y es de lo que más sube nuestra influencia, pero <b>solo si se vende en una estación de CDSN</b> (a un portanaves no sube a nadie). No vendas de golpe más del 5 % de la demanda: la estación baja el precio. Láser: mejor en anillos prístinos; los hotspots, y sobre todo los solapes, multiplican el rendimiento.</div>`;
   const ab=matchMedia("(min-width:900px)").matches?" open":"";
   return`<details class="rutas"${ab}><summary><span class="rtK">📦 RUTAS COMERCIALES A CDSN</span> <span class="sub">· ${R.length} rutas · ${M.length} minerales ▾</span></summary>
   <div class="rtTabs"><button data-rt="com" class="${RUT_TAB=="com"?"on":""}">🚚 Comercio</button><button data-rt="min" class="${RUT_TAB=="min"?"on":""}">⛏ Minería</button></div>${RUT_TAB=="com"?com:min}</details>`}
