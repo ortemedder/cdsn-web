@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.89";
+const VERSION="v1.90";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.90","30/11/2026",["📊 El balance sale todos los días en La Crónica: «Balance de los últimos 7 días», que se rehace cada día a las 12:00"]],
  ["v1.89","30/11/2026",["📜 LLAMADA A FILAS: tres viñetas nuevas (el vigía con prismáticos, el rinoceronte y «TERRITORIO CDSN»); ya son siete y van rotando"]],
  ["v1.88","30/11/2026",["🔥 Rutas → Minería: hotspots de nuestros sistemas (painita ×5 con solape en DB-X d1-112, musgravita ×3 en Catun…) y los mejores hotspots a 60 ly o menos de Catun por mineral (painita, platino, monacita, musgravita, diamantes, ópalos, tritio), de edtools.cc"]],
  ["v1.87","30/11/2026",["🪨 Rutas → Minería: qué se puede minar en cada anillo de nuestros bastiones (láser o núcleo, si es prístino y sus hotspots), la demanda de cada mineral y el recordatorio de vender en una estación de CDSN (no en un portanaves)"]],
@@ -1574,20 +1575,22 @@ function rutasHTML(){const{R,M}=rutas();if(!R.length&&!M.length)return"";
   return`<details class="rutas"${ab}><summary><span class="rtK">📦 RUTAS COMERCIALES A CDSN</span> <span class="sub">· ${R.length} rutas · ${M.length} minerales ▾</span></summary>
   <div class="rtTabs"><button data-rt="com" class="${RUT_TAB=="com"?"on":""}">🚚 Comercio</button><button data-rt="min" class="${RUT_TAB=="min"?"on":""}">⛏ Minería</button></div>${RUT_TAB=="com"?com:min}</details>`}
 // ---------- v1.85: balance de la semana (domingo y lunes en La Crónica; sin IA, con el historial del escucha) ----------
-function balanceSemana(forzar){if(!D)return"";const d=new Date().getDay();if(!forzar&&d!=0&&d!=1)return"";const t7=now()-7*86400;
+function balanceSemana(){if(!D)return"";   // v1.90: todos los días, los 7 días que acaban a las 12:00 (hora de España) de hoy, o de ayer si aún no son las 12
+  const ref=new Date();ref.setHours(12,0,0,0);if(Date.now()<ref.getTime())ref.setDate(ref.getDate()-1);
+  const T=Math.floor(ref.getTime()/1000),t7=T-7*86400;
   const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null);
-  const V=S.map(s=>{const a=infEn(s,t7);return a==null?null:{s,a,d:s.inf-a,n:nivImp(s.sys)}}).filter(Boolean);
+  const V=S.map(s=>{const a=infEn(s,t7),b=infEn(s,T);return a==null||b==null?null:{s,a,d:b-a,n:nivImp(s.sys)}}).filter(Boolean);
   const B=V.filter(x=>x.n),sub=B.filter(x=>x.d>=0.5).sort((a,b)=>b.d-a.d),baj=B.filter(x=>x.d<=-0.5).sort((a,b)=>a.d-b.d);
   const otros=V.filter(x=>!x.n&&x.s.ctrl).sort((a,b)=>b.d-a.d);
-  const C=(D.conflictos_hist||[]).filter(c=>(c.fin||0)>t7),gan=C.filter(c=>c.res=="ganado"),per=C.filter(c=>c.res=="perdido"),emp=C.filter(c=>c.res&&c.res!="ganado"&&c.res!="perdido");
-  const N=(D.noticias||[]).filter(n=>(+n[0]||0)>t7),ob=N.filter(n=>n[2]=="obras"&&/terminada la obra/.test(n[1])).length,nob=N.filter(n=>n[2]=="obras"&&/nueva obra/.test(n[1])).length;
+  const C=(D.conflictos_hist||[]).filter(c=>(c.fin||0)>t7&&(c.fin||0)<=T),gan=C.filter(c=>c.res=="ganado"),per=C.filter(c=>c.res=="perdido"),emp=C.filter(c=>c.res&&c.res!="ganado"&&c.res!="perdido");
+  const N=(D.noticias||[]).filter(n=>(+n[0]||0)>t7&&(+n[0]||0)<=T),ob=N.filter(n=>n[2]=="obras"&&/terminada la obra/.test(n[1])).length,nob=N.filter(n=>n[2]=="obras"&&/nueva obra/.test(n[1])).length;
   const RS=(D.noticias||[]).filter(n=>n[2]=="resumen").map(n=>{const m=String(n[1]).replace(/\*\*/g,"").match(/(\d+) controlados · (\d+) sistemas/);return m?{t:+n[0],c:+m[1],s:+m[2]}:null}).filter(Boolean).sort((a,b)=>a.t-b.t);
   // suma de los cambios día a día de la semana; un salto de más de 10 en un día es una carga de datos (p. ej. lista de Inara), no un avance
-  const RW=RS.filter(r=>r.t>t7-43200);let dc=0,dsis=0;for(let i=1;i<RW.length;i++){const a=RW[i].c-RW[i-1].c,b=RW[i].s-RW[i-1].s;if(Math.abs(a)<=10)dc+=a;if(Math.abs(b)<=10)dsis+=b}
-  const r1=RS[RS.length-1];
+  const RW=RS.filter(r=>r.t>t7-43200&&r.t<=T);let dc=0,dsis=0;for(let i=1;i<RW.length;i++){const a=RW[i].c-RW[i-1].c,b=RW[i].s-RW[i-1].s;if(Math.abs(a)<=10)dc+=a;if(Math.abs(b)<=10)dsis+=b}
+  const r1=RW[RW.length-1]||RS.filter(r=>r.t<=T).pop();
   const ss=n=>`<span class="avs" data-s="${esc(n)}">${esc(n)}</span>`,dl=x=>`${x.n==1?"◆ ":x.n==2?"◇ ":""}${ss(x.s.sys)} <b style="color:${x.d>0?"#5adc78":"#ff6a50"}">${x.d>0?"+":""}${c1(x.d)}</b>`;
   const sg=v=>v>0?`<b style="color:#5adc78">+${v}</b>`:v<0?`<b style="color:#ff6a50">${v}</b>`:"=";
-  let h=`<div class="balS"><div class="balK">📊 BALANCE DE LA SEMANA</div>`;
+  let h=`<div class="balS"><div class="balK">📊 BALANCE DE LOS ÚLTIMOS 7 DÍAS · hasta las 12:00 del ${String(ref.getDate()).padStart(2,"0")}/${String(ref.getMonth()+1).padStart(2,"0")}</div>`;
   if(r1)h+=`<div>🛡 Controlamos <b>${r1.c}</b> sistemas (${sg(dc)}) · presentes en <b>${r1.s}</b> (${sg(dsis)})</div>`;
   h+=`<div>◆ Bastiones: <b style="color:#5adc78">${sub.length} suben</b> · <b style="color:#ff6a50">${baj.length} bajan</b> · ${B.length-sub.length-baj.length} estables</div>`;
   if(sub.length)h+=`<div class="sub2">▲ ${sub.slice(0,3).map(dl).join(" · ")}</div>`;
@@ -1597,7 +1600,7 @@ function balanceSemana(forzar){if(!D)return"";const d=new Date().getDay();if(!fo
     (gan.length?`<div class="sub2">🏆 ${gan.slice(0,4).map(c=>ss(c.sys)+(c.en_juego_rival?` (ganamos ${esc(c.en_juego_rival)})`:"")).join(" · ")}</div>`:"")+
     (per.length?`<div class="sub2">💀 ${per.slice(0,4).map(c=>ss(c.sys)+(c.en_juego?` (perdimos ${esc(c.en_juego)})`:"")).join(" · ")}</div>`:""):`<div>⚔ Ningún conflicto terminado esta semana</div>`;
   if(ob||nob)h+=`<div>🏗️ Obras: <b>${ob}</b> terminada${ob==1?"":"s"} · ${nob} nueva${nob==1?"":"s"} en marcha</div>`;
-  return h+`<div class="sub" style="margin-top:4px">Comparado con hace 7 días. Sale los domingos y los lunes.</div></div>`}
+  return h+`<div class="sub" style="margin-top:4px">Se rehace cada día a las 12:00 (hora de España).</div></div>`}
 // ---------- v1.79: «Desde el último parte»: lo que ha llegado del escucha después del último parte de la IA (sin tokens) ----------
 function infEn(s,t){let v=null;for(const[x,i]of s.hinf||[]){if(x<=t)v=i;else break}return v}
 function desdeParte(modo){if(!D)return"";let tp=0,ed="";try{for(const p of partesVisibles()){const t=p.t||p.publicar_t||0;if(t>tp){tp=t;ed=p.edicion||""}}}catch(e){}
