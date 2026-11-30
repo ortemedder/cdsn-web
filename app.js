@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.85";
+const VERSION="v1.86";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.86","30/11/2026",["⭐ Rutas → Minería: arriba, los puntos de minería de nuestros sistemas (solapes de hotspots), como la painita del anillo 2 A de Hyades Sector DB-X d1-112, de los mejores del juego"]],
  ["v1.85","30/11/2026",["📊 Balance de la semana en La Crónica (domingos y lunes): sistemas controlados, bastiones que suben y bajan, conflictos ganados y perdidos y obras","⚙ En el Almirantazgo se puede apagar la publicación del parte en Discord"]],
  ["v1.84","30/11/2026",["📦 Rutas comerciales a CDSN en Hoy: dónde comprar y en qué estación nuestra vender con más beneficio (40 ly o menos, bastiones primero), y pestaña ⛏ Minería con los minerales que mejor pagan nuestras estaciones. La ruleta, si sale COMERCIO, propone una ruta"]],
  ["v1.83","30/11/2026",["📦 Almirantazgo (⚙ Ajustes): espacio que ocupamos en GitHub (cdsn-datos y cdsn-web, ficheros más grandes y subidas de las últimas 24 h)"]],
@@ -1534,7 +1535,10 @@ function rutasHTML(){const{R,M}=rutas();if(!R.length&&!M.length)return"";
   const V=R_.rutTodo?R:R.slice(0,8);
   const com=V.map(rutaLinea).join("")+(R.length>V.length?`<button class="favb" id="rutTodo" style="margin:6px 0 0">Ver las ${R.length} rutas</button>`:"")+
     `<div class="sub" style="margin-top:6px">Vender con beneficio en una estación de CDSN sube nuestra influencia. Rutas de 40 ly o menos; una por estación, bastiones primero. Los precios solo se actualizan cuando alguien atraca con EDMC.</div>`;
-  const min=M.slice(0,10).map(x=>{const b=x.L[0],ed=Math.floor((now()-b.t)/86400);
+  // v1.86: puntos de minería (solapes de hotspots) dentro de nuestros sistemas, arriba
+  const OVD=[];try{const OV=new Map(((ANQ&&ANQ.overlaps)||[]).map(o=>[o.sys+"|"+o.m,o]));for(const[n,l]of Object.entries((ANQ&&ANQ.ovl_cerca)||{}))for(const o of l)if(o[0]==n&&o[2]<0.5){const x=OV.get(o[0]+"|"+o[1])||{};OVD.push({n,m:o[1],a:(x.anillo||"").replace(" ring "," "),nota:x.nota||""})}}catch(x){}
+  const est=OVD.map(o=>`<div class="rtL" style="border-color:#ffd228"><b>⭐ ${nivImp(o.n)?(nivImp(o.n)==1?"◆ ":"◇ "):""}<span class="avs" data-s="${esc(o.n)}">${esc(o.n)}</span></b> · ${esc(prod(o.m.toLowerCase().replace(/ /g,"")))} en el anillo <b>${esc(o.a||"?")}</b><div class="sub">${esc(o.nota||"Solape de hotspots: rinde más que un hotspot normal")}</div></div>`).join("");
+  const min=(est?`<div class="rtK" style="color:#ffd228;margin-top:4px">⭐ PUNTOS DE MINERÍA EN NUESTROS SISTEMAS</div>`+est+`<div class="rtK" style="margin-top:10px">💰 DÓNDE VENDER</div>`:"")+M.slice(0,10).map(x=>{const b=x.L[0],ed=Math.floor((now()-b.t)/86400);
     return`<div class="rtL"><b>⛏ ${esc(prod(x.n))}</b>: hasta <b style="color:#ffd228">${cr(b.p)} cr/t</b> en ${nivImp(b.s.sys)?(nivImp(b.s.sys)==1?"◆ ":"◇ "):""}<span class="avs" data-s="${esc(b.s.sys)}">${esc(b.s.sys)}</span> · ${esc(b.en)} <span class="sub">· ${x.L.length} estaci${x.L.length==1?"ón nuestra lo compra":"ones nuestras lo compran"} · hace ${ed} día${ed==1?"":"s"}</span></div>`}).join("")+
     `<div class="sub" style="margin-top:6px">Lo minado se vende entero como beneficio: es de lo que más sube nuestra influencia.</div>`;
   const ab=matchMedia("(min-width:900px)").matches?" open":"";
