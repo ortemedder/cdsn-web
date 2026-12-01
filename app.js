@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.94";
+const VERSION="v1.95";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.95","01/12/2026",["👥 La Crónica: «Pilotos en nuestros sistemas» (visitas de los últimos 7 días, los más visitados, horas de más movimiento, rutas de paso y sistemas sin visitas), debajo de «Desde el último parte»","📰 La Crónica con 3 días a la vista y las obras nuevas de todos los sistemas en una línea al día"]],
  ["v1.94","01/12/2026",["📰 La Crónica más corta: a la vista solo los 4 últimos días (lo anterior con «Ver días anteriores»); las obras nuevas, en una línea por sistema y día; los cambios de población, en una línea al día"]],
  ["v1.93","01/12/2026",["Qué hacer hoy (parte de la IA): los iconos 📦📜🔭⚔ salen detrás del nombre del sistema y, si la tarea propone algo concreto (p. ej. una ruta de comercio), ese icono sale resaltado y los demás atenuados"]],
  ["v1.92","01/12/2026",["◆ Bastiones: los que llevan más de 3 días y medio sin datos salen con su nombre entre paréntesis y, al abrir la lista, subrayados en morado con los días sin datos","DATO OBSOLETO: basta con saltar al sistema y hacer el escáner de exploración con EDMC; no hace falta atracar"]],
@@ -1216,7 +1217,7 @@ function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{
       n=hu?[n[0],n[1]+` · ⚠ **hueco en ${hu.tit.slice(9).toLowerCase()}**: ${hu.E.length?`${hu.E.length} facciones en expansión pueden llegar (la más cercana ${hu.E[0].n}, a ${c1(hu.E[0].ly)} al)`:"ninguna expansión enemiga cerca, por ahora"}`,"conflictos",hu.grave?1:0,sy,n[5]]
         :[n[0],n[1],"oportunidad",n[3],n[4],n[5]]}   // retirada de otra faccion en un sistema nuestro: hueco para crecer
     {const mo=t.match(/^🏗️?\s*(.+?): nueva obra (.+?)(?: \((orbital|planetaria)\))?$/);   // v1.94: obras nuevas, una línea por sistema y día
-     if(mo){const d=dia(n[0]),k="o|"+d+"|"+mo[1];if(!OB[k]){OB[k]={n:[n[0],"","obras",0,mo[1],""],sys:mo[1],o:[]};out.push(OB[k].n)}OB[k].o.push(mo[2]);OB[k].n[0]=Math.max(OB[k].n[0],n[0]);continue}
+     if(mo){const d=dia(n[0]),k="o|"+d;if(!OB[k]){OB[k]={n:[n[0],"","obras",0,"",""],m:{}};out.push(OB[k].n)}(OB[k].m[mo[1]]=OB[k].m[mo[1]]||[]).push(mo[2]);OB[k].n[0]=Math.max(OB[k].n[0],n[0]);continue}   // v1.95: todas las obras nuevas del día en una línea
      const mp=t.match(/^👥\s*(.+?): la población cambia un ([+−-]?[\d.,]+ ?%)/);   // v1.94: población, una línea al día
      if(mp){const d=dia(n[0]);if(!PO[d]){PO[d]={n:[n[0],"",n[2],0,"",""],s:[]};out.push(PO[d].n)}PO[d].s.push([mp[1],mp[2]]);PO[d].n[0]=Math.max(PO[d].n[0],n[0]);continue}}
     if(n[2]=="vecindario"){const d=dia(n[0]);if(!V[d]){V[d]={n:[n[0],"","vecindario",0,"",""],s:[]};out.push(V[d].n)}V[d].s.push(t);V[d].n[0]=Math.max(V[d].n[0],n[0]);continue}
@@ -1228,7 +1229,9 @@ function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{
   for(const g of Object.values(V)){const ex=g.s.filter(x=>/está en expansión|prepara una expansión/.test(x)).length,fin=g.s.filter(x=>/terminó su expansión/.test(x)).length,ot=g.s.length-ex-fin;
     g.n[1]=`🔭 **Vecindario**: ${ex?`${ex} facci${ex==1?"ón":"ones"} en expansión cerca`:""}${ex&&fin?" · ":""}${fin?`${fin} terminaron su expansión`:""}${ot?`${ex||fin?" · ":""}${ot} aviso${ot==1?"":"s"} más`:""}`;
     g.n[5]=g.s.join("\n")}
-  for(const g of Object.values(OB)){const k=g.o.length;g.n[1]=`🏗️ **${g.sys}**: ${k==1?`nueva obra **${g.o[0]}**`:`**${k} obras nuevas** (${g.o.slice(0,4).join(", ")}${k>4?` y ${k-4} más`:""})`}`;if(k>4)g.n[5]=g.o.join("\n")}
+  for(const g of Object.values(OB)){const E=Object.entries(g.m),k=E.reduce((t,[,o])=>t+o.length,0);
+    if(E.length==1){const[sy,o]=E[0];g.n[4]=sy;g.n[1]=`🏗️ **${sy}**: ${o.length==1?`nueva obra **${o[0]}**`:`**${o.length} obras nuevas**`}`;if(o.length>1)g.n[5]=o.join("\n")}
+    else{g.n[1]=`🏗️ **${k} obras nuevas** en ${E.length} sistemas: ${E.sort((a,b)=>b[1].length-a[1].length).slice(0,4).map(([sy,o])=>`${sy} (${o.length})`).join(", ")}${E.length>4?` y ${E.length-4} más`:""}`;g.n[5]=E.map(([sy,o])=>sy+": "+o.join(", ")).join("\n")}}
   for(const g of Object.values(PO)){const k=g.s.length;g.n[1]=k==1?`👥 **${g.s[0][0]}**: la población cambia un ${g.s[0][1]}`:`👥 **Población**: cambios en ${k} sistemas (${g.s.slice(0,4).map(([a,b])=>a+" "+b).join(", ")}${k>4?` y ${k-4} más`:""})`;if(k==1)g.n[4]=g.s[0][0];else g.n[5]=g.s.map(([a,b])=>a+": "+b).join("\n")}
   for(const g of Object.values(G)){const S=[...new Set(g.s)];g.n[1]=`📣 **Expansión de CDSN activa** en ${S.length} sistema${S.length==1?"":"s"}: ${S.join(", ")}`;if(S.length==1)g.n[4]=S[0]}
   return out.sort((a,b)=>a[0]-b[0])}
@@ -1249,11 +1252,11 @@ function pintaCro(){
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
-    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}${desdeParte("cro")}</div>`+balanceSemana()}   // v1.30: el comunicado del almirante, justo debajo del informe
+    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${desdeParte("cro")}${pilotosHTML()}</div></div>`+balanceSemana()}   // v1.30: el comunicado del almirante, justo debajo del informe
   h+=`<div class="vper csec">${SECS.filter(([k])=>k!="bitacora"||ON("bitacora")).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
   const L0=CS=="bitacora"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
-  // v1.94: a la vista solo los 4 últimos días (hoy y 3 más); lo anterior con «Ver días anteriores»
-  const lim=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-3);return d.getTime()/1000})(),L=CRO_TODO?L0:L0.filter(n=>n[0]>=lim),viejas=L0.length-L.length;
+  // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
+  const lim=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-2);return d.getTime()/1000})(),L=CRO_TODO?L0:L0.filter(n=>n[0]>=lim),viejas=L0.length-L.length;
   if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
   else if(!L.length)h+=sinNovedad(CS);
   else{h+=`<div class="crol">`;let dia="";
@@ -1263,7 +1266,7 @@ function pintaCro(){
     h+=`</div>`}
   if(viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
   h+=hemeroteca();
-  v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 4 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;
+  v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;
 }
 let CRO_TODO=false;
 document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button");if(b){CS=b.dataset.c;pintaCro();return}
@@ -1623,6 +1626,24 @@ function balanceSemana(){if(!D)return"";   // v1.90: todos los días, los 7 día
     (per.length?`<div class="sub2">💀 ${per.slice(0,4).map(c=>ss(c.sys)+(c.en_juego?` (perdimos ${esc(c.en_juego)})`:"")).join(" · ")}</div>`:""):`<div>⚔ Ningún conflicto terminado esta semana</div>`;
   if(ob||nob)h+=`<div>🏗️ Obras: <b>${ob}</b> terminada${ob==1?"":"s"} · ${nob} nueva${nob==1?"":"s"} en marcha</div>`;
   return h+`<div class="sub" style="margin-top:4px">Se rehace cada día a las 12:00 (hora de España).</div></div>`}
+// ---------- v1.95: pilotos en nuestros sistemas (visitas anónimas de EDDN, últimos 7 días) ----------
+function pilotosHTML(){if(!D)return"";const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera),dia=k=>new Date(Date.now()-k*86400000).toISOString().slice(0,10);
+  const d7=new Set([...Array(7)].map((_,k)=>dia(k))),d14=new Set([...Array(7)].map((_,k)=>dia(k+7)));
+  let tot=0,ant=0,rut=0;const H=Array(24).fill(0),V=[];
+  for(const s of S){let v=0;for(const[d,n]of Object.entries(s.trafico||{})){if(d7.has(d))v+=n;else if(d14.has(d))ant+=n}tot+=v;V.push([s,v]);
+    for(const[d,n]of Object.entries(s.rutas||{}))if(d7.has(d))rut+=n;
+    for(const[d,L]of Object.entries(s.hdia||{}))if(d7.has(d))(L||[]).forEach((n,h)=>H[h]+=n||0)}
+  if(!tot&&!rut)return"";
+  const top=V.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3),sin=V.filter(x=>!x[1]).sort((a,b)=>(nivImp(a[0].sys)||9)-(nivImp(b[0].sys)||9));
+  const off=-new Date().getTimezoneOffset()/60;let bh=0,bv=-1;for(let h=0;h<24;h++){const v=H[h]+H[(h+1)%24]+H[(h+2)%24];if(v>bv){bv=v;bh=h}}
+  const hl=h=>String(((h+off)%24+24)%24).padStart(2,"0")+":00",pc=ant?Math.round((tot-ant)/ant*100):null,ss=n=>`<span class="avs" data-s="${esc(n)}">${esc(n)}</span>`;
+  return`<div class="dpC piC"><div class="dpK" style="color:#ffb020">👥 PILOTOS EN NUESTROS SISTEMAS · 7 DÍAS</div>
+  <div class="dpL"><b>${cr(tot)}</b> visitas${pc!=null?` <span style="color:${pc>=0?"#5adc78":"#ff6a50"}">(${pc>=0?"+":""}${pc} % sobre la semana anterior)</span>`:""}</div>
+  ${top.length?`<div class="dpL">🔝 ${top.map(([s,v])=>`${nivImp(s.sys)?(nivImp(s.sys)==1?"◆ ":"◇ "):""}${ss(s.sys)} ${v}`).join(" · ")}</div>`:""}
+  ${bv>0?`<div class="dpL">🕘 Más movimiento: <b>${hl(bh)}–${hl(bh+3)}</b></div>`:""}
+  ${rut?`<div class="dpL">🧭 ${cr(rut)} rutas de paso</div>`:""}
+  ${sin.length?`<div class="dpL">📉 <span style="color:#c08aff">${sin.length} sistemas sin visitas</span>${sin.slice(0,3).length?`: ${sin.slice(0,3).map(([s])=>ss(s.sys)).join(", ")}${sin.length>3?"…":""}`:""}</div>`:""}
+  <div class="sub" style="margin-top:4px">Anónimo: EDDN no da nombres. Un piloto que pasa por 3 sistemas cuenta 3 veces. Solo se ve a quien lleva EDMC o similar.</div></div>`}
 // ---------- v1.79: «Desde el último parte»: lo que ha llegado del escucha después del último parte de la IA (sin tokens) ----------
 function infEn(s,t){let v=null;for(const[x,i]of s.hinf||[]){if(x<=t)v=i;else break}return v}
 function desdeParte(modo){if(!D)return"";let tp=0,ed="";try{for(const p of partesVisibles()){const t=p.t||p.publicar_t||0;if(t>tp){tp=t;ed=p.edicion||""}}}catch(e){}
