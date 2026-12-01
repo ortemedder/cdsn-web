@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.91";
+const VERSION="v1.92";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.92","01/12/2026",["◆ Bastiones: los que llevan más de 3 días y medio sin datos salen con su nombre entre paréntesis y, al abrir la lista, subrayados en morado con los días sin datos"]],
  ["v1.91","01/12/2026",["Retiradas: una facción en estado Retirada que vuelve a estar por encima del 2,5 % cancela la retirada y se queda; ya no sale como hueco ni como retirada (p. ej. Beasts of Bestia en Burr, 11,6 %)"]],
  ["v1.90","30/11/2026",["📊 El balance sale todos los días en La Crónica: «Balance de los últimos 7 días», que se rehace cada día a las 12:00"]],
  ["v1.89","30/11/2026",["📜 LLAMADA A FILAS: tres viñetas nuevas (el vigía con prismáticos, el rinoceronte y «TERRITORIO CDSN»); ya son siete y van rotando"]],
@@ -740,8 +741,8 @@ function bastLinea(ahora){if(!D)return"";const BT=ahora?"◆ Bastiones ahora":"�
   const gr=mal.filter(x=>x.a[0]==2),av=mal.filter(x=>x.a[0]==1);
   const head=!mal.length?`${BT}: <b>sin novedad</b> en ${cnt}`:`${BT}: `+[gr.length?`<b>${gr.length} con alerta grave</b> (${gr.slice(0,3).map(x=>esc(x.s.sys)).join(", ")}${gr.length>3?"…":""})`:"",av.length?`${gr.length?"":"<b>"}${av.length} con aviso${gr.length?"":"</b>"}`:""].filter(Boolean).join(" · ")+` · el resto sin novedad`;
   const obs=B.filter(x=>now()-(x.s.t||0)>84*3600);   // v1.82: bastiones sin datos desde hace más de 3 días y medio
-  const fila=n=>B.filter(x=>x.n==n).sort((a,b)=>a.s.sys.localeCompare(b.s.sys)).map(x=>`<span class="bsN" data-s="${esc(x.s.sys)}">${x.a[0]==2?"🔴":x.a[0]==1?"🟠":"🟢"} ${esc(x.s.sys)}</span>`).join(" ");
-  return`<details class="bast ${mal.some(x=>x.a[0]==2)?"bR":mal.length?"bA":"bV"}"><summary>${head}${obs.length?` · <span style="color:#c08aff">${obs.length} sin datos desde hace más de 3 días y medio</span>`:""} <span class="bTog">▾</span></summary><div class="bLis"><div><b>NIVEL 1</b> ${fila(1)}</div>${n2?`<div><b>NIVEL 2</b> ${fila(2)}</div>`:""}</div></details>`}
+  const fila=n=>B.filter(x=>x.n==n).sort((a,b)=>a.s.sys.localeCompare(b.s.sys)).map(x=>{const ob=now()-(x.s.t||0)>84*3600;return`<span class="bsN${ob?" bsOb":""}" data-s="${esc(x.s.sys)}"${ob?` title="Sin datos desde hace ${Math.floor((now()-(x.s.t||0))/86400)} días"`:""}>${x.a[0]==2?"🔴":x.a[0]==1?"🟠":"🟢"} ${esc(x.s.sys)}${ob?` <span style="color:#c08aff">(${Math.floor((now()-(x.s.t||0))/86400)} d)</span>`:""}</span>`}).join(" ");
+  return`<details class="bast ${mal.some(x=>x.a[0]==2)?"bR":mal.length?"bA":"bV"}"><summary>${head}${obs.length?` · <span style="color:#c08aff">${obs.length} sin datos desde hace más de 3 días y medio (${obs.map(x=>esc(x.s.sys)).join(", ")})</span>`:""} <span class="bTog">▾</span></summary><div class="bLis"><div><b>NIVEL 1</b> ${fila(1)}</div>${n2?`<div><b>NIVEL 2</b> ${fila(2)}</div>`:""}</div></details>`}
 const RUL=[["⚔","COMBATE","#c0392b"],["📦","COMERCIO","#2e7ab8"],["🔭","EXPLORACIÓN","#2f9a56"],["📜","MISIONES","#b8901f"],["🎲","SORPRÉNDEME","#7a4ab8"]];
 const RUL_ACC={"⚔":"zonas de conflicto y misiones de combate a favor de CDSN","📦":"comercia con beneficio y vende en estaciones de CDSN","🔭":"vende datos de exploración en estaciones de CDSN","📜":"haz misiones para CDSN en sus estaciones"};
 let RUL_ANG=0,RUL_RES="";
