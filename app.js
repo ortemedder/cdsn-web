@@ -1,9 +1,10 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.92";
+const VERSION="v1.93";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
- ["v1.92","01/12/2026",["◆ Bastiones: los que llevan más de 3 días y medio sin datos salen con su nombre entre paréntesis y, al abrir la lista, subrayados en morado con los días sin datos"]],
+ ["v1.93","01/12/2026",["Qué hacer hoy (parte de la IA): los iconos 📦📜🔭⚔ salen detrás del nombre del sistema y, si la tarea propone algo concreto (p. ej. una ruta de comercio), ese icono sale resaltado y los demás atenuados"]],
+ ["v1.92","01/12/2026",["◆ Bastiones: los que llevan más de 3 días y medio sin datos salen con su nombre entre paréntesis y, al abrir la lista, subrayados en morado con los días sin datos","DATO OBSOLETO: basta con saltar al sistema y hacer el escáner de exploración con EDMC; no hace falta atracar"]],
  ["v1.91","01/12/2026",["Retiradas: una facción en estado Retirada que vuelve a estar por encima del 2,5 % cancela la retirada y se queda; ya no sale como hueco ni como retirada (p. ej. Beasts of Bestia en Burr, 11,6 %)"]],
  ["v1.90","30/11/2026",["📊 El balance sale todos los días en La Crónica: «Balance de los últimos 7 días», que se rehace cada día a las 12:00"]],
  ["v1.89","30/11/2026",["📜 LLAMADA A FILAS: tres viñetas nuevas (el vigía con prismáticos, el rinoceronte y «TERRITORIO CDSN»); ya son siete y van rotando"]],
@@ -759,13 +760,18 @@ function gira(){const b=document.getElementById("rGo"),d=document.getElementById
   const i=Math.floor(Math.random()*RUL.length),c=i*72+36;RUL_ANG=RUL_ANG-(RUL_ANG%360)+360*5+((360-c)%360);
   d.style.transition="transform 2.6s cubic-bezier(.17,.67,.2,1)";d.style.transform=`rotate(${RUL_ANG}deg)`;b.disabled=true;
   setTimeout(()=>{RUL_RES=resRul(RUL[i]);const r=document.getElementById("rRes");if(r)r.innerHTML=RUL_RES;const g=document.getElementById("rGo");if(g){g.disabled=false;g.textContent="🎡 Girar otra vez"}},2700)}
+// v1.93: iconos detrás del sistema; si el texto propone algo concreto, ese icono resaltado y los demás atenuados
+function icoRec(ic,txt){if(!ic)return"";const t=String(txt||"").toLowerCase();
+  const rec=/comerci|compra|vende|ruta|minar|miner|lepidol|monac|musgrav|painit|platino/.test(t)?"📦":/explorac|cartograf/.test(t)&&!/misiones/.test(t)?"🔭":/misiones/.test(t)&&!/comerci/.test(t)?"📜":/combate|zonas de conflicto/.test(t)?"⚔":"";
+  const L=[...ic.matchAll(/📦|📜|🔭|⚔|🚀/gu)].map(m=>m[0]);if(!rec||!L.includes(rec)||L.length<2)return`<span class="qic2">${ic}</span>`;
+  return`<span class="qic2">${L.map(x=>x==rec?`<b class="icR">${x}</b>`:`<span class="icA">${x}</span>`).join("")}</span>`}
 function hacerHTML(p,d){const T=D?tareas():[],por={};for(const t of T)if(!por[t.s.sys])por[t.s.sys]=t;
   const G={bas:[],def:[],gan:[],cre:[],man:[],otr:[]};
   for(const x of p.hacer||[]){const m=String(x).match(/\[\[(.+?)\]\]/),sys=m?m[1]:"",t=por[sys],s=D&&(D.sistemas||{})[sys];let g="otr",ic="";
     if(t){g=grupoTarea(t);ic=iconosTarea(t)}else if(s&&nivImp(sys)){g="bas";ic=now()-(s.t||0)>3*86400?"🚀":"📦📜🔭"}else if(s&&now()-(s.t||0)>3*86400){g="man";ic="🚀"}else if(s){const ty=tipoConf(s);ic=ty=="war"||ty=="civilwar"?"⚔":"📦📜🔭";g=ty?"gan":"otr"}
     G[g].push([x,ic])}
   let n=0,h=bastLinea(true)+`<div style="margin-top:8px"><b style="color:#4cd964">QUÉ HACER HOY</b>`;
-  for(const[k,tit,,c2]of GRUPOS){if(!G[k].length)continue;h+=`<div class="qgr" style="color:${c2}">${tit}</div><ol class="qol" start="${n+1}">`+G[k].map(([x,ic])=>`<li class="porE" style="font-size:14px;margin:3px 0">${ic?`<span class="qic">${ic}</span>`:""}${marcaSis(x,d)}</li>`).join("")+"</ol>";n+=G[k].length}
+  for(const[k,tit,,c2]of GRUPOS){if(!G[k].length)continue;h+=`<div class="qgr" style="color:${c2}">${tit}</div><ol class="qol" start="${n+1}">`+G[k].map(([x,ic])=>{const i=String(x).indexOf("]]");return`<li class="porE" style="font-size:14px;margin:3px 0">${i>0?marcaSis(String(x).slice(0,i+2),d)+icoRec(ic,x)+marcaSis(String(x).slice(i+2),d):icoRec(ic,x)+marcaSis(x,d)}</li>`}).join("")+"</ol>";n+=G[k].length}
   return h+"</div>"}
 function pintaHoy(){
   if(!D)return;const L0=tareas();
@@ -773,7 +779,7 @@ function pintaHoy(){
   const EE=L0.filter(t=>t.tag=="EXPANSIÓN ENEMIGA"&&t.sev<3&&!nivImp(t.s.sys)),L=R_.hoyEE?L0:L0.filter(t=>!EE.includes(t));
   // v1.72: arriba avisos, bastiones y ruleta; luego las tareas por objetivo
   const G={bas:[],def:[],gan:[],cre:[],man:[],otr:[]};for(const t of L)G[grupoTarea(t)].push(t);
-  for(const s of mantener(new Set(L0.map(t=>t.s.sys))))G[nivImp(s.sys)?"bas":"man"].push({s,tag:"DATO OBSOLETO",k:"pu",por:`dato de hace ${Math.floor((now()-(s.t||0))/86400)} días · basta con saltar y atracar con EDMC`,acc:"Pasar por el sistema con EDMC encendido",ico:"",man:1});
+  for(const s of mantener(new Set(L0.map(t=>t.s.sys))))G[nivImp(s.sys)?"bas":"man"].push({s,tag:"DATO OBSOLETO",k:"pu",por:`dato de hace ${Math.floor((now()-(s.t||0))/86400)} días · basta con saltar al sistema y hacer el escáner de exploración con EDMC (no hace falta atracar)`,acc:"Saltar al sistema con EDMC encendido y hacer el escáner",ico:"",man:1});
   const tar=t=>`<div class="hoy" data-s="${esc(t.s.sys)}"><span class="hic">${t.man?"🚀":iconosTarea(t)}</span><b style="color:${t.s.ctrl?"#fff":"#ff8c00"}">${FAV.has(t.s.sys)?"⭐ ":""}${esc(t.s.sys)}</b>${CP(t.s.sys)} <span class="tag k-${t.k}${t.parp?" parp":""}">${t.ico?t.ico+" ":""}${esc(t.tag)}</span>
    <div class="sub">${esc(t.por)}${!t.man&&mover(t.s)?" · "+mover(t.s):""}</div><div class="acc">➜ ${esc(t.acc)}</div></div>`;
   let mas=false;const grp=GRUPOS.map(([k,tit,c1])=>{if(!G[k].length)return"";const V=R_.hoyTodo?G[k]:G[k].slice(0,5);if(V.length<G[k].length)mas=true;
