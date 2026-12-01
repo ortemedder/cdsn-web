@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.90";
+const VERSION="v1.91";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.91","01/12/2026",["Retiradas: una facción en estado Retirada que vuelve a estar por encima del 5 % se salva y se queda; ya no sale como hueco ni como retirada (p. ej. Beasts of Bestia en Burr, 11,6 %)"]],
  ["v1.90","30/11/2026",["📊 El balance sale todos los días en La Crónica: «Balance de los últimos 7 días», que se rehace cada día a las 12:00"]],
  ["v1.89","30/11/2026",["📜 LLAMADA A FILAS: tres viñetas nuevas (el vigía con prismáticos, el rinoceronte y «TERRITORIO CDSN»); ya son siete y van rotando"]],
  ["v1.88","30/11/2026",["🔥 Rutas → Minería: hotspots de nuestros sistemas (painita ×5 con solape en DB-X d1-112, musgravita ×3 en Catun…) y los mejores hotspots a 60 ly o menos de Catun por mineral (painita, platino, monacita, musgravita, diamantes, ópalos, tritio), de edtools.cc"]],
@@ -259,11 +260,13 @@ function mover(s){const p=(s.sis||{}).pob;if(!p)return"";return p<1e6?'<span cla
 // la expansion sale del sistema mas feliz de la faccion (a igual felicidad, el de mas influencia)
 function origenExp(){return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&s.fel).sort((a,b)=>a.fel-b.fel||b.inf-a.inf).slice(0,3)}
 const inaraSis=n=>`https://inara.cz/elite/starsystem/?search=${encodeURIComponent(n)}`;
-const retAjena=s=>(s.todas||[]).filter(x=>x.n!=FAC&&[...(x.act||[]),...(x.pend||[])].includes("Retreat"));
+// v1.91: retirada de verdad = estado Retreat y por debajo del 5 %; con más, la retirada fracasa y la facción se queda
+const enRet=x=>[...(x.act||[]),...(x.pend||[])].includes("Retreat")&&(x.inf||0)<5;
+const retAjena=s=>(s.todas||[]).filter(x=>x.n!=FAC&&enRet(x));
 const sinConf=s=>!(s.conflictos||[]).some(c=>c.estado=="active"||c.estado=="pending");
 // v1.32: hueco en un historico o bastión: otra faccion en retirada -> puede entrar una de fuera
 function hueco(s){if(!esHist(s.sys)&&!nivImp(s.sys))return null;
-  const V=(s.todas||[]).filter(x=>x.n!=FAC&&[...(x.act||[]),...(x.pend||[])].includes("Retreat"));   // solo retirada de verdad: las nativas al 1 % no se van de su sistema
+  const V=(s.todas||[]).filter(x=>x.n!=FAC&&enRet(x));   // solo retirada de verdad: las nativas al 1 % no se van de su sistema
  if(!V.length)return null;
   const E=(AMZ[s.sys]||[]).slice().sort((a,b)=>a.ly-b.ly).filter((e,i,A)=>A.findIndex(x=>x.n==e.n)==i),   // una vez por faccion (la mas cercana)
    tipo=nivImp(s.sys)?"BASTIÓN":"HISTÓRICO";
@@ -788,7 +791,7 @@ function alrededor(){
   const GS=[...G].map(([o,m])=>({o,L:[...m.values()].sort((a,b)=>(b.est=="pend")-(a.est=="pend")||a.l-b.l),niv:nivImp(o)||9})).map(x=>({...x,np:x.L.filter(f=>f.est=="pend").length}))
     .sort((a,b)=>a.niv-b.niv||b.np-a.np||b.L.length-a.L.length||a.o.localeCompare(b.o));
   const GV=R_.hoyAlr?GS:GS.slice(0,10);
-  const re=V.filter(([n,v])=>!(v.t&&v.t<VIEJO)).flatMap(([n,v])=>(v.ret||[]).map(e=>({n,v,e}))).sort((a,b)=>(b.v.propio-a.v.propio)||a.v.ly-b.v.ly);
+  const re=V.filter(([n,v])=>!(v.t&&v.t<VIEJO)).flatMap(([n,v])=>(v.ret||[]).filter(e=>(e.inf||0)<5).map(e=>({n,v,e}))).sort((a,b)=>(b.v.propio-a.v.propio)||a.v.ly-b.v.ly);
   const reV=R_.hoyAlr?re:re.slice(0,30);
   let h="";if(D.vecinos){h=`<h3 style="margin-top:16px">Alrededor: sistemas nuestros al alcance de expansiones (${GS.length})</h3>`;
   h+=GV.length?GV.map(x=>`<details class="hoy exG"><summary><b>🛸 ${x.niv<9?(x.niv==1?"◆ ":"◇ "):""}<span class="avs" data-s="${esc(x.o)}">${esc(x.o)}</span></b> <span class="sub">— ${x.L.length} facci${x.L.length==1?"ón":"ones"} en expansión pueden llegar${x.np?` · <span style="color:#ff9a2e">${x.np} a punto de empezar</span>`:""}</span></summary>
