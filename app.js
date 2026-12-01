@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.93";
+const VERSION="v1.94";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.94","01/12/2026",["📰 La Crónica más corta: a la vista solo los 4 últimos días (lo anterior con «Ver días anteriores»); las obras nuevas, en una línea por sistema y día; los cambios de población, en una línea al día"]],
  ["v1.93","01/12/2026",["Qué hacer hoy (parte de la IA): los iconos 📦📜🔭⚔ salen detrás del nombre del sistema y, si la tarea propone algo concreto (p. ej. una ruta de comercio), ese icono sale resaltado y los demás atenuados"]],
  ["v1.92","01/12/2026",["◆ Bastiones: los que llevan más de 3 días y medio sin datos salen con su nombre entre paréntesis y, al abrir la lista, subrayados en morado con los días sin datos","DATO OBSOLETO: basta con saltar al sistema y hacer el escáner de exploración con EDMC; no hace falta atracar"]],
  ["v1.91","01/12/2026",["Retiradas: una facción en estado Retirada que vuelve a estar por encima del 2,5 % cancela la retirada y se queda; ya no sale como hueco ni como retirada (p. ej. Beasts of Bestia en Burr, 11,6 %)"]],
@@ -1206,7 +1207,7 @@ function diaTit(t){const d=new Date(t*1000),h=new Date(),a=new Date(Date.now()-8
 // «📣 X: Elecciones/Guerra activo» sobra si ya hay la noticia del conflicto (✉/⚔) de ese sistema en 24 h
 function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),G={},out=[];
   const conf=L.filter(n=>n[2]=="conflictos"&&/^(✉️|⚔️?)/.test(String(n[1])));
-  const V={};
+  const V={},OB={},PO={};
   for(let n of L){let t=String(n[1]).replace(/\*\*/g,"");
     {const m=t.match(/^(?:🚨|👁️?)\s*(?:POSIBLE ATAQUE|ACTIVIDAD INUSUAL) en (.+?):\s*(.*)$/),op=m&&opDe(n[4]||m[1]);   // v1.66: operación propia, no ataque
      if(op){n=[n[0],`🛡 **OPERACIÓN PROPIA** en ${m[1]}: ${op.txt} · (${m[2]})`,n[2],0,n[4]||m[1],n[5]];t=String(n[1]).replace(/\*\*/g,"")}}
@@ -1214,6 +1215,10 @@ function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{
     if(t.startsWith("🏃")){const sy=n[4]||(t.match(/^🏃 (.+?):/)||[])[1]||"",hs=D&&(D.sistemas||{})[sy],hu=hs&&hueco(hs);   // v1.32
       n=hu?[n[0],n[1]+` · ⚠ **hueco en ${hu.tit.slice(9).toLowerCase()}**: ${hu.E.length?`${hu.E.length} facciones en expansión pueden llegar (la más cercana ${hu.E[0].n}, a ${c1(hu.E[0].ly)} al)`:"ninguna expansión enemiga cerca, por ahora"}`,"conflictos",hu.grave?1:0,sy,n[5]]
         :[n[0],n[1],"oportunidad",n[3],n[4],n[5]]}   // retirada de otra faccion en un sistema nuestro: hueco para crecer
+    {const mo=t.match(/^🏗️?\s*(.+?): nueva obra (.+?)(?: \((orbital|planetaria)\))?$/);   // v1.94: obras nuevas, una línea por sistema y día
+     if(mo){const d=dia(n[0]),k="o|"+d+"|"+mo[1];if(!OB[k]){OB[k]={n:[n[0],"","obras",0,mo[1],""],sys:mo[1],o:[]};out.push(OB[k].n)}OB[k].o.push(mo[2]);OB[k].n[0]=Math.max(OB[k].n[0],n[0]);continue}
+     const mp=t.match(/^👥\s*(.+?): la población cambia un ([+−-]?[\d.,]+ ?%)/);   // v1.94: población, una línea al día
+     if(mp){const d=dia(n[0]);if(!PO[d]){PO[d]={n:[n[0],"",n[2],0,"",""],s:[]};out.push(PO[d].n)}PO[d].s.push([mp[1],mp[2]]);PO[d].n[0]=Math.max(PO[d].n[0],n[0]);continue}}
     if(n[2]=="vecindario"){const d=dia(n[0]);if(!V[d]){V[d]={n:[n[0],"","vecindario",0,"",""],s:[]};out.push(V[d].n)}V[d].s.push(t);V[d].n[0]=Math.max(V[d].n[0],n[0]);continue}
     let m=t.match(/^📣 (.+?): Expansión activo$/);
     if(m){const d=dia(n[0]);if(!G[d]){G[d]={n:[n[0],"","expansion",0,"",""],s:[]};out.push(G[d].n)}G[d].s.push(m[1]);G[d].n[0]=Math.max(G[d].n[0],n[0]);continue}
@@ -1223,6 +1228,8 @@ function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{
   for(const g of Object.values(V)){const ex=g.s.filter(x=>/está en expansión|prepara una expansión/.test(x)).length,fin=g.s.filter(x=>/terminó su expansión/.test(x)).length,ot=g.s.length-ex-fin;
     g.n[1]=`🔭 **Vecindario**: ${ex?`${ex} facci${ex==1?"ón":"ones"} en expansión cerca`:""}${ex&&fin?" · ":""}${fin?`${fin} terminaron su expansión`:""}${ot?`${ex||fin?" · ":""}${ot} aviso${ot==1?"":"s"} más`:""}`;
     g.n[5]=g.s.join("\n")}
+  for(const g of Object.values(OB)){const k=g.o.length;g.n[1]=`🏗️ **${g.sys}**: ${k==1?`nueva obra **${g.o[0]}**`:`**${k} obras nuevas** (${g.o.slice(0,4).join(", ")}${k>4?` y ${k-4} más`:""})`}`;if(k>4)g.n[5]=g.o.join("\n")}
+  for(const g of Object.values(PO)){const k=g.s.length;g.n[1]=k==1?`👥 **${g.s[0][0]}**: la población cambia un ${g.s[0][1]}`:`👥 **Población**: cambios en ${k} sistemas (${g.s.slice(0,4).map(([a,b])=>a+" "+b).join(", ")}${k>4?` y ${k-4} más`:""})`;if(k==1)g.n[4]=g.s[0][0];else g.n[5]=g.s.map(([a,b])=>a+": "+b).join("\n")}
   for(const g of Object.values(G)){const S=[...new Set(g.s)];g.n[1]=`📣 **Expansión de CDSN activa** en ${S.length} sistema${S.length==1?"":"s"}: ${S.join(", ")}`;if(S.length==1)g.n[4]=S[0]}
   return out.sort((a,b)=>a[0]-b[0])}
 function pintaCro(){
@@ -1244,7 +1251,9 @@ function pintaCro(){
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
     h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}${desdeParte("cro")}</div>`+balanceSemana()}   // v1.30: el comunicado del almirante, justo debajo del informe
   h+=`<div class="vper csec">${SECS.filter(([k])=>k!="bitacora"||ON("bitacora")).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
-  const L=CS=="bitacora"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
+  const L0=CS=="bitacora"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
+  // v1.94: a la vista solo los 4 últimos días (hoy y 3 más); lo anterior con «Ver días anteriores»
+  const lim=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-3);return d.getTime()/1000})(),L=CRO_TODO?L0:L0.filter(n=>n[0]>=lim),viejas=L0.length-L.length;
   if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
   else if(!L.length)h+=sinNovedad(CS);
   else{h+=`<div class="crol">`;let dia="";
@@ -1252,10 +1261,13 @@ function pintaCro(){
       const k_=tipoNot(n),gr=["guerra","elecciones","retirada","llega","vecindario"].includes(k_),di=gr?datosImg(n,260):"",ac=gr||k_=="resumen"?accion(n):"";
       h+=`<div class="cron s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span></div>`}
     h+=`</div>`}
+  if(viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
   h+=hemeroteca();
-  v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Las ${(D.noticias||[]).length} últimas noticias del escucha de EDDN · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;
+  v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 4 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;
 }
+let CRO_TODO=false;
 document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button");if(b){CS=b.dataset.c;pintaCro();return}
+  if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
   const vz=e.target.closest("[data-voz]");if(vz){voz(vz.dataset.voz);return}
   const pm=e.target.closest("[data-pm]");if(pm){vozPara();PARTE_M=pm.dataset.pm;pintaCro();return}
   const pa=e.target.closest("[data-pa]");if(pa){PARTE_ANT=PARTE_ANT==pa.dataset.pa?"":pa.dataset.pa;pintaCro();return}
