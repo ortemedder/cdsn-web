@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.97";
+const VERSION="v1.98";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.98","02/12/2026",["🌐 Almirantazgo: el contador de visitas ya muestra las cifras (se leen a través del servidor de CDSN)"]],
  ["v1.97","02/12/2026",["🤝 Nueva pestaña Contribuciones: ranking de 7 y 30 días, sistemas donde se empuja y últimas acciones, con lo que comparten los CMDRs desde el plugin CDSN de EDMC","⚙ Almirantazgo: pilotos que comparten con el plugin"]],
  ["v1.96","02/12/2026",["🌐 Almirantazgo (⚙ Ajustes): contador de visitas a la web (hoy, semana, mes y total) desde GoatCounter"]],
  ["v1.95","01/12/2026",["👥 La Crónica: «Pilotos en nuestros sistemas» (visitas de los últimos 7 días, los más visitados, horas de más movimiento, rutas de paso y sistemas sin visitas), debajo de «Desde el último parte»","📰 La Crónica con 3 días a la vista y las obras nuevas de todos los sistemas en una línea al día"]],

@@ -416,12 +416,21 @@ const GC = "https://cdsngoatcountercom.goatcounter.com/counter/TOTAL";
 let GCV = null;
 async function gcCarga() {
   GCV = {cargando: true};
-  try {
-    const q = async p => { const r = await fetch(`${GC}.json${p}`, {cache: "no-cache"}); if (!r.ok) throw new Error("HTTP " + r.status); return (await r.json()).count; };
-    const hoy = new Date().toISOString().slice(0, 10);
-    const [d, s, m, t] = await Promise.all([q(`?start=${hoy}`), q("?start=week"), q("?start=month"), q("")]);
-    GCV = {d, s, m, t};
-  } catch (x) { GCV = {error: x.message}; }
+  const mil = n => n == null ? "—" : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  try {   // v1.98: lo pide el servidor de CDSN (el navegador no puede leer GoatCounter directamente por CORS)
+    const r = await fetch("https://cdsn.ortemedder-de7.workers.dev/visitas", {cache: "no-cache"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const v = await r.json();
+    if (v.total == null) throw new Error("sin datos");
+    GCV = {d: mil(v.d), s: mil(v.s), m: mil(v.m), t: mil(v.total)};
+  } catch (x) {
+    try {
+      const q = async p => { const r = await fetch(`${GC}.json${p}`, {cache: "no-cache"}); if (!r.ok) throw new Error("HTTP " + r.status); return (await r.json()).count; };
+      const hoy = new Date().toISOString().slice(0, 10);
+      const [d, s, m, t] = await Promise.all([q(`?start=${hoy}`), q("?start=week"), q("?start=month"), q("")]);
+      GCV = {d, s, m, t};
+    } catch (y) { GCV = {error: x.message}; }
+  }
   pinta();
 }
 function gcHTML() {
