@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.96";
+const VERSION="v1.97";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.97","02/12/2026",["🤝 Nueva pestaña Contribuciones: ranking de 7 y 30 días, sistemas donde se empuja y últimas acciones, con lo que comparten los CMDRs desde el plugin CDSN de EDMC","⚙ Almirantazgo: pilotos que comparten con el plugin"]],
  ["v1.96","02/12/2026",["🌐 Almirantazgo (⚙ Ajustes): contador de visitas a la web (hoy, semana, mes y total) desde GoatCounter"]],
  ["v1.95","01/12/2026",["👥 La Crónica: «Pilotos en nuestros sistemas» (visitas de los últimos 7 días, los más visitados, horas de más movimiento, rutas de paso y sistemas sin visitas), debajo de «Desde el último parte»","📰 La Crónica con 3 días a la vista y las obras nuevas de todos los sistemas en una línea al día"]],
  ["v1.94","01/12/2026",["📰 La Crónica más corta: a la vista solo los 4 últimos días (lo anterior con «Ver días anteriores»); las obras nuevas, en una línea por sistema y día; los cambios de población, en una línea al día"]],
@@ -631,7 +632,7 @@ const suelta=e=>{if(!R_.pt.has(e.pointerId))return;const p=pos(e);R_.pt.delete(e
 cv.addEventListener("pointerup",suelta);cv.addEventListener("pointercancel",suelta);
 cv.addEventListener("wheel",e=>{e.preventDefault();const p=pos(e);zoomEn(e.deltaY<0?1.2:1/1.2,p[0],p[1])},{passive:false});
 cv.addEventListener("dblclick",e=>e.preventDefault());
-const VISTAS={tabla:"vTabla",radar:"vRadar",hoy:"vHoy",pp:"vPP",vis:"vVis",evo:"vEvo",gra:"vGra",cro:"vCro",con:"vCon",arq:"vArq",mie:"vMie",anq:"vAnq"};
+const VISTAS={tabla:"vTabla",radar:"vRadar",hoy:"vHoy",pp:"vPP",vis:"vVis",evo:"vEvo",gra:"vGra",cro:"vCro",con:"vCon",arq:"vArq",mie:"vMie",anq:"vAnq",ctb:"vCtb"};
 // ---------- contador de visitas anonimo (GoatCounter, cdsngoatcountercom.goatcounter.com) ----------
 // Sin cookies ni scripts de fuera: una imagen de 1 pixel por pagina y por pestaña vista (una vez por pestaña y carga).
 const CONTADOR="https://cdsngoatcountercom.goatcounter.com/count",CONTADAS=new Set();
@@ -652,7 +653,7 @@ function vista(v){
   if(v=="cro")leidaCro();document.body.classList.toggle("lectura",v=="cro");document.body.classList.toggle("enHoy",v=="hoy");document.body.classList.toggle("enRadar",v=="radar");   // v1.76: tarjetas y franjas solo donde hacen falta
 document.body.classList.remove("menuAb");barLectura();   // v1.38: modo lectura en La Cronica
   if(v=="radar"&&!R_.on){R_.on=true;R_.t0=0;requestAnimationFrame(dibuja)}if(v!="radar")R_.on=false;
-  if(v=="hoy")pintaHoy();if(v=="pp")pintaPP();if(v=="vis")pintaVis();if(v=="evo")pintaEvo();if(v=="gra")pintaGra();if(v=="cro")pintaCro();if(v=="con")pintaCon();if(v=="arq")pintaArq();if(v=="mie")pintaMie();if(v=="anq")pintaAnq();
+  if(v=="hoy")pintaHoy();if(v=="pp")pintaPP();if(v=="vis")pintaVis();if(v=="evo")pintaEvo();if(v=="gra")pintaGra();if(v=="cro")pintaCro();if(v=="con")pintaCon();if(v=="arq")pintaArq();if(v=="mie")pintaMie();if(v=="anq")pintaAnq();if(v=="ctb")pintaCtb();
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>vista(b.dataset.v));
 try{vista("cro")}catch(e){}   // v1.29: siempre abre en La Crónica
@@ -1424,6 +1425,36 @@ function pintaMie(){const v=document.getElementById("vMie");if(!v)return;
   const i=document.getElementById("mieQ");i.oninput=()=>{MIE_Q=i.value;const p=i.selectionStart;pintaMie();const j=document.getElementById("mieQ");j.focus();j.setSelectionRange(p,p)};
   v.querySelector(".mieG").onclick=e=>{const s_=e.target.closest("[data-s]");if(s_){abreFicha(s_.dataset.s);return}
     const c=e.target.closest("[data-m]");if(!c)return;const n=c.dataset.m;if(!dis(n).length)return;MIE_AB.has(n)?MIE_AB.delete(n):MIE_AB.add(n);pintaMie()}}
+// ---------- v1.97: pestaña Contribuciones (lo que comparten los CMDRs con el plugin CDSN de EDMC) ----------
+const CTB_URL="https://cdsn.ortemedder-de7.workers.dev/resumen";
+const CTB_T={mision:["📜","Misiones"],comercio:["📦","Comercio"],mineria:["⛏","Minería"],bonos:["🎖","Bonos"],recompensa:["💰","Recompensas"],exploracion:["🔭","Exploración"],zc:["⚔","Combate"]};
+let CTB=null,CTB_ERR=false,CTB_T0=0,CTB_P="semana";
+async function cargaCtb(f){if(!f&&CTB&&Date.now()-CTB_T0<300000)return;
+  try{const r=await fetch(CTB_URL,{cache:"no-store"});if(!r.ok)throw 0;CTB=await r.json();CTB_ERR=false;CTB_T0=Date.now()}catch(e){CTB_ERR=true}}
+function ctbPilotos(){if(!CTB)return null;return new Set([...(CTB.mes||[]),...(CTB.semana||[])].map(x=>x.cmdr)).size}
+async function pintaCtb(){const v=document.getElementById("vCtb");if(!v)return;
+  if(!CTB)v.innerHTML=`<div class="cons"><h3>🤝 Contribuciones</h3><p>Cargando…</p></div>`;
+  await cargaCtb();if(document.getElementById("vCtb").hidden)return;
+  if(!CTB){v.innerHTML=`<div class="cons"><h3>🤝 Contribuciones</h3><p>No se pueden cargar ahora las contribuciones. Prueba dentro de un rato.</p></div>`;return}
+  const n=x=>cr(x||0),ico=t=>(CTB_T[t]||["•",t])[0];
+  // ranking: semana viene por cmdr+tipo, se junta por cmdr
+  const R=new Map();
+  if(CTB_P=="semana")for(const x of CTB.semana||[]){const o=R.get(x.cmdr)||{cmdr:x.cmdr,n:0,v:0,inf:0,tipos:{}};o.n+=x.n;o.v+=x.v||0;o.inf+=x.inf||0;o.tipos[x.tipo]=(o.tipos[x.tipo]||0)+x.n;R.set(x.cmdr,o)}
+  else for(const x of CTB.mes||[])R.set(x.cmdr,{...x,tipos:null});
+  const L=[...R.values()].sort((a,b)=>b.inf-a.inf||b.n-a.n||b.v-a.v);
+  const tot=L.reduce((a,x)=>({n:a.n+x.n,inf:a.inf+x.inf,v:a.v+(x.v||0)}),{n:0,inf:0,v:0});
+  const med=i=>["🥇","🥈","🥉"][i]||`${i+1}.`;
+  const S=CTB.sistemas||[],U=CTB.ultimas||[];
+  v.innerHTML=`<div class="cons" style="max-width:1100px"><h3>🤝 Contribuciones a Caballeros de Sion</h3>
+<p>Lo que hacen <b>a favor de CDSN</b> los comandantes que usan el <b>plugin CDSN de EDMC</b> con «Compartir» activado: misiones con influencia, comercio y minería en estaciones de CDSN, bonos, recompensas, datos de exploración y combate. Solo se envía la acción, el sistema donde se hizo y el nombre del CMDR; nunca por dónde vuela.</p>
+<div class="ctl" style="padding:0 0 8px"><button class="ctbP${CTB_P=="semana"?" on":""}" data-p="semana">Últimos 7 días</button> <button class="ctbP${CTB_P=="mes"?" on":""}" data-p="mes">Últimos 30 días</button></div>
+<p><b>${L.length}</b> piloto${L.length==1?"":"s"} · <b>${tot.n}</b> acci${tot.n==1?"ón":"ones"} · <b>+${tot.inf}</b> de influencia · <b>${n(tot.v)}</b> Cr</p>
+${L.length?`<table class="ctbT"><tr><th></th><th>Comandante</th><th>Acciones</th><th>Influencia</th><th>Créditos</th></tr>${L.map((x,i)=>`<tr><td>${med(i)}</td><td>${AV(x.cmdr,24)} <b>${esc(x.cmdr)}</b>${x.tipos?`<div class="sub">${Object.entries(x.tipos).map(([t,k])=>`${ico(t)} ${k}`).join(" · ")}</div>`:""}</td><td>${x.n}</td><td>+${x.inf||0}</td><td>${n(x.v)}</td></tr>`).join("")}</table>`:`<p class="sub">Todavía no hay contribuciones en este periodo.</p>`}
+${S.length?`<h3 style="margin-top:16px">🌌 Dónde se empuja (7 días)</h3><table class="ctbT"><tr><th>Sistema</th><th>Acciones</th><th>Influencia</th><th>Pilotos</th></tr>${S.map(x=>`<tr data-s="${esc(x.sistema)}" style="cursor:pointer"><td>${esc(x.sistema)}</td><td>${x.n}</td><td>+${x.inf||0}</td><td>${x.c}</td></tr>`).join("")}</table>`:""}
+${U.length?`<h3 style="margin-top:16px">🕑 Últimas acciones</h3><div class="ctbU">${U.map(x=>`<div><span class="sub">${hace(x.t)}</span> ${ico(x.tipo)} <b>${esc(x.cmdr)}</b> · ${esc((CTB_T[x.tipo]||["",x.tipo])[1])}${x.sistema?` en <span data-s="${esc(x.sistema)}" style="cursor:pointer;text-decoration:underline dotted">${esc(x.sistema)}</span>`:""}${x.inf?` · <b>+${x.inf}</b> inf.`:""}${x.valor?` · ${n(x.valor)} Cr`:""}</div>`).join("")}</div>`:""}
+<p class="sub" style="margin-top:12px">${Object.values(CTB_T).map(([i,t])=>`${i} ${t}`).join(" · ")}. Datos de hace ${hace(CTB.t)} (se actualizan cada 5 min). ¿Quieres aparecer aquí? Instala el plugin CDSN de EDMC y pide la clave al almirante.</p></div>`;
+  v.querySelectorAll(".ctbP").forEach(b=>b.onclick=()=>{CTB_P=b.dataset.p;pintaCtb()});
+  v.onclick=e=>{const s_=e.target.closest("[data-s]");if(s_&&D&&D.sistemas&&Object.values(D.sistemas).some(s=>s.sys==s_.dataset.s))abreFicha(s_.dataset.s)}}
 // ---------- v1.22: pestaña Arquitectos (arquitectos.txt de cdsn-datos, a mano) ----------
 let ARQ_Q="";
 function pintaArq(){const v=document.getElementById("vArq");if(!v||!D)return;

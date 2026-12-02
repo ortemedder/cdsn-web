@@ -438,8 +438,14 @@ function gcHTML() {
     <div>Este mes<br><b style="font-size:20px">${e_(GCV.m)}</b></div><div>Total<br><b style="font-size:20px">${e_(GCV.t)}</b></div></div>
     <p class="sub"><a href="https://cdsngoatcountercom.goatcounter.com" target="_blank" rel="noopener">Ver el panel completo en GoatCounter ↗</a></p></div>`;
 }
+function ctbAlmHTML() {   // v1.97: pilotos que comparten con el plugin CDSN de EDMC
+  if (typeof ctbPilotos != "function") return "";
+  const n = ctbPilotos();
+  return `<div class="almEsp"><b>🤝 Plugin CDSN de EDMC</b><p>${n == null ? "Consultando…" : `<b style="font-size:20px">${n}</b> piloto${n == 1 ? "" : "s"} compartiendo en los últimos 30 días`}</p></div>`;
+}
 async function ajCarga() {
   AJS = {cargando: true}; pinta(); espCarga(); gcCarga();
+  if (typeof cargaCtb == "function") cargaCtb(true).then(pinta);
   try {
     const [a, c] = await Promise.all([gh("GET", "cdsn-datos", "ajustes.json"), gh("GET", "cdsn-datos", "cronica_config.json")]);
     const ao = JSON.parse(b64d(a.content || "") || "{}"), co = JSON.parse(b64d(c.content || "") || "{}");
@@ -450,12 +456,12 @@ async function ajCarga() {
 }
 function ajHTML() {
   let h = `<div class="almAy">${e_(AJUSTES.ayuda)}</div>`;
-  if (!AJS || AJS.cargando) return h + "<p>Cargando…</p>" + gcHTML() + espHTML();
+  if (!AJS || AJS.cargando) return h + "<p>Cargando…</p>" + gcHTML() + ctbAlmHTML() + espHTML();
   if (AJS.error) return h + `<p class="almErr">⚠ ${e_(AJS.error)}</p>` + espHTML();
   h += AJL.map(([k, n]) => { const on = AJS.cur[k] !== false, ca = on != (AJS.orig[k] !== false);
     return `<div class="almAjR${on ? "" : " almOff"}"><button class="almTog${on ? " on" : ""}" data-aj="${k}">${on ? "🟢 Encendido" : "⚪ Apagado"}</button><span>${e_(n)}${ca ? ' <b style="color:#ffd228">· cambiado</b>' : ""}</span></div>`; }).join("");
   const cam = AJL.filter(([k]) => (AJS.cur[k] !== false) != (AJS.orig[k] !== false));
-  h += gcHTML() + espHTML();
+  h += gcHTML() + ctbAlmHTML() + espHTML();
   h += `<div class="almRow"><span style="flex:1"></span><button class="almB" data-a="ajDes"${cam.length ? "" : " disabled"}>Descartar</button><button class="almB almP" data-a="ajSube"${cam.length && tok() && !OCUP ? "" : " disabled"}>${OCUP ? "Guardando…" : "💾 Guardar ajustes"}</button></div>`;
   return h;
 }
