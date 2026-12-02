@@ -411,8 +411,35 @@ function espHTML() {
   <div>🔁 ${GHE.sub >= 500 ? "500+" : GHE.sub} subidas a cdsn-datos en las últimas 24 h</div>
   <div class="sub">🧹 Limpieza del historial (3 meses): aún no activada. El tamaño que da GitHub se actualiza con retraso (puede tardar horas).</div></div>`;
 }
+// v1.96: visitas a la web (GoatCounter, contador público; hay que activar «Allow adding visitor counts on your website»)
+const GC = "https://cdsngoatcountercom.goatcounter.com/counter/TOTAL";
+let GCV = null;
+async function gcCarga() {
+  GCV = {cargando: true};
+  try {
+    const q = async p => { const r = await fetch(`${GC}.json${p}`, {cache: "no-cache"}); if (!r.ok) throw new Error("HTTP " + r.status); return (await r.json()).count; };
+    const hoy = new Date().toISOString().slice(0, 10);
+    const [d, s, m, t] = await Promise.all([q(`?start=${hoy}`), q("?start=week"), q("?start=month"), q("")]);
+    GCV = {d, s, m, t};
+  } catch (x) { GCV = {error: x.message}; }
+  pinta();
+}
+function gcHTML() {
+  const tit = `<b>🌐 Visitas a la web</b> <span class="sub">(GoatCounter · se actualiza con hasta 4 h de retraso · cuenta también las tuyas)</span>`;
+  if (!GCV || GCV.cargando) return `<div class="almEsp">${tit}<p class="sub">Consultando…</p></div>`;
+  if (GCV.error) {   // si el navegador no deja leer el JSON, se ven las cifras como imagen
+    const im = p => `<img alt="" style="height:26px;vertical-align:middle" src="${GC}.svg?no_branding=1${p}">`;
+    return `<div class="almEsp">${tit}<div style="display:grid;grid-template-columns:auto auto;gap:4px 12px;margin-top:6px;align-items:center">
+      <span>Esta semana</span>${im("&start=week")}<span>Este mes</span>${im("&start=month")}<span>Total</span>${im("")}</div>
+      <p class="sub">Si no salen las cifras: en GoatCounter, Settings → activar «Allow adding visitor counts on your website».</p></div>`;
+  }
+  return `<div class="almEsp">${tit}<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:6px">
+    <div>Hoy<br><b style="font-size:20px">${e_(GCV.d)}</b></div><div>Esta semana<br><b style="font-size:20px">${e_(GCV.s)}</b></div>
+    <div>Este mes<br><b style="font-size:20px">${e_(GCV.m)}</b></div><div>Total<br><b style="font-size:20px">${e_(GCV.t)}</b></div></div>
+    <p class="sub"><a href="https://cdsngoatcountercom.goatcounter.com" target="_blank" rel="noopener">Ver el panel completo en GoatCounter ↗</a></p></div>`;
+}
 async function ajCarga() {
-  AJS = {cargando: true}; pinta(); espCarga();
+  AJS = {cargando: true}; pinta(); espCarga(); gcCarga();
   try {
     const [a, c] = await Promise.all([gh("GET", "cdsn-datos", "ajustes.json"), gh("GET", "cdsn-datos", "cronica_config.json")]);
     const ao = JSON.parse(b64d(a.content || "") || "{}"), co = JSON.parse(b64d(c.content || "") || "{}");
@@ -423,12 +450,12 @@ async function ajCarga() {
 }
 function ajHTML() {
   let h = `<div class="almAy">${e_(AJUSTES.ayuda)}</div>`;
-  if (!AJS || AJS.cargando) return h + "<p>Cargando…</p>" + espHTML();
+  if (!AJS || AJS.cargando) return h + "<p>Cargando…</p>" + gcHTML() + espHTML();
   if (AJS.error) return h + `<p class="almErr">⚠ ${e_(AJS.error)}</p>` + espHTML();
   h += AJL.map(([k, n]) => { const on = AJS.cur[k] !== false, ca = on != (AJS.orig[k] !== false);
     return `<div class="almAjR${on ? "" : " almOff"}"><button class="almTog${on ? " on" : ""}" data-aj="${k}">${on ? "🟢 Encendido" : "⚪ Apagado"}</button><span>${e_(n)}${ca ? ' <b style="color:#ffd228">· cambiado</b>' : ""}</span></div>`; }).join("");
   const cam = AJL.filter(([k]) => (AJS.cur[k] !== false) != (AJS.orig[k] !== false));
-  h += espHTML();
+  h += gcHTML() + espHTML();
   h += `<div class="almRow"><span style="flex:1"></span><button class="almB" data-a="ajDes"${cam.length ? "" : " disabled"}>Descartar</button><button class="almB almP" data-a="ajSube"${cam.length && tok() && !OCUP ? "" : " disabled"}>${OCUP ? "Guardando…" : "💾 Guardar ajustes"}</button></div>`;
   return h;
 }

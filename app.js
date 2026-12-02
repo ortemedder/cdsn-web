@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.95";
+const VERSION="v1.96";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.96","02/12/2026",["🌐 Almirantazgo (⚙ Ajustes): contador de visitas a la web (hoy, semana, mes y total) desde GoatCounter"]],
  ["v1.95","01/12/2026",["👥 La Crónica: «Pilotos en nuestros sistemas» (visitas de los últimos 7 días, los más visitados, horas de más movimiento, rutas de paso y sistemas sin visitas), debajo de «Desde el último parte»","📰 La Crónica con 3 días a la vista y las obras nuevas de todos los sistemas en una línea al día"]],
  ["v1.94","01/12/2026",["📰 La Crónica más corta: a la vista solo los 4 últimos días (lo anterior con «Ver días anteriores»); las obras nuevas, en una línea por sistema y día; los cambios de población, en una línea al día"]],
  ["v1.93","01/12/2026",["Qué hacer hoy (parte de la IA): los iconos 📦📜🔭⚔ salen detrás del nombre del sistema y, si la tarea propone algo concreto (p. ej. una ruta de comercio), ese icono sale resaltado y los demás atenuados"]],
