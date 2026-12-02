@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.98";
+const VERSION="v1.99";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v1.99","02/12/2026",["🎖 Almirantazgo: pestaña Órdenes para mandar sobre el parte de la IA","⚠ El parte avisa al pie si da un porcentaje que no está en los datos"]],
  ["v1.98","02/12/2026",["🌐 Almirantazgo: el contador de visitas ya muestra las cifras (se leen a través del servidor de CDSN)"]],
  ["v1.97","02/12/2026",["🤝 Nueva pestaña Contribuciones: ranking de 7 y 30 días, sistemas donde se empuja y últimas acciones, con lo que comparten los CMDRs desde el plugin CDSN de EDMC","⚙ Almirantazgo: pilotos que comparten con el plugin"]],
  ["v1.96","02/12/2026",["🌐 Almirantazgo (⚙ Ajustes): contador de visitas a la web (hoy, semana, mes y total) desde GoatCounter"]],
@@ -1732,7 +1733,7 @@ const CINTA=`<div class="cinta">Esta transcripción puede contener errores de de
 function parteRoto(p){return!!(p.roto||(!p.perdido&&(/^\s*\{/.test(p.entradilla||"")||(!(p.puntos||[]).length&&!(p.hacer||[]).length))))}
 function ruido(t){return String(t).replace(/[aeiosrnt]/g,c=>Math.random()<.1?"▓▒░#%"[Math.floor(Math.random()*5)]:c)}
 function parteCuerpo(p){const d=p.dudosos,r=p.riesgo;
-  const pie=`<div class="porF">${p.perdido?"Sin respuesta de":"Recibido de"} ${esc(PARTE_NOM[p.modelo]||p.modelo)} · ${p.al_dia!=null?`sistemas con dato nuevo tras el tick: ${p.al_dia} de ${p.ctrl} · `:""}${(p.tokens_in||0).toLocaleString("es")} + ${(p.tokens_out||0).toLocaleString("es")} tokens · ${String(p.coste??"0").replace(".",",")} $${(d||[]).length?` · ⚠ sistemas dudosos: ${d.map(esc).join(", ")}`:""}</div>`;
+  const pie=`<div class="porF">${p.perdido?"Sin respuesta de":"Recibido de"} ${esc(PARTE_NOM[p.modelo]||p.modelo)} · ${p.al_dia!=null?`sistemas con dato nuevo tras el tick: ${p.al_dia} de ${p.ctrl} · `:""}${(p.tokens_in||0).toLocaleString("es")} + ${(p.tokens_out||0).toLocaleString("es")} tokens · ${String(p.coste??"0").replace(".",",")} $${(d||[]).length?` · ⚠ sistemas dudosos: ${d.map(esc).join(", ")}`:""}${(p.cifras||[]).length?` · ⚠ cifras sin confirmar en los datos: ${p.cifras.map(esc).join(", ")}`:""}</div>`;
   if(p.perdido)return`<div class="hostil">📡 TRANSMISIÓN PERDIDA<small>NO SE RECIBIÓ EL PARTE DE HOY</small></div>`+pie;
   if(parteRoto(p)){const salva=(p.titular&&!/^parte del día$/i.test(p.titular)&&!/^\s*\{/.test(p.entradilla||""));
     return`<div class="hostil">⚠ TRANSMISIÓN INTERCEPTADA POR FUERZAS HOSTILES ⚠<small>POSIBLES DATOS ERRÓNEOS</small></div>`+

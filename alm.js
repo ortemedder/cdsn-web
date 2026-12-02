@@ -6,6 +6,8 @@
 "use strict";
 const DUENO = "ortemedder", API = "https://api.github.com", KTOK = "cdsn_alm_token";
 const ARCH = {
+  ord: {repo: "cdsn-datos", path: "ordenes.txt", nom: "🎖 Órdenes", tipo: "ord",
+        ayuda: "Órdenes para el parte de la IA, una por línea y en lenguaje normal (puedes nombrar los sistemas tal cual). Mandan sobre su criterio. «· hasta DD/MM» al final = caduca sola; [off] al principio = apagada; # = comentario."},
   op:  {repo: "cdsn-datos", path: "operaciones.txt", nom: "🛡 Operaciones", tipo: "op",
         ayuda: "Lo que hace CDSN a propósito (p. ej. bajar nuestra influencia para que otra facción no se retire). Mientras dure, la web pone 🛡 OPERACIÓN PROPIA, no salta el FLASH y la IA lo explica. Al pasar la fecha se ignora sola."},
   nf:  {repo: "cdsn-datos", path: "noticia_fija.txt", nom: "📌 Noticia fija", tipo: "nf",
@@ -24,7 +26,7 @@ const ARCH = {
 const ESP = ["heredado *", "colonizado (arquitecto oculto)"];
 const PARTE = {nom: "📡 Parte", tipo: "parte", ayuda: "Pide un SITREP ESPECIAL a la IA ahora. Llega a La Crónica en unos minutos (cuesta en torno a 1 céntimo)."};
 let PT = {cuenta: false, nota: "", estado: "", run: null, info: null};
-let TIT0 = document.title, TAB = "op", ST = {}, MSG = "", BUSCA = {arq: "", mie: ""}, REVISA = null, OCUP = false;
+let TIT0 = document.title, TAB = "ord", ST = {}, MSG = "", BUSCA = {arq: "", mie: ""}, REVISA = null, OCUP = false;
 
 // ---------- utilidades ----------
 const $ = s => document.querySelector(s);
@@ -155,9 +157,9 @@ function pinta() {
   h += `<div class="almAy">${e_(A.ayuda)}</div>`;
   if (!S || S.cargando) h += `<p>Cargando ${e_(A.path)}…</p>`;
   else if (S.error) h += `<p class="almErr">⚠ ${e_(S.error)}</p>`;
-  else h += ({op: pintaOp, nf: pintaNf, an: pintaNf, bit: pintaBit, imp: pintaImp, arq: pintaArq, mie: pintaMie})[A.tipo]();
+  else h += ({ord: pintaTexto, op: pintaOp, nf: pintaNf, an: pintaNf, bit: pintaBit, imp: pintaImp, arq: pintaArq, mie: pintaMie})[A.tipo]();
   if (S && S.L) {
-    h += `<div class="almRow"><button data-a="texto" class="almB">📝 ${S.verTexto ? "Ver como tabla" : "Ver como texto"}</button><span style="flex:1"></span>
+    h += `<div class="almRow">${A.tipo == "ord" ? "" : `<button data-a="texto" class="almB">📝 ${S.verTexto ? "Ver como tabla" : "Ver como texto"}</button>`}<span style="flex:1"></span>
 <button data-a="descarta" class="almB"${cambiado(TAB) ? "" : " disabled"}>Descartar cambios</button>
 <button data-a="revisa" class="almB almP"${cambiado(TAB) ? "" : " disabled"}>💾 Revisar y guardar</button></div>`;
     h += `<div class="almChk" id="almChk">${chkHTML(rv)}</div>`;
