@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v1.99";
+const VERSION="v2.00";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.00","02/12/2026",["📡 «Desde el último parte» pasa a la cabecera de La Crónica y de Hoy: un toque lo despliega; en rojo solo si hay una bajada de más de 1 punto o una alerta grave"]],
  ["v1.99","02/12/2026",["🎖 Almirantazgo: pestaña Órdenes para mandar sobre el parte de la IA","⚠ El parte avisa al pie si da un porcentaje que no está en los datos","🔗 Los enlaces de anuncios y noticias se pueden tocar"]],
  ["v1.98","02/12/2026",["🌐 Almirantazgo: el contador de visitas ya muestra las cifras (se leen a través del servidor de CDSN)"]],
  ["v1.97","02/12/2026",["🤝 Nueva pestaña Contribuciones: ranking de 7 y 30 días, sistemas donde se empuja y últimas acciones, con lo que comparten los CMDRs desde el plugin CDSN de EDMC","⚙ Almirantazgo: pilotos que comparten con el plugin"]],
@@ -790,7 +791,7 @@ function pintaHoy(){
    <div class="sub">${esc(t.por)}${!t.man&&mover(t.s)?" · "+mover(t.s):""}</div><div class="acc">➜ ${esc(t.acc)}</div></div>`;
   let mas=false;const grp=GRUPOS.map(([k,tit,c1])=>{if(!G[k].length)return"";const V=R_.hoyTodo?G[k]:G[k].slice(0,5);if(V.length<G[k].length)mas=true;
     return`<div class="hgr" style="color:${c1}">${tit} <span class="sub">(${G[k].length})</span></div>`+V.map(tar).join("")}).join("");
-  document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`<div class="dpHoy"><div class="dpIzq">${avisarHoy(L0)+bastLinea()+ruletaHTML()}</div>${desdeParte("hoy")}</div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
+  document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`${(h=>h.lab?`<div class="hudHoy">${h.lab}</div>${h.panel}`:"")(desdeParte("hud"))}<div class="dpHoy"><div class="dpIzq">${avisarHoy(L0)+bastLinea()+ruletaHTML()}</div></div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
    (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+rutasHTML()+alrededor();
 }
 document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.id=="rutTodo"){R_.rutTodo=true;pintaHoy();return}if(e.target.id=="hotTodo"){R_.hotTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const hm=e.target.closest("[data-hm]");if(hm){HOT_M=hm.dataset.hm;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}if(e.target.id=="anTodo"){R_.anTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const rt=e.target.closest("[data-rt]");if(rt){RUT_TAB=rt.dataset.rt;const dd=document.querySelector("#vHoy details.rutas");const op=dd&&dd.open;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n&&op)n.open=true;return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
@@ -1247,17 +1248,18 @@ function pintaCro(){
   const hoyMad=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),diaMad=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"});
   const nHoy=N.filter(n=>diaMad(n[0])==hoyMad).length,ed=edicion(),tk=(t_=>t_?Math.max(0,Math.round((t_-now())/3600)):null)(tickProx());
   const ph=parteHoy(),pp=ph&&now()-(ph.sel.t||ph.sel.publicar_t||0)<86400?ph.sel:null,ojo=pp?(pp.roto||pp.perdido?"alto":(pp.riesgo||"medio")):"off";   // v1.41: ojos segun el riesgo del parte
+  const dpH=desdeParte("hud");
   const emb=l=>`<span class="cabE ${l} ojos o-${ojo}"><img src="logo-azul.png" alt=""><i></i><i></i></span>`;
   let h=`<div class="cro deco"><div class="cab">${emb("i")}${emb("d")}
     <div class="cab1">LA CRÓNICA DE SION</div><div class="cab2">Diario del BGS de Caballeros de Sion</div>
-    <div class="hud"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span><span>HORA GALÁCTICA ${hora(now())}</span>${tk!=null?`<span>TICK EN ~${tk} H</span>`:""}</div></div>`;
+    <div class="hud"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span>${tk!=null?`<span>TICK EN ~${tk} H</span>`:""}</div>${dpH.panel}</div>`;
   const TT=N.slice(0,12).map(n=>sinMarcas(n[1]).split(" · ")[0]);
   if(TT.length)h+=`<div class="tele"><span>${TT.map(esc).join("<i>◆</i>")}</span></div>`;
   if(!D.noticias){v.innerHTML=h+(CS?"":parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+pieCro()+`</div>`;return}
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
-    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${desdeParte("cro")}${pilotosHTML()}</div></div>`+balanceSemana()}   // v1.30: el comunicado del almirante, justo debajo del informe
+    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()}   // v1.30: el comunicado del almirante, justo debajo del informe
   h+=`<div class="vper csec">${SECS.filter(([k])=>k!="bitacora"||ON("bitacora")).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
   const L0=CS=="bitacora"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
@@ -1681,8 +1683,9 @@ function pilotosHTML(){if(!D)return"";const S=Object.values(D.sistemas||{}).filt
   <div class="sub" style="margin-top:4px">Anónimo: EDDN no da nombres. Un piloto que pasa por 3 sistemas cuenta 3 veces. Solo se ve a quien lleva EDMC o similar.</div></div>`}
 // ---------- v1.79: «Desde el último parte»: lo que ha llegado del escucha después del último parte de la IA (sin tokens) ----------
 function infEn(s,t){let v=null;for(const[x,i]of s.hinf||[]){if(x<=t)v=i;else break}return v}
-function desdeParte(modo){if(!D)return"";let tp=0,ed="";try{for(const p of partesVisibles()){const t=p.t||p.publicar_t||0;if(t>tp){tp=t;ed=p.edicion||""}}}catch(e){}
-  if(!tp)return"";const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null),tg=D.tick_global||0;
+let DP_AB=false;
+function desdeParte(modo){if(!D)return modo=="hud"?{lab:"",panel:""}:"";let tp=0,ed="";try{for(const p of partesVisibles()){const t=p.t||p.publicar_t||0;if(t>tp){tp=t;ed=p.edicion||""}}}catch(e){}
+  if(!tp)return modo=="hud"?{lab:"",panel:""}:"";const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null),tg=D.tick_global||0;
   const nuevos=S.filter(s=>(s.t||0)>tp),C=S.filter(s=>s.ctrl),alDia=C.filter(s=>(s.t||0)>tg).length;
   const cam=nuevos.map(s=>{const a=infEn(s,tp);return a==null?null:{s,a,d:s.inf-a}}).filter(x=>x&&Math.abs(x.d)>=1)
     .sort((x,y)=>(nivImp(x.s.sys)||9)-(nivImp(y.s.sys)||9)||Math.abs(y.d)-Math.abs(x.d));
@@ -1695,6 +1698,11 @@ function desdeParte(modo){if(!D)return"";let tp=0,ed="";try{for(const p of parte
     NC.map(n=>`<div class="dpL">${negritas(n[1])}</div>`).join("")+
     `<div class="dpL sub">📰 ${N.length} noticia${N.length==1?"":"s"} nueva${N.length==1?"":"s"} en La Crónica</div>`;
   const tit=`📡 DESDE EL ${esc(nom)} (${hora(tp)})`;
+  if(modo=="hud"){   // v2.00: dentro de la cabecera, plegado; rojo solo si importa (bajada >1 punto o alerta grave)
+    const grave=cam.some(x=>x.d<-1)||nuevos.some(s=>(alerta(s)||[])[0]==2),nada=!nuevos.length&&!N.length;
+    const et=nada?"📡 SIN NOVEDADES DESDE EL PARTE":`📡 ${nuevos.length||N.length} NOVEDAD${(nuevos.length||N.length)==1?"":"ES"} DESDE EL ${esc(nom)} <span class="dpFl">${DP_AB?"▴":"▾"}</span>`;
+    return{lab:`<span class="hudDp${nada?" nada":grave?" grave":""}"${nada?"":" data-dp"}>${et}</span>`,
+      panel:nada?"":`<div class="dpP"${DP_AB?"":" hidden"}><div class="dpK">${tit}</div>${cuerpo}</div>`}}
   if(modo=="alm")return`<div class="dpC dpA"><div class="dpK">${tit}</div>${cuerpo}</div>`;
   const ab=matchMedia("(min-width:900px)").matches?" open":"";
   return`<details class="dpC ${modo=="hoy"?"dpF":""}"${ab}><summary><span class="dpK">${tit}</span> <span class="sub">· ${nuevos.length} con datos nuevos${cam.length?` · ${cam.length} cambio${cam.length==1?"":"s"}`:""} ▾</span></summary>${cuerpo}</details>`}
@@ -1830,6 +1838,8 @@ function fijas(){if(!FIJA.length||!ON("comunicados"))return"";const F=FIJA.slice
   let h=uno(F[0],F[0][1]&&(F[0][1].length>220||F[0][1].split("\n").length>2),0,false);
   h+=`<div class="fijM">${F.length>1?`<details><summary>📌 Más comunicados (${F.length-1})</summary>${F.slice(1).map((f,i)=>uno(f,false,i+1,true)).join("")}</details>`:""}<a href="#" class="fijH">📜 Hemeroteca</a></div>`;
   return h}
+document.addEventListener("click",e=>{const d=e.target.closest&&e.target.closest("[data-dp]");if(!d)return;   // v2.00: novedades de la cabecera
+  DP_AB=!DP_AB;document.querySelectorAll(".dpP").forEach(p=>p.hidden=!DP_AB);document.querySelectorAll(".dpFl").forEach(f=>f.textContent=DP_AB?"▴":"▾")});
 document.addEventListener("click",e=>{const l=e.target.closest(".fijL");if(l){const c=l.previousElementSibling;const ab=c.classList.toggle("abierto");l.textContent=ab?"▴ recoger":"▸ leer completo";return}
   const hm=e.target.closest(".fijH");if(hm){e.preventDefault();const x=document.querySelector(".heme");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})}});
 function pieCro(){return`<div class="pie"><img src="icon-192.png" alt="">REDACCIÓN: ESCUCHAS DE SION · IMPRESO EN MELVIN CITY · NDABANGLUYA<img src="icon-192.png" alt=""></div>`}
