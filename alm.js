@@ -460,11 +460,28 @@ function ctbAlmHTML() {   // v1.97: pilotos que comparten con el plugin CDSN de 
   const L = [...P.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]));
   return `<div class="almEsp"><b>🤝 Plugin CDSN de EDMC</b><p><b style="font-size:20px">${n}</b> piloto${n == 1 ? "" : "s"} compartiendo en los últimos 30 días</p>
 ${L.length ? `<p>${L.map(([c, o]) => `<b>${e_(c)}</b> <span class="almAy">· ${o.n} acci${o.n == 1 ? "ón" : "ones"}${o.inf ? ` · +${o.inf} inf.` : ""}</span>`).join("<br>")}</p>` : ""}
-<p class="almAy">Solo salen los que tienen activado «Compartir» y han hecho algo por CDSN en 30 días; quien lo tenga instalado sin compartir no se ve.</p></div>`;
+<p class="almAy">Solo salen los que tienen activado «Compartir» y han hecho algo por CDSN en 30 días.</p>${instHTML()}</div>`;
+}
+// v2.04: quién lo tiene instalado (avisa el plugin ≥ 0.2.9 con clave puesta; lo leen almirante y estado mayor)
+let INST = null;
+async function instCarga() {
+  const k = clv(); if (!k) { INST = {sinClave: 1}; return; }
+  try { const r = await fetch(WRK + "/hola", {headers: {"X-CDSN-Clave": k}, cache: "no-store"}); INST = r.ok ? await r.json() : {error: r.status}; }
+  catch (x) { INST = {error: x.message}; }
+}
+function instHTML() {
+  if (!INST) return "";
+  if (INST.sinClave) return `<p class="almAy">Para ver quién lo tiene instalado y con qué versión, pon la clave en la pestaña 🚀 Flota.</p>`;
+  if (INST.error) return `<p class="almAy">No se pudo leer quién lo tiene instalado (${e_(INST.error)}).</p>`;
+  const I = INST.instalados || [], v = x => String(x || "0").split(".").map(n => +n || 0), cmp = (a, b) => { const A = v(a), B = v(b); for (let i = 0; i < 4; i++) if ((A[i] || 0) != (B[i] || 0)) return (A[i] || 0) - (B[i] || 0); return 0; };
+  const ult = I.reduce((m, x) => cmp(x.version, m) > 0 ? x.version : m, "0");
+  const hace_ = t => typeof hace == "function" ? hace(t) : "";
+  return `<p style="margin-top:8px"><b>Instalado</b> <span class="almAy">(${I.length} · última versión ${e_(ult)})</span><br>${I.map(x => `${cmp(x.version, ult) < 0 ? "⚠ " : ""}<b>${e_(x.cmdr)}</b> <span class="almAy">· v${e_(x.version)} · ${e_(x.grupo || "")}${x.compartir ? " · comparte" : ""}${x.flota ? " · flota" : ""} · ${hace_(x.t)}</span>`).join("<br>") || '<span class="almAy">Nadie aún (hace falta la v0.2.9 o posterior).</span>'}</p>`;
 }
 async function ajCarga() {
   AJS = {cargando: true}; pinta(); espCarga(); gcCarga();
   if (typeof cargaCtb == "function") cargaCtb(true).then(pinta);
+  instCarga().then(pinta);
   try {
     const [a, c] = await Promise.all([gh("GET", "cdsn-datos", "ajustes.json"), gh("GET", "cdsn-datos", "cronica_config.json")]);
     const ao = JSON.parse(b64d(a.content || "") || "{}"), co = JSON.parse(b64d(c.content || "") || "{}");
