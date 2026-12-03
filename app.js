@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.00";
+const VERSION="v2.01";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.01","03/12/2026",["📡 Cabecera: «N novedades desde el último parte» con dos antenas que buscan señal cuando hay algo nuevo"]],
  ["v2.00","02/12/2026",["📡 «Desde el último parte» pasa a la cabecera de La Crónica y de Hoy: un toque lo despliega; en rojo solo si hay una bajada de más de 1 punto o una alerta grave"]],
  ["v1.99","02/12/2026",["🎖 Almirantazgo: pestaña Órdenes para mandar sobre el parte de la IA","⚠ El parte avisa al pie si da un porcentaje que no está en los datos","🔗 Los enlaces de anuncios y noticias se pueden tocar"]],
  ["v1.98","02/12/2026",["🌐 Almirantazgo: el contador de visitas ya muestra las cifras (se leen a través del servidor de CDSN)"]],
@@ -1700,7 +1701,8 @@ function desdeParte(modo){if(!D)return modo=="hud"?{lab:"",panel:""}:"";let tp=0
   const tit=`📡 DESDE EL ${esc(nom)} (${hora(tp)})`;
   if(modo=="hud"){   // v2.00: dentro de la cabecera, plegado; rojo solo si importa (bajada >1 punto o alerta grave)
     const grave=cam.some(x=>x.d<-1)||nuevos.some(s=>(alerta(s)||[])[0]==2),nada=!nuevos.length&&!N.length;
-    const et=nada?"📡 SIN NOVEDADES DESDE EL PARTE":`📡 ${nuevos.length||N.length} NOVEDAD${(nuevos.length||N.length)==1?"":"ES"} DESDE EL ${esc(nom)} <span class="dpFl">${DP_AB?"▴":"▾"}</span>`;
+    const k=nuevos.length||N.length,an=e=>`<span class="dpAn${e?" esp":""}"><i>📡</i></span>`;   // v2.01: dos antenas en espejo, se mueven si hay novedades
+    const et=nada?`${an()} SIN NOVEDADES DESDE EL ÚLTIMO PARTE ${an(1)}`:`${an()} <b>${k} NOVEDAD${k==1?"":"ES"} DESDE EL ÚLTIMO PARTE <span class="dpFl">${DP_AB?"▴":"▾"}</span></b> ${an(1)}`;
     return{lab:`<span class="hudDp${nada?" nada":grave?" grave":""}"${nada?"":" data-dp"}>${et}</span>`,
       panel:nada?"":`<div class="dpP"${DP_AB?"":" hidden"}><div class="dpK">${tit}</div>${cuerpo}</div>`}}
   if(modo=="alm")return`<div class="dpC dpA"><div class="dpK">${tit}</div>${cuerpo}</div>`;
