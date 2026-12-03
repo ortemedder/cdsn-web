@@ -17,7 +17,7 @@ const ARCH = {
   arq: {repo: "cdsn-datos", path: "arquitectos.txt", nom: "🏗 Arquitectos", tipo: "arq",
         ayuda: "Quién colonizó cada sistema. Si es un CMDR de CDSN, la web le avisa cuando su sistema está en peligro. «heredado *» = anterior a la colonización. El escucha añade al final los sistemas nuevos."},
   an:  {repo: "cdsn-datos", path: "anuncios.txt", nom: "📢 Anuncios", tipo: "an",
-        ayuda: "Anuncios al final del informe de la IA, uno distinto cada día. Primera línea = titular; una línea con ~ = subtítulo; «pie: …» = pie; el resto, el texto (**negrita**). --- separa anuncios."},
+        ayuda: "Anuncios al final del informe de la IA, uno distinto cada día. Primera línea = titular; una línea con ~ = subtítulo; «pie: …» = pie; «img: archivo.jpg» = imagen (el archivo, subido a cdsn-web); el resto, el texto (**negrita**). --- separa anuncios."},
   bit: {repo: "cdsn-datos", path: "bitacora.txt", nom: "📖 Bitácora", tipo: "bit",
         ayuda: "Anécdotas y efemérides del escuadrón. Arriba, las propuestas automáticas (récords de tráfico, victorias, sistemas nuevos): edítalas si quieres y apruébalas o descártalas. Debajo, escribe anécdotas nuevas. Luego «Revisar y guardar»."},
   mie: {repo: "cdsn-web", path: "miembros.txt", nom: "👥 Miembros", tipo: "mie",
