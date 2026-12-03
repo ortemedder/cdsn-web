@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.05";
+const VERSION="v2.06";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.06","03/12/2026",["📰 Anuncios más pequeños, como en un periódico: un recuadro al lado del parte y fajas tipo clasificados (▸ leer más); salen varios a la vez"]],
  ["v2.05","03/12/2026",["🖼 Los anuncios pueden llevar imagen (línea «img: archivo.jpg» en anuncios.txt)","🚽 Nuevo anunciante en La Crónica"]],
  ["v2.04","03/12/2026",["⚙ Almirantazgo: nombres de los pilotos que comparten con el plugin CDSN, y quién lo tiene instalado con qué versión (⚠ si está anticuada)"]],
  ["v2.03","03/12/2026",["🚀 Almirantazgo: pestaña Flota con las naves que comparten los pilotos desde el plugin (rol, carga, salto y dónde están)"]],
@@ -1272,7 +1273,7 @@ function pintaCro(){
   if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
   else if(!L.length)h+=sinNovedad(CS);
   else{h+=`<div class="crol">`;let dia="";
-    for(const n of L){const d=diaTit(n[0]);if(d!=dia){dia=d;h+=`<div class="crod"><img src="icon-192.png" alt="">${esc(d.charAt(0).toUpperCase()+d.slice(1))}</div>`}
+    let nd=0;for(const n of L){const d=diaTit(n[0]);if(d!=dia){dia=d;if(++nd==2&&anuncioN(2)!=null&&ON("anuncios"))h+=anuncioHTML(null,anuncioN(2),"b");h+=`<div class="crod"><img src="icon-192.png" alt="">${esc(d.charAt(0).toUpperCase()+d.slice(1))}</div>`}
       const k_=tipoNot(n),gr=["guerra","elecciones","retirada","llega","vecindario"].includes(k_),di=gr?datosImg(n,260):"",ac=gr||k_=="resumen"?accion(n):"";
       h+=`<div class="cron s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span></div>`}
     h+=`</div>`}
@@ -1765,8 +1766,15 @@ ${CINTA}${pie}`}
 function leeAnuncios(t,todos){return String(t||"").split(/^---\s*$/m).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).map(l=>l.trim()).filter(Boolean)).filter(L=>L.length)
   .map(L=>{const off=L.some(l=>/^\[off\]$/i.test(l));L=L.filter(l=>!/^\[off\]$/i.test(l));const a={t:L[0]||"",s:"",c:[],p:"",off};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else if(/^img:\s*[\w./-]+\.(jpe?g|png|webp|gif)$/i.test(l)&&!l.includes(".."))a.img=l.slice(4).trim();else a.c.push(l)}return a})
   .filter(a=>a.t&&(todos||!a.off))}   // v1.71: [off] = apagado
-function anuncioHTML(A,i){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.length)return"";const a=A[i!=null?i:rot(A.length,"anuncio")];
-  return`<div class="anunc"><div class="anK">— ANUNCIO · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO —</div><div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${a.img?`<img class="anI" src="${esc(a.img)}" alt="${esc(sinMarcas(a.t))}" loading="lazy">`:""}${a.c.length?`<div class="anC">${a.c.map(negritas).join("<br>")}</div>`:""}${a.p?`<div class="anP">${negritas(a.p)}</div>`:""}</div>`}
+function anuncioHTML(A,i,modo){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.length)return"";const k=i!=null?i%A.length:rot(A.length,"anuncio"),a=A[k];
+  const K=`<div class="anK">— ANUNCIO${modo?"":" · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO"} —</div>`,C=a.c.length?`<div class="anC">${a.c.map(negritas).join("<br>")}</div>`:"",P=a.p?`<div class="anP">${negritas(a.p)}</div>`:"";
+  const I=(c)=>a.img?`<img class="${c}" src="${esc(a.img)}" alt="${esc(sinMarcas(a.t))}" loading="lazy">`:"";
+  if(modo=="a")   // v2.06: recuadro a una columna, al lado del texto
+    return`<div class="anunc anA" data-an="${k}">${K}<div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${I("anI")}${C}${P}</div>`;
+  if(modo=="b")   // v2.06: faja baja estilo clasificados; «leer más» lo despliega entero
+    return`<details class="anunc anB" data-an="${k}"><summary>${I("anM")}<span>${K}<b class="anT">${negritas(a.t)}</b>${a.s?` <i>${negritas(a.s)}</i>`:""} <span class="anMas">▸ LEER MÁS</span></span></summary>${I("anI")}${C}${P}</details>`;
+  return`<div class="anunc">${K}<div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${I("anI")}${C}${P}</div>`}
+const anuncioN=j=>ANUN.length>j?(rot(ANUN.length,"anuncio")+j)%ANUN.length:null;   // v2.06: varios a la vez, sin repetir
 // ---------- v1.70: BITÁCORA (panel como el de servicios de las estaciones) ----------
 // bitacora.txt: entradas que empiezan con ---; líneas «clave: valor» (fecha, icono, titulo, sistema, quien, id) y debajo el texto.
 // «# descartada: id» = propuesta automática que el almirante no quiere.
@@ -1788,7 +1796,8 @@ function bitCard(){if(!BIT.length||!ON("bitacora"))return"";const e=BIT[(rot(BIT
 let SLOT_V=SLOT();
 setInterval(()=>{if(SLOT()==SLOT_V)return;SLOT_V=SLOT();BIT_OFF=0;
   const fade=el=>{el.classList.remove("rotF");void el.offsetWidth;el.classList.add("rotF")};
-  const a=document.querySelector(".fija.intel .anunc");if(a&&ANUN.length){a.outerHTML=anuncioHTML();const n=document.querySelector(".fija.intel .anunc");if(n)fade(n)}
+  document.querySelectorAll(".anunc[data-an]").forEach((a,j)=>{if(a.open)return;const m=a.classList.contains("anA")?"a":"b",q=m=="a"?0:(a.closest(".fija.intel")?1:2),k=anuncioN(q);if(k==null)return;a.outerHTML=anuncioHTML(null,k,m)});
+  document.querySelectorAll(".anunc[data-an]").forEach(fade);
   const im=document.querySelector(".cart img");if(im){im.src=LLAMADA[rot(LLAMADA.length,"llamada")];fade(im)}
   const b=document.getElementById("bitC");if(b){b.outerHTML=bitCard();const n=document.getElementById("bitC");if(n)fade(n)}},20000);
 document.addEventListener("click",e=>{if(e.target.closest("[data-bsig]")){BIT_OFF++;const b=document.getElementById("bitC");if(b){b.outerHTML=bitCard();const n=document.getElementById("bitC");n&&n.classList.add("rotF")}return}
@@ -1801,7 +1810,8 @@ function parteHTML(){if(!PARTE)return"";const H=parteHoy();if(!H)return"";
   ${!parteRoto(H.sel)&&!H.sel.perdido&&("speechSynthesis" in window)?`<div class="vozb"><button data-voz="leer" class="favb">🔊 Escuchar parte</button><button data-voz="pausa" class="favb">Pausa</button><button data-voz="parar" class="favb">Parar</button></div>`:""}`;
   if(H.L.length>1)h+=`<div class="vper" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:4px">${H.L.map(p=>`<button data-pm="${esc(p.modelo)}" class="${p===H.sel?"on":""}">${esc(PARTE_NOM[p.modelo]||p.modelo)}</button>`).join("")}</div><div class="sub" style="margin-bottom:4px">Prueba: el mismo parte escrito por ${H.L.length} modelos, para elegir.</div>`;
   PARTE_VOZ=H.sel;
-  h+=parteCuerpo(H.sel)+(parteRoto(H.sel)||H.sel.perdido?"":anuncioHTML());
+  const sinAn=parteRoto(H.sel)||H.sel.perdido;   // v2.06: un recuadro al lado del parte y una faja al final
+  h+=(sinAn?"":anuncioHTML(null,anuncioN(0),"a"))+parteCuerpo(H.sel)+`<div style="clear:both"></div>`+(sinAn||anuncioN(1)==null?"":anuncioHTML(null,anuncioN(1),"b"));
   for(const q of H.otros){const r=q.roto||q.perdido?"interceptado":"riesgo "+(q.riesgo||"medio"),ha=new Date((q.t||q.publicar_t)*1000);
     h+=`<details class="sitam"><summary>▸ ${SITREP[q.edicion]||q.edicion} · ${String(ha.getHours()).padStart(2,"0")}:${String(ha.getMinutes()).padStart(2,"0")} · ${esc(r)}</summary>${parteCuerpo(q)}</details>`}
   const ant=[...new Set(partesVisibles().map(p=>p.fecha))].sort().reverse().filter(f=>f!=H.f).slice(0,14);
