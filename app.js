@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.04";
+const VERSION="v2.05";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.05","03/12/2026",["🖼 Los anuncios pueden llevar imagen (línea «img: archivo.jpg» en anuncios.txt)","🚽 Nuevo anunciante en La Crónica"]],
  ["v2.04","03/12/2026",["⚙ Almirantazgo: nombres de los pilotos que comparten con el plugin CDSN, y quién lo tiene instalado con qué versión (⚠ si está anticuada)"]],
  ["v2.03","03/12/2026",["🚀 Almirantazgo: pestaña Flota con las naves que comparten los pilotos desde el plugin (rol, carga, salto y dónde están)"]],
  ["v2.02","03/12/2026",["📡 Cabecera de La Crónica: las novedades se leen bien sobre la banda naranja (tinta oscura; rojo oscuro si hay algo grave)"]],
@@ -1762,10 +1763,10 @@ ${CINTA}${pie}`}
 // v1.68: anuncios.txt -> [{t: titular, s: subtítulo, c: cuerpo, p: pie}]; bloques separados por ---;
 // 1.ª línea = titular, líneas con ~ = subtítulo, «pie:» = pie, el resto = cuerpo (**negrita**). Uno distinto cada día.
 function leeAnuncios(t,todos){return String(t||"").split(/^---\s*$/m).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).map(l=>l.trim()).filter(Boolean)).filter(L=>L.length)
-  .map(L=>{const off=L.some(l=>/^\[off\]$/i.test(l));L=L.filter(l=>!/^\[off\]$/i.test(l));const a={t:L[0]||"",s:"",c:[],p:"",off};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else a.c.push(l)}return a})
+  .map(L=>{const off=L.some(l=>/^\[off\]$/i.test(l));L=L.filter(l=>!/^\[off\]$/i.test(l));const a={t:L[0]||"",s:"",c:[],p:"",off};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else if(/^img:\s*[\w./-]+\.(jpe?g|png|webp|gif)$/i.test(l)&&!l.includes(".."))a.img=l.slice(4).trim();else a.c.push(l)}return a})
   .filter(a=>a.t&&(todos||!a.off))}   // v1.71: [off] = apagado
 function anuncioHTML(A,i){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.length)return"";const a=A[i!=null?i:rot(A.length,"anuncio")];
-  return`<div class="anunc"><div class="anK">— ANUNCIO · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO —</div><div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${a.c.length?`<div class="anC">${a.c.map(negritas).join("<br>")}</div>`:""}${a.p?`<div class="anP">${negritas(a.p)}</div>`:""}</div>`}
+  return`<div class="anunc"><div class="anK">— ANUNCIO · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO —</div><div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${a.img?`<img class="anI" src="${esc(a.img)}" alt="${esc(sinMarcas(a.t))}" loading="lazy">`:""}${a.c.length?`<div class="anC">${a.c.map(negritas).join("<br>")}</div>`:""}${a.p?`<div class="anP">${negritas(a.p)}</div>`:""}</div>`}
 // ---------- v1.70: BITÁCORA (panel como el de servicios de las estaciones) ----------
 // bitacora.txt: entradas que empiezan con ---; líneas «clave: valor» (fecha, icono, titulo, sistema, quien, id) y debajo el texto.
 // «# descartada: id» = propuesta automática que el almirante no quiere.
