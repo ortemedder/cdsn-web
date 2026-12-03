@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.01";
+const VERSION="v2.02";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.02","03/12/2026",["📡 Cabecera de La Crónica: las novedades se leen bien sobre la banda naranja (tinta oscura; rojo oscuro si hay algo grave)"]],
  ["v2.01","03/12/2026",["📡 Cabecera: «N novedades desde el último parte» con dos antenas que buscan señal cuando hay algo nuevo"]],
  ["v2.00","02/12/2026",["📡 «Desde el último parte» pasa a la cabecera de La Crónica y de Hoy: un toque lo despliega; en rojo solo si hay una bajada de más de 1 punto o una alerta grave"]],
  ["v1.99","02/12/2026",["🎖 Almirantazgo: pestaña Órdenes para mandar sobre el parte de la IA","⚠ El parte avisa al pie si da un porcentaje que no está en los datos","🔗 Los enlaces de anuncios y noticias se pueden tocar"]],
