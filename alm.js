@@ -150,8 +150,9 @@ function pinta() {
 <span class="almK">${t ? `🔑 token guardado en este navegador${ST._caduca ? ` · caduca el ${e_(new Date(ST._caduca).toLocaleDateString("es-ES"))}` : ""} · <a href="#" data-a="olvida">olvidar</a>` : `<span style="color:#ffd228">🔒 solo lectura: falta el token</span> · <a href="#" data-a="token">poner token</a>`}
  · <a href="#" data-a="salir">volver a la web</a></span></div>`;
   if (MSG) h += `<div class="almMsg">${MSG}</div>`;
-  h += `<div class="almTabs">${Object.entries(ARCH).map(([k, x]) => `<button data-tab="${k}" class="${k == TAB ? "on" : ""}">${x.nom}${cambiado(k) ? " ●" : ""}</button>`).join("")}<button data-tab="parte" class="${TAB == "parte" ? "on" : ""}">${PARTE.nom}</button><button data-tab="aj" class="${TAB == "aj" ? "on" : ""}">${AJUSTES.nom}</button></div><div class="almBox">`;
+  h += `<div class="almTabs">${Object.entries(ARCH).map(([k, x]) => `<button data-tab="${k}" class="${k == TAB ? "on" : ""}">${x.nom}${cambiado(k) ? " ●" : ""}</button>`).join("")}<button data-tab="parte" class="${TAB == "parte" ? "on" : ""}">${PARTE.nom}</button><button data-tab="flota" class="${TAB == "flota" ? "on" : ""}">🚀 Flota</button><button data-tab="aj" class="${TAB == "aj" ? "on" : ""}">${AJUSTES.nom}</button></div><div class="almBox">`;
   if (TAB == "aj") { if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML(); h += ajHTML() + `</div>`; v.innerHTML = h; return; }
+  if (TAB == "flota") { h += flHTML() + `</div>`; v.innerHTML = h; const b = $("#almFlB"); if (b && FL._foco) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); FL._foco = 0; } return; }
   if (TAB == "parte") { if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML(); h += parteHTML() + `</div>`; v.innerHTML = h; return; }
   if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML();
   h += `<div class="almAy">${e_(A.ayuda)}</div>`;
@@ -528,6 +529,44 @@ async function sube() {
   OCUP = false; pinta(); window.scrollTo(0, 0);
 }
 
+
+// ---------- v2.03: 🚀 Flota (lo que comparten los CMDR con el plugin CDSN de EDMC; solo almirante y estado mayor) ----------
+const KCL = "cdsn_alm_clave", WRK = "https://cdsn.ortemedder-de7.workers.dev";
+const ROLI = {"carga": "📦", "minería": "⛏", "combate": "⚔", "exploración": "🔭", "pasajeros": "🧳", "multiusos": "🔧", "": "❔"};
+let FL = {}, FL_Q = "", FL_R = null;
+const clv = () => { try { return localStorage.getItem(KCL) || ""; } catch (x) { return ""; } };
+async function flCarga() {
+  const k = clv();
+  if (!k) { FL = {pide: 1}; pinta(); return; }
+  FL = {cargando: 1}; pinta();
+  try {
+    const r = await fetch(WRK + "/flota", {headers: {"X-CDSN-Clave": k}, cache: "no-store"});
+    if (r.status == 401) { FL = {pide: 1, err: "Esa clave no vale aquí: hace falta la de almirante o la de estado mayor."}; pinta(); return; }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    FL = {N: (await r.json()).naves || []};
+  } catch (x) { FL = {error: x.message}; }
+  pinta();
+}
+function flHTML() {
+  let h = `<div class="almAy">Las naves de los pilotos que han activado «Compartir mi flota» en el plugin CDSN de EDMC. Solo lo ven el almirante y el estado mayor. El rol sale del equipamiento (se conoce cuando el piloto usa esa nave con el plugin puesto).</div>`;
+  if (FL.pide) return h + `<div class="almTok"><b>🔑 Clave del servidor de CDSN</b> (la de almirante o la de estado mayor, la misma que va en el plugin)
+<div class="almRow"><input type="password" id="almClIn" placeholder="clave" style="flex:1" autocomplete="off"><button data-a="clOk" class="almB almP">Entrar</button></div>
+${FL.err ? `<div class="almErr">${e_(FL.err)}</div>` : ""}<div class="almAy" style="margin-top:6px">Se guarda solo en este navegador.</div></div>`;
+  if (FL.cargando || !FL.N && !FL.error) return h + "<p>Cargando la flota…</p>";
+  if (FL.error) return h + `<p class="almErr">⚠ No se pudo leer la flota (${e_(FL.error)}). <a href="#" data-a="flRec">Reintentar</a></p>`;
+  const N = FL.N, pil = new Set(N.map(n => n.cmdr)).size, q = FL_Q.trim().toLowerCase();
+  const cuenta = {}; N.forEach(n => cuenta[n.rol || ""] = (cuenta[n.rol || ""] || 0) + 1);
+  const carga = N.filter(n => n.rol == "carga").reduce((a, n) => a + (n.carga || 0), 0);
+  const V = N.filter(n => (FL_R == null || (n.rol || "") == FL_R) && (!q || [n.cmdr, n.tipo, n.nombre, n.sistema, n.estacion].join(" ").toLowerCase().includes(q)));
+  const hace_ = t => typeof hace == "function" ? hace(t) : new Date(t * 1000).toLocaleDateString("es-ES");
+  h += `<p><b>${N.length}</b> nave${N.length == 1 ? "" : "s"} de <b>${pil}</b> piloto${pil == 1 ? "" : "s"} · capacidad de las naves de carga: <b>${carga.toLocaleString("es-ES")} t</b></p>
+<div class="almRow">${Object.entries(cuenta).sort((a, b) => b[1] - a[1]).map(([r, k]) => `<button class="almB${FL_R == r ? " almP" : ""}" data-flr="${e_(r)}">${ROLI[r] || "❔"} ${e_(r || "sin rol aún")} · ${k}</button>`).join("")}
+<input id="almFlB" type="search" placeholder="🔍 piloto, nave o sistema…" value="${e_(FL_Q)}" style="flex:1;min-width:160px"><button data-a="flRec" class="almB">↻</button></div>`;
+  h += V.length ? `<table class="almT"><tr><th>Comandante</th><th>Nave</th><th>Rol</th><th style="text-align:right">Carga</th><th style="text-align:right">Salto</th><th>Dónde</th><th>Act.</th></tr>` +
+    V.map(n => `<tr><td>${e_(n.cmdr)}</td><td>${n.actual ? "★ " : ""}${e_(n.tipo)}${n.nombre ? ` <i>«${e_(n.nombre)}»</i>` : ""}</td><td>${ROLI[n.rol || ""] || "❔"} ${e_(n.rol || "—")}</td><td style="text-align:right">${n.carga ? n.carga + " t" : "—"}</td><td style="text-align:right">${n.salto ? String(n.salto).replace(".", ",") + " ly" : "—"}</td><td>${e_(n.sistema || "—")}${n.estacion ? ` · <span class="almAy">${e_(n.estacion)}</span>` : ""}</td><td class="almAy">${hace_(n.t)}</td></tr>`).join("") + `</table>`
+    : `<p class="almAy">${N.length ? "Ninguna nave con ese filtro." : "Todavía nadie comparte su flota. En el plugin: Settings → CDSN → «Compartir mi flota con el Almirantazgo»."}</p>`;
+  return h + `<div class="almAy" style="margin-top:8px">★ = la nave en la que va ahora. <a href="#" data-a="clOlv">Olvidar la clave en este navegador</a></div>`;
+}
 // ---------- eventos ----------
 function eventos(v) {
   v.addEventListener("input", e => {
@@ -538,6 +577,7 @@ function eventos(v) {
     if (el.id == "almNfT") { const S = ST[TAB], cab = S.L.filter(l => !l.del).slice(0, S._cab).map(l => l.t);
       const cuerpo = el.value.replace(/\s+$/, ""); const sep = cab.length && !cab[cab.length - 1].trim() ? [] : [""]; S.L = [...cab, ...(cuerpo ? [...sep, ...cuerpo.split("\n")] : [])].map(t => ({t}));
       clearTimeout(S._tm); S._tm = setTimeout(ligero, 300); return; }
+    if (el.id == "almFlB") { FL_Q = el.value; clearTimeout(v._tf); v._tf = setTimeout(() => { FL._foco = 1; pinta(); }, 250); return; }
     if (el.id == "almBusArq" || el.id == "almBusMie") { BUSCA[el.id == "almBusArq" ? "arq" : "mie"] = el.value; clearTimeout(v._tb); v._tb = setTimeout(() => { pinta(); const n = $("#" + el.id); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); return; }
     if (el.dataset.i != null && el.dataset.c) { fija(+el.dataset.i, el.dataset.c, el.value);
       if (el.dataset.c == "sys") { const S_ = sisCDSN(); el.classList.toggle("mal", !!el.value && S_.length > 0 && !S_.some(x => x.toLowerCase() == el.value.trim().toLowerCase())); el.classList.toggle("ok", !!el.value && !el.classList.contains("mal")); }
@@ -546,14 +586,18 @@ function eventos(v) {
   v.addEventListener("change", e => { const el = e.target; if (el.id == "ptNo") { PT.cuenta = !el.checked; pinta(); return; } if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); el.classList.toggle("mal", !!el.value && el.value < hoyIso()); ligero(); } });
   v.addEventListener("keydown", e => { if (e.key == "Enter" && /^almImp\d$/.test(e.target.id)) { impAnade(+e.target.id.slice(-1), e.target.value); pinta(); } });
   v.addEventListener("click", async e => {
-    const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel],[data-tog],[data-blk],[data-boff],[data-aj]"); if (!el) return;
+    const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel],[data-tog],[data-blk],[data-boff],[data-aj],[data-flr]"); if (!el) return;
     if (el.tagName == "A") e.preventDefault();
     const S = ST[TAB];
-    if (el.dataset.tab) { TAB = el.dataset.tab; REVISA = null; MSG = ""; pinta(); if (TAB == "parte") parteInfo(); else if (TAB == "aj") ajCarga(); else carga(TAB); return; }
+    if (el.dataset.tab) { TAB = el.dataset.tab; REVISA = null; MSG = ""; pinta(); if (TAB == "parte") parteInfo(); else if (TAB == "aj") ajCarga(); else if (TAB == "flota") flCarga(); else carga(TAB); return; }
     if (el.dataset.del != null) { S.L[+el.dataset.del].del = true; pinta(); return; }
     if (el.dataset.mv != null) { const i = +el.dataset.mv, n = nivDe(S.L, i), nom = S.L[i].t.trim(); S.L[i].del = true; impAnade(n == 1 ? 2 : 1, nom); pinta(); return; }
     if (el.dataset.add) { const x = $("#almImp" + el.dataset.add); impAnade(+el.dataset.add, x && x.value); pinta(); return; }
+    if (el.dataset.flr != null) { FL_R = FL_R === el.dataset.flr ? null : el.dataset.flr; pinta(); return; }
     const a = el.dataset.a;
+    if (a == "clOk") { const x = $("#almClIn"); try { localStorage.setItem(KCL, (x && x.value || "").trim()); } catch (y) {} flCarga(); return; }
+    if (a == "clOlv") { try { localStorage.removeItem(KCL); } catch (y) {} FL = {pide: 1}; pinta(); return; }
+    if (a == "flRec") { flCarga(); return; }
     if (a == "salir") { location.hash = ""; return; }
     if (a == "token") { ST._pideTok = true; pinta(); return; }
     if (a == "tokNo") { ST._pideTok = false; ST._visto = true; pinta(); return; }
