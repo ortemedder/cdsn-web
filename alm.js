@@ -450,10 +450,17 @@ function gcHTML() {
     <div>Este mes<br><b style="font-size:20px">${e_(GCV.m)}</b></div><div>Total<br><b style="font-size:20px">${e_(GCV.t)}</b></div></div>
     <p class="sub"><a href="https://cdsngoatcountercom.goatcounter.com" target="_blank" rel="noopener">Ver el panel completo en GoatCounter ↗</a></p></div>`;
 }
-function ctbAlmHTML() {   // v1.97: pilotos que comparten con el plugin CDSN de EDMC
+function ctbAlmHTML() {   // v1.97: pilotos que comparten con el plugin CDSN de EDMC · v2.04: con sus nombres
   if (typeof ctbPilotos != "function") return "";
   const n = ctbPilotos();
-  return `<div class="almEsp"><b>🤝 Plugin CDSN de EDMC</b><p>${n == null ? "Consultando…" : `<b style="font-size:20px">${n}</b> piloto${n == 1 ? "" : "s"} compartiendo en los últimos 30 días`}</p></div>`;
+  if (n == null) return `<div class="almEsp"><b>🤝 Plugin CDSN de EDMC</b><p>Consultando…</p></div>`;
+  const P = new Map();
+  for (const x of (typeof CTB != "undefined" && CTB && CTB.mes) || []) P.set(x.cmdr, {n: x.n || 0, inf: x.inf || 0});
+  for (const x of (typeof CTB != "undefined" && CTB && CTB.semana) || []) if (!P.has(x.cmdr)) P.set(x.cmdr, {n: 0, inf: 0});
+  const L = [...P.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]));
+  return `<div class="almEsp"><b>🤝 Plugin CDSN de EDMC</b><p><b style="font-size:20px">${n}</b> piloto${n == 1 ? "" : "s"} compartiendo en los últimos 30 días</p>
+${L.length ? `<p>${L.map(([c, o]) => `<b>${e_(c)}</b> <span class="almAy">· ${o.n} acci${o.n == 1 ? "ón" : "ones"}${o.inf ? ` · +${o.inf} inf.` : ""}</span>`).join("<br>")}</p>` : ""}
+<p class="almAy">Solo salen los que tienen activado «Compartir» y han hecho algo por CDSN en 30 días; quien lo tenga instalado sin compartir no se ve.</p></div>`;
 }
 async function ajCarga() {
   AJS = {cargando: true}; pinta(); espCarga(); gcCarga();
