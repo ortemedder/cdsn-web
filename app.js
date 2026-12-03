@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.06";
+const VERSION="v2.07";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.07","03/12/2026",["📌 Almirantazgo: fijar un anuncio para que salga siempre en el recuadro junto al parte"]],
  ["v2.06","03/12/2026",["📰 Anuncios más pequeños, como en un periódico: un recuadro al lado del parte y fajas tipo clasificados (▸ leer más); salen varios a la vez"]],
  ["v2.05","03/12/2026",["🖼 Los anuncios pueden llevar imagen (línea «img: archivo.jpg» en anuncios.txt)","🚽 Nuevo anunciante en La Crónica"]],
  ["v2.04","03/12/2026",["⚙ Almirantazgo: nombres de los pilotos que comparten con el plugin CDSN, y quién lo tiene instalado con qué versión (⚠ si está anticuada)"]],
@@ -1764,7 +1765,7 @@ ${CINTA}${pie}`}
 // v1.68: anuncios.txt -> [{t: titular, s: subtítulo, c: cuerpo, p: pie}]; bloques separados por ---;
 // 1.ª línea = titular, líneas con ~ = subtítulo, «pie:» = pie, el resto = cuerpo (**negrita**). Uno distinto cada día.
 function leeAnuncios(t,todos){return String(t||"").split(/^---\s*$/m).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).map(l=>l.trim()).filter(Boolean)).filter(L=>L.length)
-  .map(L=>{const off=L.some(l=>/^\[off\]$/i.test(l));L=L.filter(l=>!/^\[off\]$/i.test(l));const a={t:L[0]||"",s:"",c:[],p:"",off};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else if(/^img:\s*[\w./-]+\.(jpe?g|png|webp|gif)$/i.test(l)&&!l.includes(".."))a.img=l.slice(4).trim();else a.c.push(l)}return a})
+  .map(L=>{const off=L.some(l=>/^\[off\]$/i.test(l)),fijo=L.some(l=>/^\[fijo\]$/i.test(l));L=L.filter(l=>!/^\[(off|fijo)\]$/i.test(l));const a={t:L[0]||"",s:"",c:[],p:"",off,fijo};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else if(/^img:\s*[\w./-]+\.(jpe?g|png|webp|gif)$/i.test(l)&&!l.includes(".."))a.img=l.slice(4).trim();else a.c.push(l)}return a})
   .filter(a=>a.t&&(todos||!a.off))}   // v1.71: [off] = apagado
 function anuncioHTML(A,i,modo){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.length)return"";const k=i!=null?i%A.length:rot(A.length,"anuncio"),a=A[k];
   const K=`<div class="anK">— ANUNCIO${modo?"":" · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO"} —</div>`,C=a.c.length?`<div class="anC">${a.c.map(negritas).join("<br>")}</div>`:"",P=a.p?`<div class="anP">${negritas(a.p)}</div>`:"";
@@ -1774,7 +1775,11 @@ function anuncioHTML(A,i,modo){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.l
   if(modo=="b")   // v2.06: faja baja estilo clasificados; «leer más» lo despliega entero
     return`<details class="anunc anB" data-an="${k}"><summary>${I("anM")}<span>${K}<b class="anT">${negritas(a.t)}</b>${a.s?` <i>${negritas(a.s)}</i>`:""} <span class="anMas">▸ LEER MÁS</span></span></summary>${I("anI")}${C}${P}</details>`;
   return`<div class="anunc">${K}<div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${I("anI")}${C}${P}</div>`}
-const anuncioN=j=>ANUN.length>j?(rot(ANUN.length,"anuncio")+j)%ANUN.length:null;   // v2.06: varios a la vez, sin repetir
+function anuncioN(j){   // v2.06: varios a la vez, sin repetir · v2.07: los 📌 fijos del almirante van primero (en el recuadro)
+  const n=ANUN.length;if(n<=j)return null;const F=[],R=[];ANUN.forEach((a,i)=>(a.fijo?F:R).push(i));
+  if(!F.length)return(rot(n,"anuncio")+j)%n;
+  const f=F[rot(F.length,"anuncio")],resto=[...F.filter(i=>i!=f),...R];
+  return j==0?f:resto.length?resto[(rot(resto.length,"anuncioR")+j-1)%resto.length]:null}
 // ---------- v1.70: BITÁCORA (panel como el de servicios de las estaciones) ----------
 // bitacora.txt: entradas que empiezan con ---; líneas «clave: valor» (fecha, icono, titulo, sistema, quien, id) y debajo el texto.
 // «# descartada: id» = propuesta automática que el almirante no quiere.
