@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.03";
+const VERSION="v2.04";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.04","03/12/2026",["⚙ Almirantazgo: nombres de los pilotos que comparten con el plugin CDSN, y quién lo tiene instalado con qué versión (⚠ si está anticuada)"]],
  ["v2.03","03/12/2026",["🚀 Almirantazgo: pestaña Flota con las naves que comparten los pilotos desde el plugin (rol, carga, salto y dónde están)"]],
  ["v2.02","03/12/2026",["📡 Cabecera de La Crónica: las novedades se leen bien sobre la banda naranja (tinta oscura; rojo oscuro si hay algo grave)"]],
  ["v2.01","03/12/2026",["📡 Cabecera: «N novedades desde el último parte» con dos antenas que buscan señal cuando hay algo nuevo"]],
