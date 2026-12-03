@@ -17,7 +17,7 @@ const ARCH = {
   arq: {repo: "cdsn-datos", path: "arquitectos.txt", nom: "🏗 Arquitectos", tipo: "arq",
         ayuda: "Quién colonizó cada sistema. Si es un CMDR de CDSN, la web le avisa cuando su sistema está en peligro. «heredado *» = anterior a la colonización. El escucha añade al final los sistemas nuevos."},
   an:  {repo: "cdsn-datos", path: "anuncios.txt", nom: "📢 Anuncios", tipo: "an",
-        ayuda: "Anuncios al final del informe de la IA, uno distinto cada día. Primera línea = titular; una línea con ~ = subtítulo; «pie: …» = pie; «img: archivo.jpg» = imagen (el archivo, subido a cdsn-web); el resto, el texto (**negrita**). --- separa anuncios."},
+        ayuda: "Anuncios al final del informe de la IA, uno distinto cada día. Primera línea = titular; una línea con ~ = subtítulo; «pie: …» = pie; «img: archivo.jpg» = imagen (el archivo, subido a cdsn-web); 📌 Fijar = sale siempre en el recuadro junto al parte (si fijas varios, se turnan); el resto, el texto (**negrita**). --- separa anuncios."},
   bit: {repo: "cdsn-datos", path: "bitacora.txt", nom: "📖 Bitácora", tipo: "bit",
         ayuda: "Anécdotas y efemérides del escuadrón. Arriba, las propuestas automáticas (récords de tráfico, victorias, sistemas nuevos): edítalas si quieres y apruébalas o descártalas. Debajo, escribe anécdotas nuevas. Luego «Revisar y guardar»."},
   mie: {repo: "cdsn-web", path: "miembros.txt", nom: "👥 Miembros", tipo: "mie",
@@ -204,9 +204,11 @@ function prevHTML(txt) {   // v1.69: solo la vista previa · v1.71: con interrup
     const off = /^\s*\[off\]\s*$/mi.test(b), L = b.split("\n").filter(l => !l.trim().startsWith("#") && !/^\s*\[off\]\s*$/i.test(l)).join("\n").trim();
     if (!L) return "";
     let card;
-    if (TAB == "an") { const A = typeof leeAnuncios == "function" ? leeAnuncios(L, true) : []; card = A.length ? `<div style="background:#efe2c4;padding:4px;border-radius:8px">${anuncioHTML(A, 0)}</div>` : ""; }
+    let fij = "";
+    if (TAB == "an") { const A = typeof leeAnuncios == "function" ? leeAnuncios(L, true) : []; card = A.length ? `<div style="background:#efe2c4;padding:4px;border-radius:8px">${anuncioHTML(A, 0)}</div>` : "";
+      const fj = /^\s*\[fijo\]\s*$/mi.test(b); fij = ` <button class="almTog${fj ? " on" : ""}" data-fij="${r}" title="Fijo: sale siempre en el recuadro junto al parte">${fj ? "📌 Fijo" : "📍 Fijar"}</button>`; }
     else { const [t, ...x] = L.split("\n"), xx = x.join("\n").trim(); card = `<div class="fija"><div class="porK">📌 COMUNICADO DEL ALMIRANTE</div><div class="porT">${ng(t)}</div>${xx ? `<div class="porE">${ng(xx).replace(/\n/g, "<br>")}</div>` : ""}</div>`; }
-    return `<div class="almBlk${off ? " almOff" : ""}"><button class="almTog${off ? "" : " on"}" data-blk="${r}">${off ? "⚪ Apagado" : "🟢 Activo"}</button>${card}</div>`;
+    return `<div class="almBlk${off ? " almOff" : ""}"><button class="almTog${off ? "" : " on"}" data-blk="${r}">${off ? "⚪ Apagado" : "🟢 Activo"}</button>${fij}${card}</div>`;
   }).filter(Boolean);
   const act = it.filter(x => !x.includes("almOff")).length;
   if (TAB == "an") return `<b>Vista previa (${act} activo${act == 1 ? "" : "s"} de ${it.length})</b>${it.join("") || '<p class="almAy">Sin anuncios.</p>'}`;
@@ -610,7 +612,7 @@ function eventos(v) {
   v.addEventListener("change", e => { const el = e.target; if (el.id == "ptNo") { PT.cuenta = !el.checked; pinta(); return; } if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); el.classList.toggle("mal", !!el.value && el.value < hoyIso()); ligero(); } });
   v.addEventListener("keydown", e => { if (e.key == "Enter" && /^almImp\d$/.test(e.target.id)) { impAnade(+e.target.id.slice(-1), e.target.value); pinta(); } });
   v.addEventListener("click", async e => {
-    const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel],[data-tog],[data-blk],[data-boff],[data-aj],[data-flr]"); if (!el) return;
+    const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel],[data-tog],[data-blk],[data-fij],[data-boff],[data-aj],[data-flr]"); if (!el) return;
     if (el.tagName == "A") e.preventDefault();
     const S = ST[TAB];
     if (el.dataset.tab) { TAB = el.dataset.tab; REVISA = null; MSG = ""; pinta(); if (TAB == "parte") parteInfo(); else if (TAB == "aj") ajCarga(); else if (TAB == "flota") flCarga(); else carga(TAB); return; }
@@ -639,6 +641,9 @@ function eventos(v) {
     if (a == "cancela") { REVISA = null; pinta(); return; }
     if (a == "sube") { sube(); return; }
     if (el.dataset.tog != null) { const l = ST[TAB].L[+el.dataset.tog]; if (l) { const o = opLee(l.t); o.off = !o.off; l.t = opEsc(o); } pinta(); return; }
+    if (el.dataset.fij != null) { const t = $("#almNfT"); if (!t) return; const B = t.value.split(/^---\s*$/m), r = +el.dataset.fij, b = B[r] || "";   // v2.07: 📌 fijar anuncio
+      B[r] = /^\s*\[fijo\]\s*$/mi.test(b) ? b.replace(/^\s*\[fijo\]\s*\n?/mi, "") : (b.startsWith("\n") ? "\n[fijo]" + b : "[fijo]\n" + b);
+      t.value = B.join("---"); t.dispatchEvent(new Event("input", {bubbles: true})); clearTimeout(ST[TAB]._tm); ligero(); return; }
     if (el.dataset.blk != null) { const t = $("#almNfT"); if (!t) return; const B = t.value.split(/^---\s*$/m), r = +el.dataset.blk, b = B[r] || "";
       B[r] = /^\s*\[off\]\s*$/mi.test(b) ? b.replace(/^\s*\[off\]\s*\n?/mi, "") : (b.startsWith("\n") ? "\n[off]" + b : "[off]\n" + b);
       t.value = B.join("---"); t.dispatchEvent(new Event("input", {bubbles: true})); clearTimeout(ST[TAB]._tm); ligero(); return; }
