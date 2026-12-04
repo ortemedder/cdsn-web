@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.07";
+const VERSION="v2.08";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.08","04/12/2026",["⚔ Contribuciones y Almirantazgo: las bajas en zona de conflicto salen aparte y ya no cuentan como acciones (antes cada baja era una acción y los créditos contaban dos veces)"]],
  ["v2.07","03/12/2026",["📌 Almirantazgo: fijar un anuncio para que salga siempre en el recuadro junto al parte"]],
  ["v2.06","03/12/2026",["📰 Anuncios más pequeños, como en un periódico: un recuadro al lado del parte y fajas tipo clasificados (▸ leer más); salen varios a la vez"]],
  ["v2.05","03/12/2026",["🖼 Los anuncios pueden llevar imagen (línea «img: archivo.jpg» en anuncios.txt)","🚽 Nuevo anunciante en La Crónica"]],
@@ -1451,20 +1452,20 @@ async function pintaCtb(){const v=document.getElementById("vCtb");if(!v)return;
   const n=x=>cr(x||0),ico=t=>(CTB_T[t]||["•",t])[0];
   // ranking: semana viene por cmdr+tipo, se junta por cmdr
   const R=new Map();
-  if(CTB_P=="semana")for(const x of CTB.semana||[]){const o=R.get(x.cmdr)||{cmdr:x.cmdr,n:0,v:0,inf:0,tipos:{}};o.n+=x.n;o.v+=x.v||0;o.inf+=x.inf||0;o.tipos[x.tipo]=(o.tipos[x.tipo]||0)+x.n;R.set(x.cmdr,o)}
+  if(CTB_P=="semana")for(const x of CTB.semana||[]){const o=R.get(x.cmdr)||{cmdr:x.cmdr,n:0,v:0,inf:0,bajas:0,tipos:{}};if(x.tipo=="zc")o.bajas+=x.n;else{o.n+=x.n;o.v+=x.v||0}o.inf+=x.inf||0;o.tipos[x.tipo]=(o.tipos[x.tipo]||0)+x.n;R.set(x.cmdr,o)}
   else for(const x of CTB.mes||[])R.set(x.cmdr,{...x,tipos:null});
-  const L=[...R.values()].sort((a,b)=>b.inf-a.inf||b.n-a.n||b.v-a.v);
-  const tot=L.reduce((a,x)=>({n:a.n+x.n,inf:a.inf+x.inf,v:a.v+(x.v||0)}),{n:0,inf:0,v:0});
+  const L=[...R.values()].sort((a,b)=>b.inf-a.inf||b.n-a.n||b.v-a.v||(b.bajas||0)-(a.bajas||0));
+  const tot=L.reduce((a,x)=>({n:a.n+x.n,inf:a.inf+x.inf,v:a.v+(x.v||0),b:a.b+(x.bajas||0)}),{n:0,inf:0,v:0,b:0});
   const med=i=>["🥇","🥈","🥉"][i]||`${i+1}.`;
   const S=CTB.sistemas||[],U=CTB.ultimas||[];
   v.innerHTML=`<div class="cons" style="max-width:1100px"><h3>🤝 Contribuciones a Caballeros de Sion</h3>
 <p>Lo que hacen <b>a favor de CDSN</b> los comandantes que usan el <b>plugin CDSN de EDMC</b> con «Compartir» activado: misiones con influencia, comercio y minería en estaciones de CDSN, bonos, recompensas, datos de exploración y combate. Solo se envía la acción, el sistema donde se hizo y el nombre del CMDR; nunca por dónde vuela.</p>
 <div class="ctl" style="padding:0 0 8px"><button class="ctbP${CTB_P=="semana"?" on":""}" data-p="semana">Últimos 7 días</button> <button class="ctbP${CTB_P=="mes"?" on":""}" data-p="mes">Últimos 30 días</button></div>
-<p><b>${L.length}</b> piloto${L.length==1?"":"s"} · <b>${tot.n}</b> acci${tot.n==1?"ón":"ones"} · <b>+${tot.inf}</b> de influencia · <b>${n(tot.v)}</b> Cr</p>
-${L.length?`<table class="ctbT"><tr><th></th><th>Comandante</th><th>Acciones</th><th>Influencia</th><th>Créditos</th></tr>${L.map((x,i)=>`<tr><td>${med(i)}</td><td>${AV(x.cmdr,24)} <b>${esc(x.cmdr)}</b>${x.tipos?`<div class="sub">${Object.entries(x.tipos).map(([t,k])=>`${ico(t)} ${k}`).join(" · ")}</div>`:""}</td><td>${x.n}</td><td>+${x.inf||0}</td><td>${n(x.v)}</td></tr>`).join("")}</table>`:`<p class="sub">Todavía no hay contribuciones en este periodo.</p>`}
-${S.length?`<h3 style="margin-top:16px">🌌 Dónde se empuja (7 días)</h3><table class="ctbT"><tr><th>Sistema</th><th>Acciones</th><th>Influencia</th><th>Pilotos</th></tr>${S.map(x=>`<tr data-s="${esc(x.sistema)}" style="cursor:pointer"><td>${esc(x.sistema)}</td><td>${x.n}</td><td>+${x.inf||0}</td><td>${x.c}</td></tr>`).join("")}</table>`:""}
+<p><b>${L.length}</b> piloto${L.length==1?"":"s"} · <b>${tot.n}</b> acci${tot.n==1?"ón":"ones"} · <b>+${tot.inf}</b> de influencia · <b>${n(tot.v)}</b> Cr${tot.b?` · ⚔ <b>${tot.b}</b> baja${tot.b==1?"":"s"} en ZC`:""}</p>
+${L.length?`<table class="ctbT"><tr><th></th><th>Comandante</th><th>Acciones</th><th>Influencia</th><th>Créditos</th><th>⚔ Bajas ZC</th></tr>${L.map((x,i)=>`<tr><td>${med(i)}</td><td>${AV(x.cmdr,24)} <b>${esc(x.cmdr)}</b>${x.tipos?`<div class="sub">${Object.entries(x.tipos).map(([t,k])=>`${ico(t)} ${k}`).join(" · ")}</div>`:""}</td><td>${x.n}</td><td>+${x.inf||0}</td><td>${n(x.v)}</td><td>${x.bajas||""}</td></tr>`).join("")}</table>`:`<p class="sub">Todavía no hay contribuciones en este periodo.</p>`}
+${S.length?`<h3 style="margin-top:16px">🌌 Dónde se empuja (7 días)</h3><table class="ctbT"><tr><th>Sistema</th><th>Acciones</th><th>Influencia</th><th>⚔ Bajas ZC</th><th>Pilotos</th></tr>${S.map(x=>`<tr data-s="${esc(x.sistema)}" style="cursor:pointer"><td>${esc(x.sistema)}</td><td>${x.n}</td><td>+${x.inf||0}</td><td>${x.bajas||""}</td><td>${x.c}</td></tr>`).join("")}</table>`:""}
 ${U.length?`<h3 style="margin-top:16px">🕑 Últimas acciones</h3><div class="ctbU">${U.map(x=>`<div><span class="sub">${hace(x.t)}</span> ${ico(x.tipo)} <b>${esc(x.cmdr)}</b> · ${esc((CTB_T[x.tipo]||["",x.tipo])[1])}${x.sistema?` en <span data-s="${esc(x.sistema)}" style="cursor:pointer;text-decoration:underline dotted">${esc(x.sistema)}</span>`:""}${x.inf?` · <b>+${x.inf}</b> inf.`:""}${x.valor?` · ${n(x.valor)} Cr`:""}</div>`).join("")}</div>`:""}
-<p class="sub" style="margin-top:12px">${Object.values(CTB_T).map(([i,t])=>`${i} ${t}`).join(" · ")}. Datos de hace ${hace(CTB.t)} (se actualizan cada 5 min). ¿Quieres aparecer aquí? Instala el plugin CDSN de EDMC y pide la clave al almirante.</p></div>`;
+<p class="sub" style="margin-top:12px">${Object.values(CTB_T).map(([i,t])=>`${i} ${t}`).join(" · ")}. ⚔ Cada baja en zona de conflicto sale aparte y no cuenta como acción; los bonos cuentan al cobrarlos. Datos de hace ${hace(CTB.t)} (se actualizan cada 5 min). ¿Quieres aparecer aquí? Instala el plugin CDSN de EDMC y pide la clave al almirante.</p></div>`;
   v.querySelectorAll(".ctbP").forEach(b=>b.onclick=()=>{CTB_P=b.dataset.p;pintaCtb()});
   v.onclick=e=>{const s_=e.target.closest("[data-s]");if(s_&&D&&D.sistemas&&Object.values(D.sistemas).some(s=>s.sys==s_.dataset.s))abreFicha(s_.dataset.s)}}
 // ---------- v1.22: pestaña Arquitectos (arquitectos.txt de cdsn-datos, a mano) ----------

@@ -457,12 +457,12 @@ function ctbAlmHTML() {   // v1.97: pilotos que comparten con el plugin CDSN de 
   const n = ctbPilotos();
   if (n == null) return `<div class="almEsp"><b>🤝 Plugin CDSN de EDMC</b><p>Consultando…</p></div>`;
   const P = new Map();
-  for (const x of (typeof CTB != "undefined" && CTB && CTB.mes) || []) P.set(x.cmdr, {n: x.n || 0, inf: x.inf || 0});
-  for (const x of (typeof CTB != "undefined" && CTB && CTB.semana) || []) if (!P.has(x.cmdr)) P.set(x.cmdr, {n: 0, inf: 0});
-  const L = [...P.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]));
+  for (const x of (typeof CTB != "undefined" && CTB && CTB.mes) || []) P.set(x.cmdr, {n: x.n || 0, inf: x.inf || 0, bajas: x.bajas || 0});
+  for (const x of (typeof CTB != "undefined" && CTB && CTB.semana) || []) if (!P.has(x.cmdr)) P.set(x.cmdr, {n: 0, inf: 0, bajas: 0});
+  const L = [...P.entries()].sort((a, b) => b[1].inf - a[1].inf || b[1].n - a[1].n || b[1].bajas - a[1].bajas || a[0].localeCompare(b[0]));
   return `<div class="almEsp"><b>🤝 Plugin CDSN de EDMC</b><p><b style="font-size:20px">${n}</b> piloto${n == 1 ? "" : "s"} compartiendo en los últimos 30 días</p>
-${L.length ? `<p>${L.map(([c, o]) => `<b>${e_(c)}</b> <span class="almAy">· ${o.n} acci${o.n == 1 ? "ón" : "ones"}${o.inf ? ` · +${o.inf} inf.` : ""}</span>`).join("<br>")}</p>` : ""}
-<p class="almAy">Solo salen los que tienen activado «Compartir» y han hecho algo por CDSN en 30 días.</p>${instHTML()}</div>`;
+${L.length ? `<p>${L.map(([c, o]) => `<b>${e_(c)}</b> <span class="almAy">· ${o.n} acci${o.n == 1 ? "ón" : "ones"}${o.inf ? ` · +${o.inf} inf.` : ""}${o.bajas ? ` · ⚔ ${o.bajas} baja${o.bajas == 1 ? "" : "s"} en ZC` : ""}</span>`).join("<br>")}</p>` : ""}
+<p class="almAy">Solo salen los que tienen activado «Compartir» y han hecho algo por CDSN en 30 días. Las bajas en zona de conflicto van aparte: no cuentan como acciones (los bonos cuentan al cobrarlos).</p>${instHTML()}</div>`;
 }
 // v2.04: quién lo tiene instalado (avisa el plugin ≥ 0.2.9 con clave puesta; lo leen almirante y estado mayor)
 let INST = null;
