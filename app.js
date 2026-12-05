@@ -1,5 +1,5 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.08";
+const VERSION="v2.09";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
@@ -472,30 +472,41 @@ function zona(){
   return`<details><summary class="pps">Powerplay alrededor: ${Z.length} sistemas a menos de 20 ly de los nuestros (toca para ver)</summary><div class="tw" style="padding:6px 0 20px"><table style="min-width:600px"><tr><th>Sistema</th><th>Potencia</th><th>Estado</th><th class=num>Progreso</th><th>Presentes</th><th class=num>Dato</th></tr>`+
    Z.map(([n,z])=>`<tr><td>${esc(n)}${CP(n)}</td><td>${z.pot?ppNom(z.pot):"—"}</td><td>${esc(PPE[z.est]||z.est||"—")}</td><td class=num>${pct(z.prog)}</td><td class=sub>${(z.pots||[]).map(esc).join(", ")}</td><td class="num sub">${hace(z.t)}</td></tr>`).join("")+"</table></div</details>";
 }
-async function carga(){
+// v2.09: los datos se piden con «no-cache»: GitHub solo manda el fichero si ha cambiado (si no, responde «sin cambios» y se usa la copia).
+//        Antes se ponía ?hora en la dirección y se bajaba entero cada vez (faccion.json ≈ 1,25 MB).
+const fresco=u=>fetch(u,{cache:"no-cache"});
+let CARGANDO=null,CARGA_T=0;
+function carga(){if(CARGANDO)return CARGANDO;CARGANDO=carga2().finally(()=>{CARGANDO=null;CARGA_T=Date.now()});return CARGANDO}   // v2.09: nunca dos cargas a la vez
+async function carga2(){
   try{
-    D=await fetch(DATOS+"?"+Date.now()).then(r=>r.json());AMZ=amenazas();
-    try{await cargaAnq()}catch(x){}   // v1.27: overlaps para la resistencia
-    try{await cargaParte()}catch(x){}  // v1.28: parte del dia (IA)
-    try{const t=await fetch(FIJA_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");   // las lineas con # no salen; --- separa noticias
-      FIJA=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
-        .map(b=>{const[a,...r]=b.split("\n");return[a.trim(),r.join("\n").trim()]})}catch(x){}
-    try{const j=await fetch(AJ_URL+"?"+Date.now()).then(r=>r.ok?r.json():{});AJ=j||{}}catch(x){}   // v1.71
-    try{const t=await fetch(ANUN_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");ANUN=leeAnuncios(t)}catch(x){}   // v1.68
-    try{const t=await fetch(BIT_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");BIT=leeBitacora(t).E.filter(e=>!e.off)}catch(x){}   // v1.70; v1.71: sin las apagadas
-    try{const j=await fetch(HIST_URL+"?"+Date.now()).then(r=>r.ok?r.json():null);if(j&&j.rivales)HIS=j}catch(x){}
-    try{const t=await fetch(ARQ_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");const A={};
-      for(const l of t.split("\n")){if(l.trim().startsWith("#"))continue;const i=l.indexOf("=");if(i<1)continue;const k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(k&&v)A[k.toLowerCase()]=v}
-      ARQ=A}catch(x){}
-    try{const t=await fetch(IMP_URL+"?"+Date.now()).then(r=>r.ok?r.text():"");   // v1.31: un sistema por linea; # = comentario
-      const M=new Map();let nv=1;for(const l of t.split("\n")){const x=l.trim();if(!x||x.startsWith("#"))continue;
-        const m=x.match(/^\[\s*nivel\s*(\d+)\s*\]$/i);if(m){nv=+m[1];continue}M.set(x.toLowerCase(),nv)}
-      IMP=M}catch(x){}
-    try{const r=await fetch(ALR_URL+"?"+Date.now());if(r.ok)ALR=await r.json()}catch(x){}   // v1.43
-    try{const r=await fetch(EXTRA_URL+"?"+Date.now());if(r.ok)EXTRA=(await r.json()).noticias||[]}catch(x){}   // v1.45
-    try{const t=await fetch("miembros.txt?"+Date.now()).then(r=>r.ok?r.text():"");const M=new Map();
-      for(const l of t.split("\n")){const n=l.trim();if(n&&!n.startsWith("#"))M.set(n.toLowerCase(),n)}
-      if(M.size)MIEM=M}catch(x){}
+    // v2.09: todo se pide a la vez (antes, uno detrás de otro)
+    const pD=fresco(DATOS).then(r=>r.json());
+    const T=(u,f)=>fresco(u).then(r=>r.ok?r.text():"").then(f).catch(()=>{});   // fichero de texto -> f(texto); si falla, se deja lo de antes
+    const J=(u,f)=>fresco(u).then(r=>r.ok?r.json():null).then(j=>{if(j!=null)f(j)}).catch(()=>{});
+    const resto=Promise.all([
+      cargaAnq().catch(()=>{}),   // v1.27: overlaps para la resistencia
+      cargaParte().catch(()=>{}),  // v1.28: parte del dia (IA)
+      T(FIJA_URL,t=>{   // las lineas con # no salen; --- separa noticias
+        FIJA=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
+          .map(b=>{const[a,...r]=b.split("\n");return[a.trim(),r.join("\n").trim()]})}),
+      fresco(AJ_URL).then(r=>r.ok?r.json():{}).then(j=>{AJ=j||{}}).catch(()=>{}),   // v1.71
+      T(ANUN_URL,t=>{ANUN=leeAnuncios(t)}),   // v1.68
+      T(BIT_URL,t=>{BIT=leeBitacora(t).E.filter(e=>!e.off)}),   // v1.70; v1.71: sin las apagadas
+      J(HIST_URL,j=>{if(j.rivales)HIS=j}),
+      T(ARQ_URL,t=>{const A={};
+        for(const l of t.split("\n")){if(l.trim().startsWith("#"))continue;const i=l.indexOf("=");if(i<1)continue;const k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(k&&v)A[k.toLowerCase()]=v}
+        ARQ=A}),
+      T(IMP_URL,t=>{   // v1.31: un sistema por linea; # = comentario
+        const M=new Map();let nv=1;for(const l of t.split("\n")){const x=l.trim();if(!x||x.startsWith("#"))continue;
+          const m=x.match(/^\[\s*nivel\s*(\d+)\s*\]$/i);if(m){nv=+m[1];continue}M.set(x.toLowerCase(),nv)}
+        IMP=M}),
+      J(ALR_URL,j=>{ALR=j}),   // v1.43
+      J(EXTRA_URL,j=>{EXTRA=j.noticias||[]}),   // v1.45
+      T("miembros.txt",t=>{const M=new Map();
+        for(const l of t.split("\n")){const n=l.trim();if(n&&!n.startsWith("#"))M.set(n.toLowerCase(),n)}
+        if(M.size)MIEM=M})]);
+    D=await pD;AMZ=amenazas();
+    await resto;
     revisaFija();
     const e=D.eddn||null;
     const sub=D.t?hace(D.t):"—", viejo=D.t&&now()-D.t>3600;
@@ -510,7 +521,7 @@ document.getElementById("tb").onclick=e=>{if(e.target.dataset.fav!=null){cambiaF
 for(const id of["q","fc","fa","ff"])document.getElementById(id).oninput=pinta;
 const t0=Date.now();
 function quitaArranque(){const a=document.getElementById("arranque");if(!a)return;setTimeout(()=>{a.style.opacity=0;setTimeout(()=>a.remove(),700)},Math.max(0,3500-(Date.now()-t0)))}
-carga().finally(quitaArranque);setTimeout(quitaArranque,8000);setInterval(carga,300000);
+carga().finally(quitaArranque);setTimeout(quitaArranque,8000);setInterval(()=>{if(!document.hidden)carga()},300000);   // v2.09: con la web en segundo plano no descarga
 
 // ---------- RADAR (igual que el de la pantalla del ESP32) ----------
 // leyenda del radar: abierta la primera vez, luego recuerda si la cerraste
@@ -865,7 +876,7 @@ let aviso=null;const bi=document.getElementById("instalar");
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();aviso=e;bi.style.display="inline-block"});
 bi.onclick=async()=>{if(!aviso)return;aviso.prompt();await aviso.userChoice;aviso=null;bi.style.display="none"};
 addEventListener("appinstalled",()=>{bi.style.display="none"});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)carga()});   // al volver a la app, datos nuevos
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-CARGA_T>60e3)carga()});   // v2.09: no repite si acaba de cargar (menos de 1 min)   // al volver a la app, datos nuevos
 // ---------- pestaña Powerplay ----------
 const PPE={Exploited:"Explotado",Fortified:"Fortificado",Stronghold:"Bastión",Unoccupied:"Sin ocupar"};
 const PPC={"Jerome Archer":"#d0402a","Li Yong-Rui":"#3fb6e0","Edmund Mahon":"#5adc78","Aisling Duval":"#5aaaff","Zemina Torval":"#3a7bd5",
@@ -1507,7 +1518,7 @@ function pintaCon(){const v=document.getElementById("vCon");if(!v)return;const S
 const ANQ_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/anarquicos.json";
 var ANQ=null,ANQ_T=0,ANQ_CARGANDO=false,ANQ_Q="",ANQ_MODO="nuestro",ANQ_L=false,ANQ_AB=new Set();
 async function cargaAnq(){if(ANQ_CARGANDO||(ANQ&&Date.now()-ANQ_T<30*60e3))return;ANQ_CARGANDO=true;
-  try{const r=await fetch(ANQ_URL+"?"+Date.now());if(r.ok){ANQ=await r.json();ANQ_T=Date.now()}}catch(e){}
+  try{const r=await fresco(ANQ_URL);if(r.ok){ANQ=await r.json();ANQ_T=Date.now()}}catch(e){}
   ANQ_CARGANDO=false;if(!document.getElementById("vAnq").hidden)pintaAnq()}
 function anqEsNuevo(a){return!!(ANQ&&a.primero>0&&(ANQ.t-a.primero)<(ANQ.dias_nuevo||7)*86400)}
 const ANQ_EST={War:"Guerra",CivilWar:"Guerra civil",Election:"Elecciones",Boom:"Auge",Bust:"Crisis",CivilUnrest:"Disturbios",Famine:"Hambruna",Outbreak:"Epidemia",Lockdown:"Confinamiento",Retreat:"Retirada",Expansion:"Expansión",Investment:"Inversión",PirateAttack:"Ataque pirata",Drought:"Sequía",Blight:"Plaga",InfrastructureFailure:"Fallo de infraestructura",NaturalDisaster:"Desastre natural",PublicHoliday:"Festivo",Terrorism:"Terrorismo",None:"",null:""};
@@ -1730,13 +1741,13 @@ function botonCro(){const b=document.getElementById("fabCro"),pt=document.getEle
   if(pt)pt.hidden=!pn}
 document.getElementById("fabCro").onclick=()=>{vista("cro");scrollTo(0,0)};
 document.getElementById("logoCro").onclick=()=>{vista("cro");scrollTo(0,0)};
-setInterval(()=>{cargaParte().then(botonCro)},10*60e3);setTimeout(()=>{cargaParte().then(botonCro)},4000);
+setInterval(()=>{if(!document.hidden)cargaParte().then(botonCro)},10*60e3);setTimeout(()=>{cargaParte().then(botonCro)},4000);
 // ---------- v1.28: Parte del dia (IA, cronica_ia.json de cdsn-datos; lo escribe tools/cronica.py a las 15:00) ----------
 const PARTE_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/cronica_ia.json";
 var PARTE=null,PARTE_T=0,PARTE_M="",PARTE_ANT="";
 const PARTE_NOM={haiku:"Claude Haiku 5.5",sonnet:"Claude Sonnet 5.5",opus:"Claude Opus 5.5"};
 async function cargaParte(){if(PARTE&&Date.now()-PARTE_T<10*60e3)return;
-  try{const r=await fetch(PARTE_URL+"?"+Date.now());if(r.ok){PARTE=await r.json();PARTE_T=Date.now()}}catch(e){}}
+  try{const r=await fresco(PARTE_URL);if(r.ok){PARTE=await r.json();PARTE_T=Date.now()}}catch(e){}}
 function partesVisibles(){return((PARTE||{}).partes||[]).filter(p=>(p.publicar_t||0)<=now())}
 function parteHoy(){const P=partesVisibles();if(!P.length)return null;
   const f=P.map(p=>p.fecha).sort().pop(),T=P.filter(p=>p.fecha==f);
@@ -1909,7 +1920,7 @@ addEventListener("hashchange",almRuta);almRuta();
 // ---------- v1.67: aviso de NUEVA VERSIÓN (satélite emitiendo). Mira cada 10 min y al volver a la app ----------
 let NVV="";
 async function miraVersion(){if(document.hidden||NVV||!ON("nueva_version"))return;
-  try{const t=await(await fetch("app.js?nv="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const VERSION="(v[\d.]+)"/);
+  try{const t=await(await fetch("app.js",{cache:"no-cache"})).text();   // v2.09: solo se baja si ha cambiadoconst m=t.match(/const VERSION="(v[\d.]+)"/);
     if(m&&m[1]!=VERSION){NVV=m[1];const b=document.createElement("button");b.id="nuevaV";b.innerHTML=`<span class="sat">🛰<i></i><i></i><i></i></span><span><b>Nueva versión ${esc(NVV)}</b><br><small>toca para actualizar</small></span>`;
       b.onclick=async()=>{b.disabled=true;b.querySelector("small").textContent="actualizando…";
         try{await Promise.all(["./","index.html","app.js","alm.js","sw.js"].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})));   // v1.73: renueva también la caché del navegador
