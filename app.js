@@ -1,5 +1,5 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.09";
+const VERSION="v2.09.1";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
@@ -1920,7 +1920,7 @@ addEventListener("hashchange",almRuta);almRuta();
 // ---------- v1.67: aviso de NUEVA VERSIÓN (satélite emitiendo). Mira cada 10 min y al volver a la app ----------
 let NVV="";
 async function miraVersion(){if(document.hidden||NVV||!ON("nueva_version"))return;
-  try{const t=await(await fetch("app.js",{cache:"no-cache"})).text();   // v2.09: solo se baja si ha cambiadoconst m=t.match(/const VERSION="(v[\d.]+)"/);
+  try{const t=await(await fetch("app.js",{cache:"no-cache"})).text();const m=t.match(/const VERSION="(v[\d.]+)"/);
     if(m&&m[1]!=VERSION){NVV=m[1];const b=document.createElement("button");b.id="nuevaV";b.innerHTML=`<span class="sat">🛰<i></i><i></i><i></i></span><span><b>Nueva versión ${esc(NVV)}</b><br><small>toca para actualizar</small></span>`;
       b.onclick=async()=>{b.disabled=true;b.querySelector("small").textContent="actualizando…";
         try{await Promise.all(["./","index.html","app.js","alm.js","sw.js"].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})));   // v1.73: renueva también la caché del navegador
