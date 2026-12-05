@@ -3,6 +3,7 @@ const VERSION="v2.08";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.08","05/12/2026",["🗒 La Crónica: nueva hoja «Tablón de anuncios» con todos los anuncios donde salen comandantes de CDSN, clavados en un corcho; al tocar uno se abre el original a tamaño completo"]],
  ["v2.08","04/12/2026",["⚔ Contribuciones y Almirantazgo: las bajas en zona de conflicto salen aparte y ya no cuentan como acciones (antes cada baja era una acción y los créditos contaban dos veces)"]],
  ["v2.07","03/12/2026",["📌 Almirantazgo: fijar un anuncio para que salga siempre en el recuadro junto al parte"]],
  ["v2.06","03/12/2026",["📰 Anuncios más pequeños, como en un periódico: un recuadro al lado del parte y fajas tipo clasificados (▸ leer más); salen varios a la vez"]],
@@ -308,7 +309,7 @@ const CRITF=/DECISIVO|DERROTA|RETIRADA INMINENTE|^RETIRADA$|POSIBLE ATAQUE|^HUEC
 function flashes(){if(!D)return[];return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&nivImp(s.sys)&&now()-(s.t||0)<6*3600&&!opDe(s.sys))
   .map(s=>[s,alerta(s)]).filter(([s,a])=>a[0]==2&&CRITF.test(a[1]||"")).sort((x,y)=>nivImp(x[0].sys)-nivImp(y[0].sys))}
 // v1.54: sello SIN NOVEDAD en las secciones vacías de La Crónica (verde donde no tener noticias es buena noticia)
-const SINNOV={"":["SIN NOVEDAD","Nada que contar por ahora. Buena señal."],cronica:["SIN COMUNICADOS","El almirante guarda silencio."],
+const SINNOV={"":["SIN NOVEDAD","Nada que contar por ahora. Buena señal."],tablon:["TABLÓN VACÍO","Ningún anuncio con comandantes de CDSN por ahora."],cronica:["SIN COMUNICADOS","El almirante guarda silencio."],
   conflictos:["SIN NOVEDAD EN EL FRENTE","Ni un disparo. Las armas, enfundadas.",1],expansion:["SIN MOVIMIENTOS","Nadie hace las maletas hoy."],
   vecindario:["CIELO DESPEJADO","Los vecinos duermen."],oportunidad:["SIN HUECOS","Ninguna puerta abierta. Paciencia, caballero."],
   obras:["OBRAS PARADAS","Las grúas descansan."],estaciones:["TODO EN PIE","Estaciones intactas y con las luces encendidas."],
@@ -1209,7 +1210,7 @@ function pintaGra(){
 // v1.80: obra terminada en un sistema de un arquitecto de CDSN: enhorabuena (siempre la misma para cada noticia)
 const ENHORA=["¡Enhorabuena, @!","¡Gran trabajo, @!","¡Obra enorme, @!","¡Magnífico, @!","¡Bien hecho, @!","¡Espléndido, @!","¡Formidable, @!","¡Impresionante, @!","¡Chapó, @!","¡Honor a @, constructor de Sion!"];
 // D.noticias = [[hora, texto, seccion, urgente, sistema], ...] (las 300 ultimas, la mas nueva al final)
-const SECS=[["","Todas"],["cronica","📌 Almirante"],["conflictos","⚔ Conflictos"],["expansion","🛸 Expansión"],["vecindario","🔭 Vecindario"],["oportunidad","🎯 Oportunidades"],["obras","🏗 Obras"],["estaciones","🏢 Estaciones"],["poblacion","👥 Población"],["actividad","📈 Actividad"],["thargoides","👾 Thargoides"],["resumen","📊 Resúmenes"],["bitacora","📖 Bitácora"]];
+const SECS=[["","Todas"],["cronica","📌 Almirante"],["conflictos","⚔ Conflictos"],["expansion","🛸 Expansión"],["vecindario","🔭 Vecindario"],["oportunidad","🎯 Oportunidades"],["obras","🏗 Obras"],["estaciones","🏢 Estaciones"],["poblacion","👥 Población"],["actividad","📈 Actividad"],["thargoides","👾 Thargoides"],["resumen","📊 Resúmenes"],["bitacora","📖 Bitácora"],["tablon","🗒 Tablón de anuncios"]];
 let CS="";   // seccion elegida
 const negritas=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")   // v1.99: y los enlaces https:// se pueden tocar
   .replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\//,"")}</a>`);
@@ -1268,11 +1269,12 @@ function pintaCro(){
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
     h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()}   // v1.30: el comunicado del almirante, justo debajo del informe
-  h+=`<div class="vper csec">${SECS.filter(([k])=>k!="bitacora"||ON("bitacora")).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
-  const L0=CS=="bitacora"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
+  h+=`<div class="vper csec">${SECS.filter(([k])=>(k!="bitacora"||ON("bitacora"))&&(k!="tablon"||tablonA().length)).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
+  const L0=CS=="bitacora"||CS=="tablon"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
   const lim=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-2);return d.getTime()/1000})(),L=CRO_TODO?L0:L0.filter(n=>n[0]>=lim),viejas=L0.length-L.length;
-  if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
+  if(CS=="tablon")h+=tablonHTML();   // v2.08
+  else if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
   else if(!L.length)h+=sinNovedad(CS);
   else{h+=`<div class="crol">`;let dia="";
     let nd=0;for(const n of L){const d=diaTit(n[0]);if(d!=dia){dia=d;if(++nd==2&&anuncioN(2)!=null&&ON("anuncios"))h+=anuncioHTML(null,anuncioN(2),"b");h+=`<div class="crod"><img src="icon-192.png" alt="">${esc(d.charAt(0).toUpperCase()+d.slice(1))}</div>`}
@@ -1766,7 +1768,7 @@ ${CINTA}${pie}`}
 // v1.68: anuncios.txt -> [{t: titular, s: subtítulo, c: cuerpo, p: pie}]; bloques separados por ---;
 // 1.ª línea = titular, líneas con ~ = subtítulo, «pie:» = pie, el resto = cuerpo (**negrita**). Uno distinto cada día.
 function leeAnuncios(t,todos){return String(t||"").split(/^---\s*$/m).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).map(l=>l.trim()).filter(Boolean)).filter(L=>L.length)
-  .map(L=>{const off=L.some(l=>/^\[off\]$/i.test(l)),fijo=L.some(l=>/^\[fijo\]$/i.test(l));L=L.filter(l=>!/^\[(off|fijo)\]$/i.test(l));const a={t:L[0]||"",s:"",c:[],p:"",off,fijo};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else if(/^img:\s*[\w./-]+\.(jpe?g|png|webp|gif)$/i.test(l)&&!l.includes(".."))a.img=l.slice(4).trim();else a.c.push(l)}return a})
+  .map(L=>{const off=L.some(l=>/^\[off\]$/i.test(l)),fijo=L.some(l=>/^\[fijo\]$/i.test(l));L=L.filter(l=>!/^\[(off|fijo)\]$/i.test(l));const a={t:L[0]||"",s:"",c:[],p:"",off,fijo};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else if(/^img:\s*[\w./-]+\.(jpe?g|png|webp|gif)$/i.test(l)&&!l.includes(".."))a.img=l.slice(4).trim();else if(/^cmdrs?:/i.test(l))a.cm=l.replace(/^cmdrs?:/i,"").split(/[,·]/).map(x=>x.trim()).filter(Boolean);else a.c.push(l)}return a})
   .filter(a=>a.t&&(todos||!a.off))}   // v1.71: [off] = apagado
 function anuncioHTML(A,i,modo){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.length)return"";const k=i!=null?i%A.length:rot(A.length,"anuncio"),a=A[k];
   const K=`<div class="anK">— ANUNCIO${modo?"":" · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO"} —</div>`,C=a.c.length?`<div class="anC">${a.c.map(negritas).join("<br>")}</div>`:"",P=a.p?`<div class="anP">${negritas(a.p)}</div>`:"";
@@ -1776,6 +1778,24 @@ function anuncioHTML(A,i,modo){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.l
   if(modo=="b")   // v2.06: faja baja estilo clasificados; «leer más» lo despliega entero
     return`<details class="anunc anB" data-an="${k}"><summary>${I("anM")}<span>${K}<b class="anT">${negritas(a.t)}</b>${a.s?` <i>${negritas(a.s)}</i>`:""} <span class="anMas">▸ LEER MÁS</span></span></summary>${I("anI")}${C}${P}</details>`;
   return`<div class="anunc">${K}<div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${I("anI")}${C}${P}</div>`}
+
+// ---------- v2.08: 🗒 Tablón de anuncios: los anuncios donde salen comandantes de CDSN, clavados en un corcho ----------
+function cmdrsAn(a){rxCmdr();const S=new Map();(a.cm||[]).forEach(n=>S.set(n.toLowerCase(),MIEM.get(n.toLowerCase())||n));
+  if(RXC){const t=sinMarcas([a.t,a.s,...a.c].join(" "));RXC.lastIndex=0;let m;while((m=RXC.exec(t)))S.set(m[2].toLowerCase(),CM_NOM.get(m[2].toLowerCase().replace(/\s+/g," "))||m[2])}
+  return[...S.values()]}
+function tablonA(){return ANUN.map((a,i)=>({a,i,c:cmdrsAn(a)})).filter(x=>x.c.length)}
+function tablonHTML(){const T=tablonA();if(!T.length)return sinNovedad("tablon");
+  const g=i=>((i*37)%7-3)*.6;   // inclinación de cada hoja, siempre la misma
+  return`<div class="tabl"><div class="tablK">🗒 TABLÓN DE ANUNCIOS · LOS COMANDANTES DE CDSN EN LA PRENSA</div>${T.map((x,j)=>`<div class="tabH" data-tbl="${x.i}" style="transform:rotate(${g(j)}deg)"><span class="tabC">📌</span>${x.a.img?`<img src="${esc(x.a.img)}" alt="${esc(sinMarcas(x.a.t))}" loading="lazy">`:""}<b>${negritas(x.a.t)}</b>${x.a.s?`<i>${negritas(x.a.s)}</i>`:""}<span class="tabN">${x.c.map(n=>`<span class="tabP">${esc(n)}</span>`).join("")}</span></div>`).join("")}</div>`}
+// v2.08: al tocar un anuncio del tablón, sale el original: el dibujo a tamaño completo (…-hd.jpg si existe) y el anuncio entero
+function tablonAbre(i){const a=ANUN[i];if(!a)return;let v=document.getElementById("tabLB");if(!v){v=document.createElement("div");v.id="tabLB";document.body.appendChild(v)}
+  const hd=a.img?a.img.replace(/(\.\w+)$/,"-hd$1"):"";
+  v.innerHTML=`<div class="tabLBc"><button class="tabX" aria-label="Cerrar">✕</button>${a.img?`<img src="${esc(hd)}" data-lo="${esc(a.img)}" alt="${esc(sinMarcas(a.t))}">`:""}${anuncioHTML([{...a,img:""}],0)}</div>`;
+  const im=v.querySelector("img");if(im)im.onerror=()=>{if(im.src.indexOf(im.dataset.lo)<0)im.src=im.dataset.lo};
+  v.hidden=false;document.body.style.overflow="hidden"}
+document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("[data-tbl]");if(c&&c.closest(".tabl")){tablonAbre(+c.dataset.tbl);return}
+  const v=document.getElementById("tabLB");if(v&&!v.hidden&&(e.target===v||e.target.closest(".tabX"))){v.hidden=true;document.body.style.overflow=""}});
+document.addEventListener("keydown",e=>{const v=document.getElementById("tabLB");if(e.key=="Escape"&&v&&!v.hidden){v.hidden=true;document.body.style.overflow=""}});
 function anuncioN(j){   // v2.06: varios a la vez, sin repetir · v2.07: los 📌 fijos del almirante van primero (en el recuadro)
   const n=ANUN.length;if(n<=j)return null;const F=[],R=[];ANUN.forEach((a,i)=>(a.fijo?F:R).push(i));
   if(!F.length)return(rot(n,"anuncio")+j)%n;
