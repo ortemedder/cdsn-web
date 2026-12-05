@@ -3,7 +3,7 @@ const VERSION="v2.08";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
- ["v2.08","05/12/2026",["🗒 La Crónica: nueva hoja «Tablón de anuncios» con todos los anuncios donde salen comandantes de CDSN, clavados en un corcho"]],
+ ["v2.08","05/12/2026",["🗒 La Crónica: nueva hoja «Tablón de anuncios» con todos los anuncios donde salen comandantes de CDSN, clavados en un corcho; al tocar uno se abre el original a tamaño completo"]],
  ["v2.08","04/12/2026",["⚔ Contribuciones y Almirantazgo: las bajas en zona de conflicto salen aparte y ya no cuentan como acciones (antes cada baja era una acción y los créditos contaban dos veces)"]],
  ["v2.07","03/12/2026",["📌 Almirantazgo: fijar un anuncio para que salga siempre en el recuadro junto al parte"]],
  ["v2.06","03/12/2026",["📰 Anuncios más pequeños, como en un periódico: un recuadro al lado del parte y fajas tipo clasificados (▸ leer más); salen varios a la vez"]],
@@ -1786,7 +1786,16 @@ function cmdrsAn(a){rxCmdr();const S=new Map();(a.cm||[]).forEach(n=>S.set(n.toL
 function tablonA(){return ANUN.map((a,i)=>({a,i,c:cmdrsAn(a)})).filter(x=>x.c.length)}
 function tablonHTML(){const T=tablonA();if(!T.length)return sinNovedad("tablon");
   const g=i=>((i*37)%7-3)*.6;   // inclinación de cada hoja, siempre la misma
-  return`<div class="tabl"><div class="tablK">🗒 TABLÓN DE ANUNCIOS · LOS COMANDANTES DE CDSN EN LA PRENSA</div>${T.map((x,j)=>`<details class="tabH" style="transform:rotate(${g(j)}deg)"><summary><span class="tabC">📌</span>${x.a.img?`<img src="${esc(x.a.img)}" alt="${esc(sinMarcas(x.a.t))}" loading="lazy">`:""}<b>${negritas(x.a.t)}</b>${x.a.s?`<i>${negritas(x.a.s)}</i>`:""}<span class="tabN">${x.c.map(n=>`<span class="tabP">${esc(n)}</span>`).join("")}</span></summary>${anuncioHTML(ANUN,x.i)}</details>`).join("")}</div>`}
+  return`<div class="tabl"><div class="tablK">🗒 TABLÓN DE ANUNCIOS · LOS COMANDANTES DE CDSN EN LA PRENSA</div>${T.map((x,j)=>`<div class="tabH" data-tbl="${x.i}" style="transform:rotate(${g(j)}deg)"><span class="tabC">📌</span>${x.a.img?`<img src="${esc(x.a.img)}" alt="${esc(sinMarcas(x.a.t))}" loading="lazy">`:""}<b>${negritas(x.a.t)}</b>${x.a.s?`<i>${negritas(x.a.s)}</i>`:""}<span class="tabN">${x.c.map(n=>`<span class="tabP">${esc(n)}</span>`).join("")}</span></div>`).join("")}</div>`}
+// v2.08: al tocar un anuncio del tablón, sale el original: el dibujo a tamaño completo (…-hd.jpg si existe) y el anuncio entero
+function tablonAbre(i){const a=ANUN[i];if(!a)return;let v=document.getElementById("tabLB");if(!v){v=document.createElement("div");v.id="tabLB";document.body.appendChild(v)}
+  const hd=a.img?a.img.replace(/(\.\w+)$/,"-hd$1"):"";
+  v.innerHTML=`<div class="tabLBc"><button class="tabX" aria-label="Cerrar">✕</button>${a.img?`<img src="${esc(hd)}" data-lo="${esc(a.img)}" alt="${esc(sinMarcas(a.t))}">`:""}${anuncioHTML([{...a,img:""}],0)}</div>`;
+  const im=v.querySelector("img");if(im)im.onerror=()=>{if(im.src.indexOf(im.dataset.lo)<0)im.src=im.dataset.lo};
+  v.hidden=false;document.body.style.overflow="hidden"}
+document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("[data-tbl]");if(c&&c.closest(".tabl")){tablonAbre(+c.dataset.tbl);return}
+  const v=document.getElementById("tabLB");if(v&&!v.hidden&&(e.target===v||e.target.closest(".tabX"))){v.hidden=true;document.body.style.overflow=""}});
+document.addEventListener("keydown",e=>{const v=document.getElementById("tabLB");if(e.key=="Escape"&&v&&!v.hidden){v.hidden=true;document.body.style.overflow=""}});
 function anuncioN(j){   // v2.06: varios a la vez, sin repetir · v2.07: los 📌 fijos del almirante van primero (en el recuadro)
   const n=ANUN.length;if(n<=j)return null;const F=[],R=[];ANUN.forEach((a,i)=>(a.fijo?F:R).push(i));
   if(!F.length)return(rot(n,"anuncio")+j)%n;
