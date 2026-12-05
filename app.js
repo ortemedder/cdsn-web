@@ -1,5 +1,5 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.09.1";
+const VERSION="v2.09.2";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
@@ -478,6 +478,7 @@ const fresco=u=>fetch(u,{cache:"no-cache"});
 let CARGANDO=null,CARGA_T=0;
 function carga(){if(CARGANDO)return CARGANDO;CARGANDO=carga2().finally(()=>{CARGANDO=null;CARGA_T=Date.now()});return CARGANDO}   // v2.09: nunca dos cargas a la vez
 async function carga2(){
+  await null;   // v2.09.2: espera a que se lea todo app.js (el parte y las anarquías se declaran más abajo)
   try{
     // v2.09: todo se pide a la vez (antes, uno detrás de otro)
     const pD=fresco(DATOS).then(r=>r.json());
