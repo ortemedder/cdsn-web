@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.11";
+const VERSION="v2.12";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.12","17/12/2026",["🌀 La Crónica: nueva hoja «¿Dónde está RAXXLA?», en honor a MK1 EL PADRINO y su búsqueda de la verdad: el cuaderno de interceptaciones del escucha (portanaves, señales y lugares con Raxxla, Rueda Oscura, Omphalos o Soontill), con su credibilidad 🟢🟡🔴, la distancia a nuestro sistema más cercano y la triangulación de la semana. Un 🔴 sale en portada"]],
  ["v2.11","17/12/2026",["⚔✉ Conflictos TERMINADOS: cuando el juego da un conflicto por acabado, sale VICTORIA ✓ (verde), DERROTA (rojo) o EMPATE con el marcador final y lo que se conserva, se gana o se pierde, en vez de no salir nada; el radar hace lo mismo"]],
  ["v2.10","17/12/2026",["🧭 Hoy: lista «Por visitar» con los sistemas que llevan más de 3 días y medio sin datos, en el orden del escucha v12.12 (bastiones, arquitectos de CDSN y, al final, los históricos 🏛); también ordena los DATO OBSOLETO de «qué hacer hoy»","Sistemas: columna nueva «7 días» con los puntos ganados (▲) o perdidos (▼) en la semana","📈📉 La Crónica: tarjeta con los 5 sistemas que más suben y los 5 que más bajan en 7 días","VENTAJA BAJA salta con menos de 7 puntos (antes 5), igual que el escucha"]],
  ["v2.08","05/12/2026",["🗒 La Crónica: nueva hoja «Tablón de anuncios» con todos los anuncios donde salen comandantes de CDSN, clavados en un corcho; al tocar uno se abre el original a tamaño completo"]],
@@ -1240,7 +1241,7 @@ function pintaGra(){
 // v1.80: obra terminada en un sistema de un arquitecto de CDSN: enhorabuena (siempre la misma para cada noticia)
 const ENHORA=["¡Enhorabuena, @!","¡Gran trabajo, @!","¡Obra enorme, @!","¡Magnífico, @!","¡Bien hecho, @!","¡Espléndido, @!","¡Formidable, @!","¡Impresionante, @!","¡Chapó, @!","¡Honor a @, constructor de Sion!"];
 // D.noticias = [[hora, texto, seccion, urgente, sistema], ...] (las 300 ultimas, la mas nueva al final)
-const SECS=[["","Todas"],["cronica","📌 Almirante"],["conflictos","⚔ Conflictos"],["expansion","🛸 Expansión"],["vecindario","🔭 Vecindario"],["oportunidad","🎯 Oportunidades"],["obras","🏗 Obras"],["estaciones","🏢 Estaciones"],["poblacion","👥 Población"],["actividad","📈 Actividad"],["thargoides","👾 Thargoides"],["resumen","📊 Resúmenes"],["bitacora","📖 Bitácora"],["tablon","🗒 Tablón de anuncios"]];
+const SECS=[["","Todas"],["cronica","📌 Almirante"],["conflictos","⚔ Conflictos"],["expansion","🛸 Expansión"],["vecindario","🔭 Vecindario"],["oportunidad","🎯 Oportunidades"],["obras","🏗 Obras"],["estaciones","🏢 Estaciones"],["poblacion","👥 Población"],["actividad","📈 Actividad"],["thargoides","👾 Thargoides"],["resumen","📊 Resúmenes"],["bitacora","📖 Bitácora"],["tablon","🗒 Tablón de anuncios"],["raxxla","🌀 ¿Dónde está RAXXLA?"]];
 let CS="";   // seccion elegida
 const negritas=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")   // v1.99: y los enlaces https:// se pueden tocar
   .replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\//,"")}</a>`);
@@ -1298,12 +1299,13 @@ function pintaCro(){
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
-    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()+semTop()}   // v1.30: el comunicado del almirante, justo debajo del informe
+    h+=raxRojo()+flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()+semTop()}   // v1.30: el comunicado del almirante, justo debajo del informe
   h+=`<div class="vper csec">${SECS.filter(([k])=>(k!="bitacora"||ON("bitacora"))&&(k!="tablon"||tablonA().length)).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
-  const L0=CS=="bitacora"||CS=="tablon"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
+  const L0=CS=="bitacora"||CS=="tablon"||CS=="raxxla"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
   const lim=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-2);return d.getTime()/1000})(),L=CRO_TODO?L0:L0.filter(n=>n[0]>=lim),viejas=L0.length-L.length;
-  if(CS=="tablon")h+=tablonHTML();   // v2.08
+  if(CS=="raxxla")h+=raxxlaHTML();   // v2.12
+  else if(CS=="tablon")h+=tablonHTML();   // v2.08
   else if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
   else if(!L.length)h+=sinNovedad(CS);
   else{h+=`<div class="crol">`;let dia="";
@@ -1316,7 +1318,7 @@ function pintaCro(){
   v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;
 }
 let CRO_TODO=false;
-document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button");if(b){CS=b.dataset.c;pintaCro();return}
+document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR");if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR"))scrollTo(0,0);return}
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
   const vz=e.target.closest("[data-voz]");if(vz){voz(vz.dataset.voz);return}
   const pm=e.target.closest("[data-pm]");if(pm){vozPara();PARTE_M=pm.dataset.pm;pintaCro();return}
@@ -1819,6 +1821,30 @@ function cmdrsAn(a){rxCmdr();const S=new Map();(a.cm||[]).forEach(n=>S.set(n.toL
   if(RXC){const t=sinMarcas([a.t,a.s,...a.c].join(" "));RXC.lastIndex=0;let m;while((m=RXC.exec(t)))S.set(m[2].toLowerCase(),CM_NOM.get(m[2].toLowerCase().replace(/\s+/g," "))||m[2])}
   return[...S.values()]}
 function tablonA(){return ANUN.map((a,i)=>({a,i,c:cmdrsAn(a)})).filter(x=>x.c.length)}
+// ---------- v2.12: ¿DÓNDE ESTÁ RAXXLA? (en honor a MK1 EL PADRINO) · datos del escucha: D.raxxla = {n, sem, lista:[{id,t,tipo,nombre,sys,pos,pal}]} ----------
+const RAX_CRED={portanaves:["🟢","broma de piloto","nombre puesto por un comandante"],señal:["🟡","curioso","señal con una palabra de la leyenda"],senal:["🟡","curioso","señal con una palabra de la leyenda"]};
+const raxCred=x=>RAX_CRED[(x.tipo||"").toLowerCase()]||["🔴","ANÓMALO","nombre puesto por el propio juego"];
+const raxTipo={portanaves:"portanaves",señal:"señal",senal:"señal",codice:"entrada del códice",estacion:"estación",asentamiento:"asentamiento",cuerpo:"cuerpo celeste"};
+function raxCerca(pos){if(!pos)return null;let m=null;for(const s of Object.values(D.sistemas||{})){if(s.fuera||!s.inf||!s.pos)continue;const d=Math.hypot(s.pos[0]-pos[0],s.pos[1]-pos[1],s.pos[2]-pos[2]);if(!m||d<m.d)m={s,d}}return m}
+function raxRojo(){const L=((D&&D.raxxla)||{}).lista||[],R=L.filter(x=>raxCred(x)[0]=="🔴"&&now()-(x.t||0)<7*86400);if(!R.length)return"";const x=R[0];
+  return`<div class="raxR" data-c="raxxla">🔴 <b>RAXXLA: ANOMALÍA DETECTADA</b> · ${esc(raxTipo[x.tipo]||x.tipo)} «${esc(x.nombre)}» en ${esc(x.sys||"?")}${R.length>1?` y ${R.length-1} más`:""} · <u>abrir el cuaderno</u></div>`}
+function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0));
+  let h=`<div class="rax"><div class="raxT">🌀 ¿DÓNDE ESTÁ RAXXLA?</div><div class="raxD">${AV("MK1 EL PADRINO",44)}<i>Sección en honor a <b>CMDR MK1 EL PADRINO</b> y su búsqueda de la verdad.</i></div>
+  <div class="raxQ"><b>¿Existe de verdad?</b> Raxxla es la leyenda más antigua de la galaxia. Desde la novela <i>The Dark Wheel</i> (1984), los pilotos la buscan: un mundo oculto, la entrada a algo más grande, quizá ligado a la Rueda Oscura. Frontier nunca ha dicho si existe. Nadie la ha encontrado… o nadie lo ha contado.</div>
+  <div class="raxQ">Nuestro escucha atiende día y noche la red de datos de la galaxia. Cuando algo pronuncia su nombre —o el de la <b>Rueda Oscura</b>, <b>Omphalos</b> o <b>Soontill</b>—, lo anotamos aquí. Son <b>descodificaciones</b>: nombres de portanaves, señales o lugares que contienen esas palabras.</div>`;
+  if(!L.length)return h+`<div class="raxV">📡 Sin interceptaciones todavía. Seguimos escuchando.</div>${raxPie()}</div>`;
+  const t7=now()-7*86400,S7=L.filter(x=>(x.t||0)>t7&&x.pos);
+  h+=`<div class="raxK">📓 CUADERNO DE INTERCEPTACIONES · ${R.n??L.length} desde que escuchamos · ${R.sem??L.filter(x=>(x.t||0)>t7).length} esta semana</div>`;
+  h+=L.map((x,i)=>{const c=raxCred(x),m=raxCerca(x.pos),f=new Date((x.t||0)*1000);
+    return`<div class="raxI${c[0]=="🔴"?" raxA":""}"><div class="raxH">📡 INTERCEPTACIÓN #${String(x.id??L.length-i).padStart(4,"0")} · ${f.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})}/${f.getFullYear()+1286} ${hora(x.t||0)}</div>
+     <div>${esc((raxTipo[x.tipo]||x.tipo||"señal").replace(/^./,m=>m.toUpperCase()))} «<b>${esc(x.nombre||"?")}</b>»${x.pal?` <span class="sub">· palabra: ${esc(x.pal)}</span>`:""}</div>
+     <div>Visto en <b>${esc(x.sys||"?")}</b>${m?(m.d<0.1?` · <span class="avs" data-s="${esc(m.s.sys)}">¡en un sistema nuestro!</span>`:` · a ${c1(m.d)} al de <span class="avs" data-s="${esc(m.s.sys)}">${esc(m.s.sys)}</span>${nivImp(m.s.sys)==1?" ◆":nivImp(m.s.sys)==2?" ◇":""}`):""}</div>
+     <div>Credibilidad: ${c[0]} <i>${c[1]}</i> <span class="sub">(${c[2]})</span></div>
+     <div class="raxG">Anotado en el cuaderno de MK1 EL PADRINO. ${c[0]=="🔴"?"Esto no lo ha escrito un piloto. Nos vemos en el puente.":"La verdad sigue ahí fuera."}</div></div>`}).join("");
+  if(S7.length){const c=[0,1,2].map(k=>S7.reduce((a,x)=>a+x.pos[k],0)/S7.length),m=raxCerca(c);
+    h+=`<div class="raxK">🧭 TRIANGULACIÓN DE LA SEMANA</div><div class="raxQ">Centro de los ecos: a ${c1(Math.hypot(...c))} al de Sol${m?`, a ${c1(m.d)} al de ${esc(m.s.sys)}`:""}. Calculado con ${S7.length} ${S7.length==1?"interceptación":"interceptaciones"}.<br><i>Conclusión del Almirantazgo: Raxxla sigue sin aparecer. Seguimos escuchando.</i></div>`}
+  return h+raxPie()+`</div>`}
+function raxPie(){return`<div class="raxP">🟢 broma de piloto: nombres que pone un comandante · 🟡 curioso: señales con palabras de la leyenda · 🔴 ANÓMALO: la palabra la pone el propio juego (códice, estación, cuerpo).<br>Ninguna interceptación demuestra nada: son nombres que contienen la palabra. Si un día sale un 🔴, irá a portada.</div>`}
 function tablonHTML(){const T=tablonA();if(!T.length)return sinNovedad("tablon");
   const g=i=>((i*37)%7-3)*.6;   // inclinación de cada hoja, siempre la misma
   return`<div class="tabl"><div class="tablK">🗒 TABLÓN DE ANUNCIOS · LOS COMANDANTES DE CDSN EN LA PRENSA</div>${T.map((x,j)=>`<div class="tabH" data-tbl="${x.i}" style="transform:rotate(${g(j)}deg)"><span class="tabC">📌</span>${x.a.img?`<img src="${esc(x.a.img)}" alt="${esc(sinMarcas(x.a.t))}" loading="lazy">`:""}<b>${negritas(x.a.t)}</b>${x.a.s?`<i>${negritas(x.a.s)}</i>`:""}<span class="tabN">${x.c.map(n=>`<span class="tabP">${esc(n)}</span>`).join("")}</span></div>`).join("")}</div>`}
