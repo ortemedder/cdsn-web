@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.10";
+const VERSION="v2.11";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.11","17/12/2026",["⚔✉ Conflictos TERMINADOS: cuando el juego da un conflicto por acabado, sale VICTORIA ✓ (verde), DERROTA (rojo) o EMPATE con el marcador final y lo que se conserva, se gana o se pierde, en vez de no salir nada; el radar hace lo mismo"]],
  ["v2.10","17/12/2026",["🧭 Hoy: lista «Por visitar» con los sistemas que llevan más de 3 días y medio sin datos, en el orden del escucha v12.12 (bastiones, arquitectos de CDSN y, al final, los históricos 🏛); también ordena los DATO OBSOLETO de «qué hacer hoy»","Sistemas: columna nueva «7 días» con los puntos ganados (▲) o perdidos (▼) en la semana","📈📉 La Crónica: tarjeta con los 5 sistemas que más suben y los 5 que más bajan en 7 días","VENTAJA BAJA salta con menos de 7 puntos (antes 5), igual que el escucha"]],
  ["v2.08","05/12/2026",["🗒 La Crónica: nueva hoja «Tablón de anuncios» con todos los anuncios donde salen comandantes de CDSN, clavados en un corcho; al tocar uno se abre el original a tamaño completo"]],
  ["v2.08","04/12/2026",["⚔ Contribuciones y Almirantazgo: las bajas en zona de conflicto salen aparte y ya no cuentan como acciones (antes cada baja era una acción y los créditos contaban dos veces)"]],
@@ -244,6 +245,12 @@ function conflicto(c){const g=c.ganados||0,p=c.perdidos||0,t=(c.tipo||"").toLowe
   const fase=FASES[c.fase]?c.fase:faseConf(g,p,dia),[tit,tono,parp,alarma]=FASES[fase];
   return{g,p,dia,exacto,fase,tit,tono,parp:!!parp,alarma:!!alarma,ico:t=="election"?"✉":"⚔",tipo:TIPO[t]||"Conflicto",juego:juegoConf(g,p,dia),
     diaTxt:`día ${exacto?"":"≥"}${dia}/${DIAS_CONF}`}}
+// v2.11: conflicto TERMINADO (el juego lo manda con estado vacío y el marcador final durante un tiempo)
+const terminado=c=>c&&c.estado!="active"&&c.estado!="pending";
+function finConf(c){const g=c.ganados||0,p=c.perdidos||0,t=(c.tipo||"").toLowerCase(),r=g>p?"G":p>g?"P":"E";
+  const q=[c.en_juego?(r=="P"?"perdemos ":"conservamos ")+c.en_juego:"",r=="G"&&c.en_juego_rival?"ganamos "+c.en_juego_rival:""].filter(Boolean).join(" · ");
+  return{r,g,p,tit:r=="G"?"VICTORIA ✓":r=="P"?"DERROTA":"EMPATE",tono:r=="G"?"fa":r=="P"?"gr":"av",niv:r=="P"?2:1,ico:t=="election"?"✉":"⚔",
+    txt:`${TIPO[t]||"Conflicto"} contra ${c.contra} · terminada ${g}-${p}${q?" · "+q:""}`}}
 // ---------- datos del escucha v11 ----------
 const FEL={1:["😄","eufórica"],2:["🙂","contenta"],3:["😐","descontenta"],4:["☹️","infeliz"],5:["😫","desesperada"]};
 const felTxt=n=>FEL[n]?FEL[n][0]+" "+FEL[n][1]:"—";
@@ -336,7 +343,8 @@ function alerta0(s){
   for(const c of s.conflictos||[]){const t=TIPO[(c.tipo||"").toLowerCase()]||"Conflicto",ico=(c.tipo||"").toLowerCase()=="election"?"✉":"⚔";
     if(c.estado=="active"){const k=conflicto(c);
       return[2,k.tit,`${t} contra ${c.contra} · ${k.diaTxt} · ${k.g}-${k.p}${k.fase=="sin_remedio"?" (sin remedio)":""}${k.juego?" · "+k.juego:""}`,k.tono,k.ico,k.parp,k.alarma]}
-    if(c.estado=="pending")return[2,t.toUpperCase()+" PEND.",`contra ${c.contra} · empieza en el próximo tick`,"pu",ico,false,false];}
+    if(c.estado=="pending")return[2,t.toUpperCase()+" PEND.",`contra ${c.contra} · empieza en el próximo tick`,"pu",ico,false,false];
+    if(terminado(c)){const f=finConf(c);return[f.niv,f.tit,f.txt,f.tono,f.ico,false,false]}}
   if((s.activos||[]).includes("Retreat")||(s.pendientes||[]).includes("Retreat"))return[2,"RETIRADA",`influencia ${c1(s.inf)} %`,"gr"];
   if(s.inf>0&&s.inf<2.5)return[2,"RETIRADA INMINENTE",`${c1(s.inf)} % · ${dBajo(s)} por debajo del 2,5 % (se va a los 5–6)`,"gr","",true,true];
   const vent=s.inf-(s.segunda_inf||0);
@@ -434,7 +442,7 @@ function detalle(s){
   const fac=(s.todas||[]).map(x=>{const m=x.n==FAC;
     return`<span class="${m?"ctrl":""}">${esc(x.n)}${x.jug?" <span class='sub'>(jugadores)</span>":""}${FEL[x.fel]?` <span title="felicidad: ${FEL[x.fel][1]}">${FEL[x.fel][0]}</span>`:""}<br><span class="sub">${esc(x.gov)} · ${esc(x.alg)}${(x.act||[]).length?" · "+esc(x.act.map(es).join(", ")):""}${(x.pend||[]).length?" · pend.: "+esc(x.pend.map(es).join(", ")):""}</span></span>
     <div class="bar"><i class="${m?"m":""}" style="width:${Math.min(100,x.inf)}%"></i></div><span class="num">${c1(x.inf)} %</span>`}).join("");
-  const con=(s.conflictos||[]).map(c=>`${esc(TIPO[(c.tipo||"").toLowerCase()]||c.tipo)} (${c.estado=="active"?"activo":c.estado=="pending"?"pendiente":esc(c.estado)}) contra <b>${esc(c.contra)}</b>: ${"<span class=up>■</span>".repeat(c.ganados||0)}${"<span class=dn>■</span>".repeat(c.perdidos||0)} ${c.ganados||0}-${c.perdidos||0}`).join("<br>")||"ninguno";
+  const con=(s.conflictos||[]).map(c=>`${esc(TIPO[(c.tipo||"").toLowerCase()]||c.tipo)} (${c.estado=="active"?"activo":c.estado=="pending"?"pendiente":"terminado"}) contra <b>${esc(c.contra)}</b>: ${"<span class=up>■</span>".repeat(c.ganados||0)}${"<span class=dn>■</span>".repeat(c.perdidos||0)} ${c.ganados||0}-${c.perdidos||0}`).join("<br>")||"ninguno";
   const tr=Object.entries(s.trafico||{}).sort().slice(-8).map(([d,n])=>`${d.slice(8)}/${d.slice(5,7)}: <b class=az>${n}</b>`).join(" · ")||"—";
   const k=s.tk||{},vent=(k.vent||[]).map(v=>`${new Date(v[0]*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})} ${hora(v[0])}–${hora(v[1])}`).join("<br>");
   const tk=`último: ${s.tick_ult?hora(s.tick_ult)+(s.tick_marg!=null?" (±"+s.tick_marg+" min)":""):"aún no visto"}<br>
@@ -701,7 +709,8 @@ function tareas(){
     for(const c of s.conflictos||[]){const t=(c.tipo||"").toLowerCase(),nom=TIPO[t]||"Conflicto";
       if(c.estado=="active"){const k=conflicto(c),pr={decisivo:104,sin_remedio:103,derrota:102,igualado:100,disputado:99,defensa:97,a_un_dia:96,victoria:60}[k.fase];
         add(pr,k.tit,k.tono,`${nom} contra ${c.contra} · ${k.diaTxt} · ${k.g}-${k.p} (gana quien llegue a 4)`+(k.juego?` · ${k.juego}`:"")+(c.en_juego?` · en juego: ${c.en_juego}`:""),ACC[t]||SUBIR,k.ico,k.parp);hecho=true}
-      else if(c.estado=="pending"){add(90,nom.toUpperCase()+" PEND.","pu",`contra ${c.contra} · empieza en el próximo tick`,"Prepararse: "+(ACC[t]||SUBIR).toLowerCase());hecho=true}}
+      else if(c.estado=="pending"){add(90,nom.toUpperCase()+" PEND.","pu",`contra ${c.contra} · empieza en el próximo tick`,"Prepararse: "+(ACC[t]||SUBIR).toLowerCase());hecho=true}
+      else if(terminado(c)){const f=finConf(c);add(f.r=="P"?95:f.r=="E"?55:35,f.tit,f.tono,f.txt,f.r=="G"?"Ya ha terminado: no hace falta combatir ahí. Mantener la influencia alta":f.r=="P"?SUB:"Ya ha terminado: "+SUB.toLowerCase(),f.ico);hecho=true}}
     if(hecho)continue;
     if(act.includes("Retreat")||pen.includes("Retreat"))add(95,"RETIRADA","gr",`influencia ${c1(s.inf)} %, CDSN puede salir del sistema`,SUB);
     else if(s.inf>0&&s.inf<2.5)add(99,"RETIRADA INMINENTE","gr",`${c1(s.inf)} %, ${dBajo(s)} por debajo del 2,5 %: si sigue así 5–6 días, CDSN sale del sistema`,SUB,"",true);
