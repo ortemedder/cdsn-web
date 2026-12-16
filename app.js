@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.09.2";
+const VERSION="v2.10";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.10","17/12/2026",["🧭 Hoy: lista «Por visitar» con los sistemas que llevan más de 3 días y medio sin datos, en el orden del escucha v12.12 (bastiones, arquitectos de CDSN y, al final, los históricos 🏛); también ordena los DATO OBSOLETO de «qué hacer hoy»","Sistemas: columna nueva «7 días» con los puntos ganados (▲) o perdidos (▼) en la semana","📈📉 La Crónica: tarjeta con los 5 sistemas que más suben y los 5 que más bajan en 7 días","VENTAJA BAJA salta con menos de 7 puntos (antes 5), igual que el escucha"]],
  ["v2.08","05/12/2026",["🗒 La Crónica: nueva hoja «Tablón de anuncios» con todos los anuncios donde salen comandantes de CDSN, clavados en un corcho; al tocar uno se abre el original a tamaño completo"]],
  ["v2.08","04/12/2026",["⚔ Contribuciones y Almirantazgo: las bajas en zona de conflicto salen aparte y ya no cuentan como acciones (antes cada baja era una acción y los créditos contaban dos veces)"]],
  ["v2.07","03/12/2026",["📌 Almirantazgo: fijar un anuncio para que salga siempre en el recuadro junto al parte"]],
@@ -339,7 +340,7 @@ function alerta0(s){
   if((s.activos||[]).includes("Retreat")||(s.pendientes||[]).includes("Retreat"))return[2,"RETIRADA",`influencia ${c1(s.inf)} %`,"gr"];
   if(s.inf>0&&s.inf<2.5)return[2,"RETIRADA INMINENTE",`${c1(s.inf)} % · ${dBajo(s)} por debajo del 2,5 % (se va a los 5–6)`,"gr","",true,true];
   const vent=s.inf-(s.segunda_inf||0);
-  if(s.ctrl&&vent<5)return[2,"VENTAJA BAJA",`solo ${c1(vent)} sobre ${s.segunda}`,"gr"];
+  if(s.ctrl&&vent<7)return[2,"VENTAJA BAJA",`solo ${c1(vent)} sobre ${s.segunda}`,"gr"];
   const at=ataque(s);if(at&&at.baja){const pw=ppProb(s),r=resist(s);   // v1.27: explicacion probable y resistencia
     if(pw)return[1,"PROBABLE POWERPLAY",`${at.txt} · ${pw} · resistencia ${r.niv}`,"av","⚡"];
     if(r.niv=="alta"&&s.prev-s.inf<3)return[1,"ACTIVIDAD INUSUAL",`${at.txt} · resistencia alta: poco preocupante`,"av"];
@@ -354,12 +355,12 @@ function alerta0(s){
   if((s.pendientes||[]).includes("Expansion"))return[1,"EXPANSIÓN PEND.","","av"];
   return[0,"","","no"];
 }
-const COLS=[["sys","Sistema"],["inf","Infl."],["d","Ayer"],["vent","Ventaja"],["est","Estados"],["conf","Conflicto / alerta"],["traf","Visitas hoy"],["pob","Población"],["pp","Powerplay"],["t","Dato"],["tick","Próx. tick"]];
+const COLS=[["sys","Sistema"],["inf","Infl."],["d","Ayer"],["sem","7 días"],["vent","Ventaja"],["est","Estados"],["conf","Conflicto / alerta"],["traf","Visitas hoy"],["pob","Población"],["pp","Powerplay"],["t","Dato"],["tick","Próx. tick"]];
 function filas(){
   const hoy=hoyUTC();
   return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null).map(s=>{
     const a=alerta(s);
-    return{s,a,sys:s.sys,inf:s.inf,d:s.prev!=null?s.inf-s.prev:null,vent:s.inf-(s.segunda_inf||0),
+    return{s,a,sys:s.sys,inf:s.inf,d:s.prev!=null?s.inf-s.prev:null,sem:s.sem??null,vent:s.inf-(s.segunda_inf||0),
       est:[...(s.activos||[]).map(es),...(s.pendientes||[]).map(x=>es(x)+" (pend.)")].join(", "),
       conf:a[0]?a[1]:"",pob:(s.sis||{}).pob||0,pp:(s.pp||{}).pot||"",traf:(s.trafico||{})[hoy]||0,t:s.t||0,tick:proxTick(s),niv:a[0]};
   });
@@ -409,11 +410,11 @@ function pinta(){
   let h="";
   for(const f of F){const s=f.s;
     h+=`<tr class="s ${FILA(f.a)}" data-s="${esc(s.sys)}"><td><span class="fav${FAV.has(s.sys)?" on":""}" data-fav="${esc(s.sys)}">${FAV.has(s.sys)?"★":"☆"}</span><span class="${s.ctrl?"ctrl":""}">${s.ctrl?"■ ":"· "}${esc(s.sys)}</span>${CP(s.sys)}</td>
-    <td class="num">${c1(s.inf)} %</td><td class="num ${f.d>0?"up":f.d<0?"dn":""}">${f.d==null?"—":(f.d>0?"+":"")+c1(f.d)}</td>
-    <td class="num ${f.vent<5?"dn":f.vent<15?"":"up"}">${c1(f.vent)}</td><td class="sub">${esc(f.est)||"—"}</td>
+    <td class="num">${c1(s.inf)} %</td><td class="num ${f.d>0?"up":f.d<0?"dn":""}">${f.d==null?"—":(f.d>0?"+":"")+c1(f.d)}</td><td class="num ${f.sem>0?"up":f.sem<0?"dn":""}" title="Puntos ganados o perdidos en 7 días">${f.sem==null?"—":(f.sem>0?"▲ +":f.sem<0?"▼ ":"")+c1(f.sem)}</td>
+    <td class="num ${f.vent<7?"dn":f.vent<15?"":"up"}">${c1(f.vent)}</td><td class="sub">${esc(f.est)||"—"}</td>
     <td>${f.niv?`${TAG(f.a)} <span class="sub">${esc(f.a[2])}</span>`:""}</td>
     <td class="num az">${f.traf||"—"}</td><td class="num sub">${pob(f.pob||null)}</td><td class="sub">${esc(f.pp)||"—"}</td><td class="num sub">${hace(f.t)}</td><td class="num pk">${f.tick?"~"+hora(f.tick):"—"}</td></tr>`;
-    if(abiertos.has(s.sys))h+=`<tr class="det"><td colspan="11"><div style="max-width:520px">${arqCard(s.sys)}</div>${detalle(s)}</td></tr>`;}
+    if(abiertos.has(s.sys))h+=`<tr class="det"><td colspan="12"><div style="max-width:520px">${arqCard(s.sys)}</div>${detalle(s)}</td></tr>`;}
   document.getElementById("tb").innerHTML=h;
   radarDatos();
   if(!document.getElementById("vHoy").hidden)pintaHoy();if(!document.getElementById("vPP").hidden)pintaPP();if(!document.getElementById("vVis").hidden)pintaVis();if(!document.getElementById("vEvo").hidden)pintaEvo();else guardaDia();if(!document.getElementById("vGra").hidden)pintaGra();if(!document.getElementById("vCro").hidden)pintaCro();if(!document.getElementById("vCon").hidden)pintaCon();if(!document.getElementById("vArq").hidden)pintaArq();if(!document.getElementById("vMie").hidden)pintaMie();if(!document.getElementById("vAnq").hidden)pintaAnq();
@@ -708,7 +709,7 @@ function tareas(){
     else if(ataque(s)?.baja&&alerta(s)[1]=="PROBABLE POWERPLAY")add(58,"PROBABLE POWERPLAY","av",alerta(s)[2],"Seguramente son pilotos de Powerplay y no un ataque al BGS. Vigilar la influencia en el próximo tick; si sigue bajando, "+SUB.toLowerCase());
     else if(ataque(s)?.baja&&alerta(s)[1]=="POSIBLE ATAQUE")add(88,"POSIBLE ATAQUE","gr",alerta(s)[2]+": puede que alguien esté trabajando contra CDSN",SUB);
     else if(ataque(s)?.baja&&alerta(s)[1]=="ACTIVIDAD INUSUAL")add(52,"ACTIVIDAD INUSUAL","av",alerta(s)[2],"Vigilar la influencia en el próximo tick");
-    else if(s.ctrl&&v<5)add(80,"VENTAJA BAJA","gr",`solo ${c1(v)} puntos sobre ${s.segunda}: puede haber conflicto por el control`,SUB);
+    else if(s.ctrl&&v<7)add(80,"VENTAJA BAJA","gr",`solo ${c1(v)} puntos sobre ${s.segunda}: puede haber conflicto por el control`,SUB);
     else if(s.prev!=null&&s.prev-s.inf>=3)add(60,"BAJADA","av",`${c1(s.inf-s.prev)} puntos desde ayer`,SUB);
     else if(ataque(s)?.sube&&!opDe(s.sys))add(45,"ACTIVIDAD A FAVOR","fa",ataque(s).txt+": alguien trabaja a favor de CDSN (gente propia o ayuda externa)","Seguir así; si no es nuestra gente, averiguar quién nos ayuda");
     else if(ataque(s)&&!opDe(s.sys))add(55,"ACTIVIDAD INUSUAL","av",ataque(s).txt+": vigilar la influencia en el próximo tick","Pasar por el sistema y ver qué misiones se están haciendo; si baja la influencia, "+SUB.toLowerCase());
@@ -763,7 +764,15 @@ function grupoTarea(t){const s=t.s,c=(s.conflictos||[]).find(c=>c.estado=="activ
   if(t.k=="fa"||t.tag=="EXPANSIÓN")return"cre";
   return"def"}
 function iconosTarea(t){const ty=tipoConf(t.s);if(ty=="war"||ty=="civilwar")return"⚔";if(t.tag=="SEGURIDAD BAJADA")return"⚔";if(/ATAQUE A LA ESTACI|BAJO ATAQUE/.test(t.tag))return"⚔📜";return"📦📜🔭"}
-function mantener(excl){return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&!excl.has(s.sys)&&(nivImp(s.sys)||s.ctrl)&&now()-(s.t||0)>84*3600)   // v1.82: 84 h (3 días y medio)
+// v2.10: lista «Por visitar» del escucha v12.12 (D.por_visitar = [sistema, nivel, horas, cmdr, hist]), ya ordenada
+function porVisitar(){return(D.por_visitar||[]).filter(x=>{const s=(D.sistemas||{})[x[0]];return s&&!s.fuera&&s.inf})}
+function porVisitarHTML(){const P=porVisitar();if(!P.length)return"";
+  const tx=h=>h==null?"nunca visto":h>=48?Math.floor(h/24)+" d":Math.round(h)+" h";
+  return`<details class="bast bA"><summary>🧭 <b>Por visitar: ${P.length}</b> sistema${P.length==1?"":"s"} con más de 3 días y medio sin datos · basta con saltar y hacer el escáner con EDMC <span class="bTog">▾</span></summary><div class="bLis">`+
+   P.map(([n,nv,h,c,hi])=>`<div><span class="bsN" data-s="${esc(n)}">${nv==1?"◆ ":nv==2?"◇ ":nv?"◇ ":""}${hi?"🏛 ":""}${esc(n)}</span> <span style="color:#c08aff">(${tx(h)})</span>${c?` <span class="sub">· CMDR ${esc(c)}</span>`:""}</div>`).join("")+`</div></details>`}
+function mantener(excl){if(D&&D.por_visitar){const S=D.sistemas||{};return porVisitar().map(x=>S[x[0]]).filter(s=>!excl.has(s.sys)&&(nivImp(s.sys)||s.ctrl)).slice(0,5)}   // v2.10: orden del escucha
+  return mantenerViejo(excl)}
+function mantenerViejo(excl){return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&!excl.has(s.sys)&&(nivImp(s.sys)||s.ctrl)&&now()-(s.t||0)>84*3600)   // v1.82: 84 h (3 días y medio)
   .sort((a,b)=>prImp(a.sys)-prImp(b.sys)||(a.t||0)-(b.t||0)).slice(0,5)}
 function bastLinea(ahora){if(!D)return"";const BT=ahora?"◆ Bastiones ahora":"◆ Bastiones";const B=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&nivImp(s.sys)).map(s=>({s,n:nivImp(s.sys),a:alerta(s)}));if(!B.length)return"";
   const n1=B.filter(x=>x.n==1).length,n2=B.filter(x=>x.n==2).length,mal=B.filter(x=>x.a[0]>0),cnt=`los ${n1} de nivel 1${n2?` y ${n2==1?"el":"los "+n2} de nivel 2`:""}`;
@@ -812,7 +821,7 @@ function pintaHoy(){
    <div class="sub">${esc(t.por)}${!t.man&&mover(t.s)?" · "+mover(t.s):""}</div><div class="acc">➜ ${esc(t.acc)}</div></div>`;
   let mas=false;const grp=GRUPOS.map(([k,tit,c1])=>{if(!G[k].length)return"";const V=R_.hoyTodo?G[k]:G[k].slice(0,5);if(V.length<G[k].length)mas=true;
     return`<div class="hgr" style="color:${c1}">${tit} <span class="sub">(${G[k].length})</span></div>`+V.map(tar).join("")}).join("");
-  document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`${(h=>h.lab?`<div class="hudHoy">${h.lab}</div>${h.panel}`:"")(desdeParte("hud"))}<div class="dpHoy"><div class="dpIzq">${avisarHoy(L0)+bastLinea()+ruletaHTML()}</div></div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
+  document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`${(h=>h.lab?`<div class="hudHoy">${h.lab}</div>${h.panel}`:"")(desdeParte("hud"))}<div class="dpHoy"><div class="dpIzq">${avisarHoy(L0)+bastLinea()+porVisitarHTML()+ruletaHTML()}</div></div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
    (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+rutasHTML()+alrededor();
 }
 document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.id=="rutTodo"){R_.rutTodo=true;pintaHoy();return}if(e.target.id=="hotTodo"){R_.hotTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const hm=e.target.closest("[data-hm]");if(hm){HOT_M=hm.dataset.hm;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}if(e.target.id=="anTodo"){R_.anTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const rt=e.target.closest("[data-rt]");if(rt){RUT_TAB=rt.dataset.rt;const dd=document.querySelector("#vHoy details.rutas");const op=dd&&dd.open;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n&&op)n.open=true;return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
@@ -1280,7 +1289,7 @@ function pintaCro(){
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
-    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()}   // v1.30: el comunicado del almirante, justo debajo del informe
+    h+=flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()+semTop()}   // v1.30: el comunicado del almirante, justo debajo del informe
   h+=`<div class="vper csec">${SECS.filter(([k])=>(k!="bitacora"||ON("bitacora"))&&(k!="tablon"||tablonA().length)).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
   const L0=CS=="bitacora"||CS=="tablon"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
@@ -1685,6 +1694,11 @@ function balanceSemana(){if(!D)return"";   // v1.90: todos los días, los 7 día
     (per.length?`<div class="sub2">💀 ${per.slice(0,4).map(c=>ss(c.sys)+(c.en_juego?` (perdimos ${esc(c.en_juego)})`:"")).join(" · ")}</div>`:""):`<div>⚔ Ningún conflicto terminado esta semana</div>`;
   if(ob||nob)h+=`<div>🏗️ Obras: <b>${ob}</b> terminada${ob==1?"":"s"} · ${nob} nueva${nob==1?"":"s"} en marcha</div>`;
   return h+`<div class="sub" style="margin-top:4px">Se rehace cada día a las 12:00 (hora de España).</div></div>`}
+// v2.10: los 5 que más suben y los 5 que más bajan en 7 días (campo sem del escucha v12.12)
+function semTop(){if(!D)return"";const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf&&s.sem!=null);if(!S.length)return"";
+  const sub=S.filter(s=>s.sem>0).sort((a,b)=>b.sem-a.sem).slice(0,5),baj=S.filter(s=>s.sem<0).sort((a,b)=>a.sem-b.sem).slice(0,5);if(!sub.length&&!baj.length)return"";
+  const L=s=>`<div class="sub2">${nivImp(s.sys)==1?"◆ ":nivImp(s.sys)==2?"◇ ":""}<span class="avs" data-s="${esc(s.sys)}">${esc(s.sys)}</span> <b style="color:${s.sem>0?"#5adc78":"#ff6a50"}">${s.sem>0?"+":""}${c1(s.sem)}</b> <span class="sub">(${c1(s.inf)} %)</span></div>`;
+  return`<div class="balS"><div class="balK">📈📉 LOS QUE MÁS SUBEN Y BAJAN EN 7 DÍAS</div>`+(sub.length?`<div><b style="color:#5adc78">📈 Suben</b></div>`+sub.map(L).join(""):"")+(baj.length?`<div style="margin-top:4px"><b style="color:#ff6a50">📉 Bajan</b></div>`+baj.map(L).join(""):"")+`<div class="sub" style="margin-top:4px">Puntos de influencia ganados o perdidos desde hace una semana.</div></div>`}
 // ---------- v1.95: pilotos en nuestros sistemas (visitas anónimas de EDDN, últimos 7 días) ----------
 function pilotosHTML(){if(!D)return"";const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera),dia=k=>new Date(Date.now()-k*86400000).toISOString().slice(0,10);
   const d7=new Set([...Array(7)].map((_,k)=>dia(k))),d14=new Set([...Array(7)].map((_,k)=>dia(k+7)));
