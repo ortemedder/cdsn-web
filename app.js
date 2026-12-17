@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.13";
+const VERSION="v2.13.1";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.13.1","17/12/2026",["🛰 El estado de los servidores también sale en la cinta de La Crónica, junto a la hora galáctica"]],
  ["v2.13","17/12/2026",["🛰 Estado de los servidores de Frontier arriba, al lado de EDDN: 🚀 en línea (o7), 🔧 MANTENIMIENTO (la llave aprieta la tuerca) o 🔌 SIN RESPUESTA, con el tiempo que lleva; si EDDN se queda callado más de 15 min, también avisa. En La Crónica y en Hoy sale una franja mientras no funcionan y «SERVIDORES DE VUELTA» con lo que ha durado (3 horas). Lo consulta el escucha cada 5 min"]],
  ["v2.12.1","17/12/2026",["🌀 RAXXLA: las estaciones y asentamientos pasan a 🟡 curioso (los puede bautizar quien coloniza el sistema) y los nombres con etiqueta de escuadrón («… | LORX») a 🟢; 🔴 solo para el códice y los cuerpos celestes"]],
  ["v2.12","17/12/2026",["🌀 La Crónica: nueva hoja «¿Dónde está RAXXLA?», en honor a MK1 EL PADRINO y su búsqueda de la verdad: el cuaderno de interceptaciones del escucha (portanaves, señales y lugares con Raxxla, Rueda Oscura, Omphalos o Soontill), con su credibilidad 🟢🟡🔴, la distancia a nuestro sistema más cercano y la triangulación de la semana. Un 🔴 sale en portada"]],
@@ -1294,7 +1295,7 @@ function pintaCro(){
   const emb=l=>`<span class="cabE ${l} ojos o-${ojo}"><img src="logo-azul.png" alt=""><i></i><i></i></span>`;
   let h=`<div class="cro deco"><div class="cab">${emb("i")}${emb("d")}
     <div class="cab1">LA CRÓNICA DE SION</div><div class="cab2">Diario del BGS de Caballeros de Sion</div>
-    <div class="hud"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span>${tk!=null?`<span>TICK EN ~${tk} H</span>`:""}</div>${dpH.panel}</div>`;
+    <div class="hud"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span>${servHud()}${tk!=null?`<span>TICK EN ~${tk} H</span>`:""}</div>${dpH.panel}</div>`;
   const TT=N.slice(0,12).map(n=>sinMarcas(n[1]).split(" · ")[0]);
   if(TT.length)h+=`<div class="tele"><span>${TT.map(esc).join("<i>◆</i>")}</span></div>`;
   if(!D.noticias){v.innerHTML=h+(CS?"":parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+pieCro()+`</div>`;return}
@@ -1835,6 +1836,8 @@ function servCab(){const v=servEst();if(!v||v.st=="?")return"";
   if(v.st=="mant")return` · <span class="svC" style="color:#ffb43c" title="${esc(v.msg||"")}">${svLlave} Servidores: <b>MANTENIMIENTO</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}</span>`;
   if(v.st=="caido")return` · <span class="svC" style="color:#ff6a50">${svEnch} Servidores: <b>SIN RESPUESTA</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}</span>`;
   return` · <span class="svC" style="color:#ff6a50">${svEnch} EDDN sin mensajes de nadie desde hace ${durTxt(now()-v.desde)}: el juego puede estar caído</span>`}
+function servHud(){const v=servEst();if(!v||v.st=="?")return"";   // v2.13.1: también en la cinta de La Crónica (ahí no se ve la cabecera)
+  return v.st=="ok"?`<span title="Servidores de Frontier en línea">${svNave} SERVIDORES EN LÍNEA · <span style="text-transform:none">o7</span></span>`:v.st=="mant"?`<span>${svLlave} FRONTIER EN MANTENIMIENTO</span>`:`<span>${svEnch} ${v.st=="caido"?"SERVIDORES SIN RESPUESTA":"EDDN CALLADO"}</span>`}
 function servBanda(){const v=servEst();if(!v)return"";const hh=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   if(v.st=="mant")return`<div class="svB">${svLlave}<div><b>FRONTIER EN MANTENIMIENTO</b>${v.desde?" · desde las "+hh(v.desde):""}${v.msg?`<br><i>«${esc(v.msg)}»</i>`:""}<br>Mientras dure, no se puede jugar ni se mueve el BGS. Los datos de la web se quedan como estaban.</div></div>`;
   if(v.st=="caido"||v.st=="eddn")return`<div class="svB" style="border-color:#ff6a50">${svEnch}<div><b>${v.st=="caido"?"LOS SERVIDORES DE FRONTIER NO RESPONDEN":"EDDN SIN MENSAJES DE NADIE"}</b>${v.desde?" · desde las "+hh(v.desde):""}<br>${v.st=="caido"?"Puede ser una caída o un mantenimiento sin avisar.":"Puede que el juego esté caído."} Los datos de la web se quedan como estaban.</div></div>`;
