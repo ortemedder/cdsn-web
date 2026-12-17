@@ -154,7 +154,12 @@ span.cabE{display:block}span.cabE img{width:100%;height:auto;display:block}
 @keyframes ojoA{0%,38%,46%,52%,60%,100%{opacity:1}42%,56%{opacity:0}70%{opacity:.7}74%{opacity:1}}
 @keyframes ojoM{0%,100%{opacity:.35}50%{opacity:1}}
 @keyframes ojoB{0%,92%,100%{opacity:.75}95%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.ojos i{animation:none}.o-medio i{opacity:1}}
+/* v2.14: aro del color de los ojos alrededor del logo, que late con ellos */
+.ojos::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px #555a;opacity:.7}
+.o-alto::after{box-shadow:0 0 0 3px #ff2a1a,0 0 14px 4px #ff2a1a99;animation:ojoA 2.6s infinite}
+.o-medio::after{box-shadow:0 0 0 3px #ffb02e,0 0 12px 3px #ffb02e77;animation:ojoM 3.6s ease-in-out infinite}
+.o-bajo::after{box-shadow:0 0 0 3px #4cff7a,0 0 10px 2px #4cff7a55;animation:ojoB 7s infinite}
+@media (prefers-reduced-motion:reduce){.ojos i,.ojos::after{animation:none}.o-medio i{opacity:1}}
 .hud{margin:8px 0 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;font:12px/1.4 ui-monospace,Consolas,monospace;
  color:#140b00;background:linear-gradient(90deg,#ff8c00,#ffb347 50%,#ff8c00);padding:4px 14px;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
 .hud b{letter-spacing:1px}
