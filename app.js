@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.14";
+const VERSION="v2.15";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.15","17/12/2026",["🛰 Al lado del estado de los servidores, barra de historial como la de Uptime Kuma: una raya por comprobación (cada 5 min), verde en línea, ámbar mantenimiento y roja sin respuesta, de las últimas 12 h (6 h en el móvil) y el % en línea; al pasar el ratón, la hora de cada una"]],
  ["v2.14","17/12/2026",["🔵 Aro de color alrededor de los logos de la cabecera de La Crónica, del mismo color que los ojos y latiendo con ellos: rojo rápido (riesgo alto), ámbar respirando (medio), verde casi fijo (bajo) y gris sin parte"]],
  ["v2.13.1","17/12/2026",["🛰 El estado de los servidores también sale en la cinta de La Crónica, junto a la hora galáctica"]],
  ["v2.13","17/12/2026",["🛰 Estado de los servidores de Frontier arriba, al lado de EDDN: 🚀 en línea (o7), 🔧 MANTENIMIENTO (la llave aprieta la tuerca) o 🔌 SIN RESPUESTA, con el tiempo que lleva; si EDDN se queda callado más de 15 min, también avisa. En La Crónica y en Hoy sale una franja mientras no funcionan y «SERVIDORES DE VUELTA» con lo que ha durado (3 horas). Lo consulta el escucha cada 5 min"]],
@@ -1832,13 +1833,17 @@ function servEst(){const v=D&&D.servidor,e=D&&D.eddn;
   if(v&&v.st&&(D.t||now())-(v.t||0)<1800)return v;   // dato del escucha de menos de 30 min
   if(e&&e.ok&&e.ultimo&&(D.t||now())-e.ultimo>900)return{st:"eddn",desde:e.ultimo};   // EDDN callado: el juego puede estar caído
   return v&&v.st?{st:"?"}:null}
+// v2.15: historial de comprobaciones (servidor.hist = [[t, st], ...], la más antigua primero): 12 h (144 rayas), 6 h en el móvil
+function servHist(){const H=(D&&D.servidor&&D.servidor.hist)||[];if(!H.length)return"";const n=innerWidth<700?72:144,L=H.slice(-n);
+  const ok=L.filter(x=>x[1]=="ok").length,hh=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+  return` <span class="svH" title="Comprobaciones de las últimas ${n==144?12:6} h: ${Math.round(100*ok/L.length)} % en línea">${L.map(([t,e])=>`<i class="sv-${e=="ok"?"ok":e=="mant"?"mt":"ca"}" title="${hh(t)} · ${e=="ok"?"en línea":e=="mant"?"mantenimiento":"sin respuesta"}"></i>`).join("")}</span><span class="svP">${Math.round(100*ok/L.length)} %</span>`}
 function servCab(){const v=servEst();if(!v||v.st=="?")return"";
-  if(v.st=="ok")return` · <span class="svC" title="Servidores de Frontier en línea">${svNave} Servidores: en línea <b>o7</b></span>`;
-  if(v.st=="mant")return` · <span class="svC" style="color:#ffb43c" title="${esc(v.msg||"")}">${svLlave} Servidores: <b>MANTENIMIENTO</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}</span>`;
-  if(v.st=="caido")return` · <span class="svC" style="color:#ff6a50">${svEnch} Servidores: <b>SIN RESPUESTA</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}</span>`;
+  if(v.st=="ok")return` · <span class="svC" title="Servidores de Frontier en línea">${svNave} Servidores: en línea <b>o7</b>${servHist()}</span>`;
+  if(v.st=="mant")return` · <span class="svC" style="color:#ffb43c" title="${esc(v.msg||"")}">${svLlave} Servidores: <b>MANTENIMIENTO</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}${servHist()}</span>`;
+  if(v.st=="caido")return` · <span class="svC" style="color:#ff6a50">${svEnch} Servidores: <b>SIN RESPUESTA</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}${servHist()}</span>`;
   return` · <span class="svC" style="color:#ff6a50">${svEnch} EDDN sin mensajes de nadie desde hace ${durTxt(now()-v.desde)}: el juego puede estar caído</span>`}
 function servHud(){const v=servEst();if(!v||v.st=="?")return"";   // v2.13.1: también en la cinta de La Crónica (ahí no se ve la cabecera)
-  return v.st=="ok"?`<span title="Servidores de Frontier en línea">${svNave} SERVIDORES EN LÍNEA · <span style="text-transform:none">o7</span></span>`:v.st=="mant"?`<span>${svLlave} FRONTIER EN MANTENIMIENTO</span>`:`<span>${svEnch} ${v.st=="caido"?"SERVIDORES SIN RESPUESTA":"EDDN CALLADO"}</span>`}
+  return v.st=="ok"?`<span title="Servidores de Frontier en línea">${svNave} SERVIDORES EN LÍNEA · <span style="text-transform:none">o7</span>${servHist()}</span>`:v.st=="mant"?`<span>${svLlave} FRONTIER EN MANTENIMIENTO${servHist()}</span>`:`<span>${svEnch} ${v.st=="caido"?"SERVIDORES SIN RESPUESTA":"EDDN CALLADO"}</span>`}
 function servBanda(){const v=servEst();if(!v)return"";const hh=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   if(v.st=="mant")return`<div class="svB">${svLlave}<div><b>FRONTIER EN MANTENIMIENTO</b>${v.desde?" · desde las "+hh(v.desde):""}${v.msg?`<br><i>«${esc(v.msg)}»</i>`:""}<br>Mientras dure, no se puede jugar ni se mueve el BGS. Los datos de la web se quedan como estaban.</div></div>`;
   if(v.st=="caido"||v.st=="eddn")return`<div class="svB" style="border-color:#ff6a50">${svEnch}<div><b>${v.st=="caido"?"LOS SERVIDORES DE FRONTIER NO RESPONDEN":"EDDN SIN MENSAJES DE NADIE"}</b>${v.desde?" · desde las "+hh(v.desde):""}<br>${v.st=="caido"?"Puede ser una caída o un mantenimiento sin avisar.":"Puede que el juego esté caído."} Los datos de la web se quedan como estaban.</div></div>`;
