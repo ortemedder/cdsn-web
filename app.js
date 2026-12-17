@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.12.1";
+const VERSION="v2.13";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.13","17/12/2026",["🛰 Estado de los servidores de Frontier arriba, al lado de EDDN: 🚀 en línea (o7), 🔧 MANTENIMIENTO (la llave aprieta la tuerca) o 🔌 SIN RESPUESTA, con el tiempo que lleva; si EDDN se queda callado más de 15 min, también avisa. En La Crónica y en Hoy sale una franja mientras no funcionan y «SERVIDORES DE VUELTA» con lo que ha durado (3 horas). Lo consulta el escucha cada 5 min"]],
  ["v2.12.1","17/12/2026",["🌀 RAXXLA: las estaciones y asentamientos pasan a 🟡 curioso (los puede bautizar quien coloniza el sistema) y los nombres con etiqueta de escuadrón («… | LORX») a 🟢; 🔴 solo para el códice y los cuerpos celestes"]],
  ["v2.12","17/12/2026",["🌀 La Crónica: nueva hoja «¿Dónde está RAXXLA?», en honor a MK1 EL PADRINO y su búsqueda de la verdad: el cuaderno de interceptaciones del escucha (portanaves, señales y lugares con Raxxla, Rueda Oscura, Omphalos o Soontill), con su credibilidad 🟢🟡🔴, la distancia a nuestro sistema más cercano y la triangulación de la semana. Un 🔴 sale en portada"]],
  ["v2.11","17/12/2026",["⚔✉ Conflictos TERMINADOS: cuando el juego da un conflicto por acabado, sale VICTORIA ✓ (verde), DERROTA (rojo) o EMPATE con el marcador final y lo que se conserva, se gana o se pierde, en vez de no salir nada; el radar hace lo mismo"]],
@@ -523,7 +524,7 @@ async function carga2(){
     const e=D.eddn||null;
     const sub=D.t?hace(D.t):"—", viejo=D.t&&now()-D.t>3600;
     document.getElementById("est").innerHTML=`<span style="color:${viejo?"#ff4632":"#ff6ec8"}" title="${viejo?"El escucha no ha subido datos en más de 1 h":"Antigüedad de los datos"}">⏱ ${sub}${viejo?" ⚠":""}</span>`+
-      (e?` · <span style="color:${e.ok&&e.ultimo&&(D.t||now())-e.ultimo<900?"#5adc78":"#ff4632"}" title="EDDN ${e.ok?"conectado":"DESCONECTADO"}${e.ultimo?" · último mensaje hace "+hace(e.ultimo):""}">${e.ok?"🟢":"🔴"} EDDN${e.ok?"":" caído"}${e.ultimo?" "+hace(e.ultimo):""}</span>`:"")+`<span id="tickmini" style="color:#ffb43c"></span>`;
+      (e?` · <span style="color:${e.ok&&e.ultimo&&(D.t||now())-e.ultimo<900?"#5adc78":"#ff4632"}" title="EDDN ${e.ok?"conectado":"DESCONECTADO"}${e.ultimo?" · último mensaje hace "+hace(e.ultimo):""}">${e.ok?"🟢":"🔴"} EDDN${e.ok?"":" caído"}${e.ultimo?" "+hace(e.ultimo):""}</span>`:"")+servCab()+`<span id="tickmini" style="color:#ffb43c"></span>`;
     document.getElementById("pie").textContent=`Escucha EDDN de CDSN · ${Object.keys(D.sistemas||{}).length} sistemas · página actualizada ${new Date().toLocaleTimeString("es-ES")} (se refresca sola cada 5 min)`;
     pinta();sinRed();revisaAtaques();revisaPrincipales();revisaInusual();barLectura();revisaDefensa();
   }catch(x){if(D){sinRed(true)}else document.getElementById("est").textContent="no se pudieron leer los datos: "+x}
@@ -832,7 +833,7 @@ function pintaHoy(){
    <div class="sub">${esc(t.por)}${!t.man&&mover(t.s)?" · "+mover(t.s):""}</div><div class="acc">➜ ${esc(t.acc)}</div></div>`;
   let mas=false;const grp=GRUPOS.map(([k,tit,c1])=>{if(!G[k].length)return"";const V=R_.hoyTodo?G[k]:G[k].slice(0,5);if(V.length<G[k].length)mas=true;
     return`<div class="hgr" style="color:${c1}">${tit} <span class="sub">(${G[k].length})</span></div>`+V.map(tar).join("")}).join("");
-  document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`${(h=>h.lab?`<div class="hudHoy">${h.lab}</div>${h.panel}`:"")(desdeParte("hud"))}<div class="dpHoy"><div class="dpIzq">${avisarHoy(L0)+bastLinea()+porVisitarHTML()+ruletaHTML()}</div></div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
+  document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`${(h=>h.lab?`<div class="hudHoy">${h.lab}</div>${h.panel}`:"")(desdeParte("hud"))}<div class="dpHoy"><div class="dpIzq">${servBanda()+avisarHoy(L0)+bastLinea()+porVisitarHTML()+ruletaHTML()}</div></div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
    (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+rutasHTML()+alrededor();
 }
 document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.id=="rutTodo"){R_.rutTodo=true;pintaHoy();return}if(e.target.id=="hotTodo"){R_.hotTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const hm=e.target.closest("[data-hm]");if(hm){HOT_M=hm.dataset.hm;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}if(e.target.id=="anTodo"){R_.anTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const rt=e.target.closest("[data-rt]");if(rt){RUT_TAB=rt.dataset.rt;const dd=document.querySelector("#vHoy details.rutas");const op=dd&&dd.open;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n&&op)n.open=true;return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
@@ -1300,7 +1301,7 @@ function pintaCro(){
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
-    h+=raxRojo()+flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()+semTop()}   // v1.30: el comunicado del almirante, justo debajo del informe
+    h+=servBanda()+raxRojo()+flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()+semTop()}   // v1.30: el comunicado del almirante, justo debajo del informe
   h+=`<div class="vper csec">${SECS.filter(([k])=>(k!="bitacora"||ON("bitacora"))&&(k!="tablon"||tablonA().length)).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
   const L0=CS=="bitacora"||CS=="tablon"||CS=="raxxla"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
@@ -1822,6 +1823,24 @@ function cmdrsAn(a){rxCmdr();const S=new Map();(a.cm||[]).forEach(n=>S.set(n.toL
   if(RXC){const t=sinMarcas([a.t,a.s,...a.c].join(" "));RXC.lastIndex=0;let m;while((m=RXC.exec(t)))S.set(m[2].toLowerCase(),CM_NOM.get(m[2].toLowerCase().replace(/\s+/g," "))||m[2])}
   return[...S.values()]}
 function tablonA(){return ANUN.map((a,i)=>({a,i,c:cmdrsAn(a)})).filter(x=>x.c.length)}
+// ---------- v2.13: estado de los servidores de Frontier (D.servidor del escucha: {st:"ok"|"mant"|"caido", msg, desde, t, ant:{st, desde, fin}}) ----------
+const SV_ANI=`<span class="svA">`,durTxt=s=>{s=Math.max(0,Math.round(s/60));return s<60?s+" min":Math.floor(s/60)+" h"+(s%60?" "+s%60+" min":"")};
+const svLlave=`<span class="svI"><i class="svT">⚙</i><i class="svL">🔧</i></span>`,svNave=`<span class="svI"><i class="svE"></i><i class="svN">🚀</i></span>`,svEnch=`<span class="svI">🔌</span>`;
+function servEst(){const v=D&&D.servidor,e=D&&D.eddn;
+  if(v&&v.st&&(D.t||now())-(v.t||0)<1800)return v;   // dato del escucha de menos de 30 min
+  if(e&&e.ok&&e.ultimo&&(D.t||now())-e.ultimo>900)return{st:"eddn",desde:e.ultimo};   // EDDN callado: el juego puede estar caído
+  return v&&v.st?{st:"?"}:null}
+function servCab(){const v=servEst();if(!v||v.st=="?")return"";
+  if(v.st=="ok")return` · <span class="svC" title="Servidores de Frontier en línea">${svNave} Servidores: en línea <b>o7</b></span>`;
+  if(v.st=="mant")return` · <span class="svC" style="color:#ffb43c" title="${esc(v.msg||"")}">${svLlave} Servidores: <b>MANTENIMIENTO</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}</span>`;
+  if(v.st=="caido")return` · <span class="svC" style="color:#ff6a50">${svEnch} Servidores: <b>SIN RESPUESTA</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}</span>`;
+  return` · <span class="svC" style="color:#ff6a50">${svEnch} EDDN sin mensajes de nadie desde hace ${durTxt(now()-v.desde)}: el juego puede estar caído</span>`}
+function servBanda(){const v=servEst();if(!v)return"";const hh=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+  if(v.st=="mant")return`<div class="svB">${svLlave}<div><b>FRONTIER EN MANTENIMIENTO</b>${v.desde?" · desde las "+hh(v.desde):""}${v.msg?`<br><i>«${esc(v.msg)}»</i>`:""}<br>Mientras dure, no se puede jugar ni se mueve el BGS. Los datos de la web se quedan como estaban.</div></div>`;
+  if(v.st=="caido"||v.st=="eddn")return`<div class="svB" style="border-color:#ff6a50">${svEnch}<div><b>${v.st=="caido"?"LOS SERVIDORES DE FRONTIER NO RESPONDEN":"EDDN SIN MENSAJES DE NADIE"}</b>${v.desde?" · desde las "+hh(v.desde):""}<br>${v.st=="caido"?"Puede ser una caída o un mantenimiento sin avisar.":"Puede que el juego esté caído."} Los datos de la web se quedan como estaban.</div></div>`;
+  const a=v.ant;if(v.st=="ok"&&a&&a.st&&a.st!="ok"&&v.desde&&now()-v.desde<3*3600)
+    return`<div class="svB" style="border-color:#5adc78">${svNave}<div><b>SERVIDORES DE VUELTA</b> · ${hh(v.desde)}${a.desde?` · ${a.st=="mant"?"el mantenimiento":"la caída"} ha durado ${durTxt(v.desde-a.desde)}`:""}</div></div>`;
+  return""}
 // ---------- v2.12: ¿DÓNDE ESTÁ RAXXLA? (en honor a MK1 EL PADRINO) · datos del escucha: D.raxxla = {n, sem, lista:[{id,t,tipo,nombre,sys,pos,pal}]} ----------
 const RAX_CRED={portanaves:["🟢","broma de piloto","nombre puesto por un comandante o su escuadrón"],señal:["🟡","curioso","señal con una palabra de la leyenda"],senal:["🟡","curioso","señal con una palabra de la leyenda"]};
 // v2.12.1: las estaciones y asentamientos los puede bautizar el arquitecto de la colonización -> 🟡; con «| ETIQUETA» de escuadrón -> 🟢
