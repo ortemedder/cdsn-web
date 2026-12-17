@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.12";
+const VERSION="v2.12.1";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.12.1","17/12/2026",["🌀 RAXXLA: las estaciones y asentamientos pasan a 🟡 curioso (los puede bautizar quien coloniza el sistema) y los nombres con etiqueta de escuadrón («… | LORX») a 🟢; 🔴 solo para el códice y los cuerpos celestes"]],
  ["v2.12","17/12/2026",["🌀 La Crónica: nueva hoja «¿Dónde está RAXXLA?», en honor a MK1 EL PADRINO y su búsqueda de la verdad: el cuaderno de interceptaciones del escucha (portanaves, señales y lugares con Raxxla, Rueda Oscura, Omphalos o Soontill), con su credibilidad 🟢🟡🔴, la distancia a nuestro sistema más cercano y la triangulación de la semana. Un 🔴 sale en portada"]],
  ["v2.11","17/12/2026",["⚔✉ Conflictos TERMINADOS: cuando el juego da un conflicto por acabado, sale VICTORIA ✓ (verde), DERROTA (rojo) o EMPATE con el marcador final y lo que se conserva, se gana o se pierde, en vez de no salir nada; el radar hace lo mismo"]],
  ["v2.10","17/12/2026",["🧭 Hoy: lista «Por visitar» con los sistemas que llevan más de 3 días y medio sin datos, en el orden del escucha v12.12 (bastiones, arquitectos de CDSN y, al final, los históricos 🏛); también ordena los DATO OBSOLETO de «qué hacer hoy»","Sistemas: columna nueva «7 días» con los puntos ganados (▲) o perdidos (▼) en la semana","📈📉 La Crónica: tarjeta con los 5 sistemas que más suben y los 5 que más bajan en 7 días","VENTAJA BAJA salta con menos de 7 puntos (antes 5), igual que el escucha"]],
@@ -1822,8 +1823,11 @@ function cmdrsAn(a){rxCmdr();const S=new Map();(a.cm||[]).forEach(n=>S.set(n.toL
   return[...S.values()]}
 function tablonA(){return ANUN.map((a,i)=>({a,i,c:cmdrsAn(a)})).filter(x=>x.c.length)}
 // ---------- v2.12: ¿DÓNDE ESTÁ RAXXLA? (en honor a MK1 EL PADRINO) · datos del escucha: D.raxxla = {n, sem, lista:[{id,t,tipo,nombre,sys,pos,pal}]} ----------
-const RAX_CRED={portanaves:["🟢","broma de piloto","nombre puesto por un comandante"],señal:["🟡","curioso","señal con una palabra de la leyenda"],senal:["🟡","curioso","señal con una palabra de la leyenda"]};
-const raxCred=x=>RAX_CRED[(x.tipo||"").toLowerCase()]||["🔴","ANÓMALO","nombre puesto por el propio juego"];
+const RAX_CRED={portanaves:["🟢","broma de piloto","nombre puesto por un comandante o su escuadrón"],señal:["🟡","curioso","señal con una palabra de la leyenda"],senal:["🟡","curioso","señal con una palabra de la leyenda"]};
+// v2.12.1: las estaciones y asentamientos los puede bautizar el arquitecto de la colonización -> 🟡; con «| ETIQUETA» de escuadrón -> 🟢
+const raxCred=x=>{const t=(x.tipo||"").toLowerCase();if(/\|\s*\w{2,5}\s*$/.test(x.nombre||"")||t=="portanaves")return RAX_CRED.portanaves;
+  if(t=="estacion"||t=="asentamiento")return["🟡","curioso","una estación puede bautizarla el arquitecto que colonizó el sistema"];
+  return RAX_CRED[t]||["🔴","ANÓMALO","nombre puesto por el propio juego"]};
 const raxTipo={portanaves:"portanaves",señal:"señal",senal:"señal",codice:"entrada del códice",estacion:"estación",asentamiento:"asentamiento",cuerpo:"cuerpo celeste"};
 function raxCerca(pos){if(!pos)return null;let m=null;for(const s of Object.values(D.sistemas||{})){if(s.fuera||!s.inf||!s.pos)continue;const d=Math.hypot(s.pos[0]-pos[0],s.pos[1]-pos[1],s.pos[2]-pos[2]);if(!m||d<m.d)m={s,d}}return m}
 function raxRojo(){const L=((D&&D.raxxla)||{}).lista||[],R=L.filter(x=>raxCred(x)[0]=="🔴"&&now()-(x.t||0)<7*86400);if(!R.length)return"";const x=R[0];
@@ -1844,7 +1848,7 @@ function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).slice().sort((a,
   if(S7.length){const c=[0,1,2].map(k=>S7.reduce((a,x)=>a+x.pos[k],0)/S7.length),m=raxCerca(c);
     h+=`<div class="raxK">🧭 TRIANGULACIÓN DE LA SEMANA</div><div class="raxQ">Centro de los ecos: a ${c1(Math.hypot(...c))} al de Sol${m?`, a ${c1(m.d)} al de ${esc(m.s.sys)}`:""}. Calculado con ${S7.length} ${S7.length==1?"interceptación":"interceptaciones"}.<br><i>Conclusión del Almirantazgo: Raxxla sigue sin aparecer. Seguimos escuchando.</i></div>`}
   return h+raxPie()+`</div>`}
-function raxPie(){return`<div class="raxP">🟢 broma de piloto: nombres que pone un comandante · 🟡 curioso: señales con palabras de la leyenda · 🔴 ANÓMALO: la palabra la pone el propio juego (códice, estación, cuerpo).<br>Ninguna interceptación demuestra nada: son nombres que contienen la palabra. Si un día sale un 🔴, irá a portada.</div>`}
+function raxPie(){return`<div class="raxP">🟢 broma de piloto: nombres que pone un comandante · 🟡 curioso: señales con palabras de la leyenda · 🔴 ANÓMALO: la palabra la pone el propio juego (códice o cuerpo celeste). Las estaciones cuentan como 🟡 porque las puede bautizar quien coloniza el sistema.<br>Ninguna interceptación demuestra nada: son nombres que contienen la palabra. Si un día sale un 🔴, irá a portada.</div>`}
 function tablonHTML(){const T=tablonA();if(!T.length)return sinNovedad("tablon");
   const g=i=>((i*37)%7-3)*.6;   // inclinación de cada hoja, siempre la misma
   return`<div class="tabl"><div class="tablK">🗒 TABLÓN DE ANUNCIOS · LOS COMANDANTES DE CDSN EN LA PRENSA</div>${T.map((x,j)=>`<div class="tabH" data-tbl="${x.i}" style="transform:rotate(${g(j)}deg)"><span class="tabC">📌</span>${x.a.img?`<img src="${esc(x.a.img)}" alt="${esc(sinMarcas(x.a.t))}" loading="lazy">`:""}<b>${negritas(x.a.t)}</b>${x.a.s?`<i>${negritas(x.a.s)}</i>`:""}<span class="tabN">${x.c.map(n=>`<span class="tabP">${esc(n)}</span>`).join("")}</span></div>`).join("")}</div>`}
