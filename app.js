@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.13.1";
+const VERSION="v2.14";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.14","17/12/2026",["🔵 Aro de color alrededor de los logos de la cabecera de La Crónica, del mismo color que los ojos y latiendo con ellos: rojo rápido (riesgo alto), ámbar respirando (medio), verde casi fijo (bajo) y gris sin parte"]],
  ["v2.13.1","17/12/2026",["🛰 El estado de los servidores también sale en la cinta de La Crónica, junto a la hora galáctica"]],
  ["v2.13","17/12/2026",["🛰 Estado de los servidores de Frontier arriba, al lado de EDDN: 🚀 en línea (o7), 🔧 MANTENIMIENTO (la llave aprieta la tuerca) o 🔌 SIN RESPUESTA, con el tiempo que lleva; si EDDN se queda callado más de 15 min, también avisa. En La Crónica y en Hoy sale una franja mientras no funcionan y «SERVIDORES DE VUELTA» con lo que ha durado (3 horas). Lo consulta el escucha cada 5 min"]],
  ["v2.12.1","17/12/2026",["🌀 RAXXLA: las estaciones y asentamientos pasan a 🟡 curioso (los puede bautizar quien coloniza el sistema) y los nombres con etiqueta de escuadrón («… | LORX») a 🟢; 🔴 solo para el códice y los cuerpos celestes"]],
