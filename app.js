@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.15";
+const VERSION="v2.16";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.16","18/12/2026",["☰ Menú nuevo: un solo desplegable con todo, agrupado (La Crónica, Qué hacer, Escuadrón, Noticias por tema, Nuestros sistemas y Galaxia), en todas las páginas. Sustituye a la fila de pestañas y a la barra de temas de La Crónica; donde estás sale en naranja y se cierra al elegir, tocando fuera o con Esc"]],
  ["v2.15","17/12/2026",["🛰 Al lado del estado de los servidores, barra de historial como la de Uptime Kuma: una raya por comprobación (cada 5 min), verde en línea, ámbar mantenimiento y roja sin respuesta, de las últimas 12 h (6 h en el móvil) y el % en línea; al pasar el ratón, la hora de cada una"]],
  ["v2.14","17/12/2026",["🔵 Aro de color alrededor de los logos de la cabecera de La Crónica, del mismo color que los ojos y latiendo con ellos: rojo rápido (riesgo alto), ámbar respirando (medio), verde casi fijo (bajo) y gris sin parte"]],
  ["v2.13.1","17/12/2026",["🛰 El estado de los servidores también sale en la cinta de La Crónica, junto a la hora galáctica"]],
@@ -682,15 +683,35 @@ function contarVisita(v){if(CONTADAS.has(v)||!/github\.io$/.test(location.hostna
 function barLectura(){const b=document.getElementById("barLect");if(!b)return;
   const n=(typeof ATK!="undefined"&&ATK)?ATK.length:0,w=document.getElementById("blAtk");
   w.hidden=!n;w.textContent="⚠ "+n;w.title=n?`${n} alerta${n==1?"":"s"} crítica${n==1?"":"s"}: toca para verla${n==1?"":"s"}`:""}
-document.getElementById("blMenu").onclick=()=>document.body.classList.toggle("menuAb");
+// v2.16: menú desplegable único, agrupado (páginas de la web y secciones de La Crónica)
+const MENU=[["📰 LA CRÓNICA",[["c:","Portada"],["c:cronica","📌 Almirante"],["c:resumen","📊 Resúmenes"],["c:bitacora","📖 Bitácora"],["c:tablon","🗒 Tablón de anuncios"],["c:raxxla","🌀 ¿Dónde está RAXXLA?"]]],
+ ["🎯 QUÉ HACER",[["v:hoy","Hoy"],["v:con","Consejos"]]],
+ ["⚔ ESCUADRÓN",[["v:mie","Miembros"],["v:arq","Arquitectos"],["v:ctb","Contribuciones"]]],
+ ["🗞 NOTICIAS POR TEMA",[["c:conflictos","⚔ Conflictos"],["c:expansion","🛸 Expansión"],["c:vecindario","🔭 Vecindario"],["c:oportunidad","🎯 Oportunidades"],["c:obras","🏗 Obras"],["c:estaciones","🏢 Estaciones"],["c:poblacion","👥 Población"],["c:actividad","📈 Actividad"],["c:thargoides","👾 Thargoides"]],1],
+ ["🗺 NUESTROS SISTEMAS",[["v:tabla","Tabla"],["v:radar","Radar"],["v:vis","Visitas"],["v:evo","Evolución"],["v:gra","Gráficos"]]],
+ ["🌌 GALAXIA",[["v:pp","Powerplay"],["v:anq","Anarquías"]]]];
+let VACT="cro";
+function pintaMenu(){const m=document.getElementById("menuG");if(!m)return;
+  const ok=k=>k=="c:bitacora"?(typeof ON!="function"||ON("bitacora")):k=="c:tablon"?(typeof tablonA!="function"||tablonA().length>0):true;
+  const on=k=>k[0]=="v"?VACT==k.slice(2):VACT=="cro"&&CS==k.slice(2);
+  m.innerHTML=`<div class="mgG">${MENU.map(([t,L,ancho])=>`<div class="mgB${ancho?" mgT":""}"><h3>${t}</h3>${ancho?"<div>":""}${L.filter(([k])=>ok(k)).map(([k,n])=>`<button data-m="${k}" class="${on(k)?"on":""}">${n}</button>`).join("")}${ancho?"</div>":""}</div>`).join("")}</div>`}
+function menuAbre(si){const m=document.getElementById("menuG");if(si==null)si=m.hidden;if(si)pintaMenu();m.hidden=!si;
+  document.querySelectorAll(".bMenu").forEach(b=>b.setAttribute("aria-expanded",si?"true":"false"));
+  if(si){const b=document.body.classList.contains("lectura")?document.getElementById("barLect"):document.getElementById("hdMenu");const r=b.getBoundingClientRect();m.style.top=Math.max(8,r.bottom+6)+"px"}}
+document.getElementById("blMenu").onclick=e=>{e.stopPropagation();menuAbre()};
+document.getElementById("hdMenu").onclick=e=>{e.stopPropagation();menuAbre()};
+document.getElementById("menuG").onclick=e=>{e.stopPropagation();const b=e.target.closest("[data-m]");if(!b)return;const k=b.dataset.m;menuAbre(false);
+  if(k[0]=="v")vista(k.slice(2));else{CS=k.slice(2);if(VACT!="cro")vista("cro");else pintaCro()}scrollTo(0,0)};
+document.addEventListener("click",e=>{const m=document.getElementById("menuG");if(m&&!m.hidden&&!e.target.closest("#menuG"))menuAbre(false)});
+document.addEventListener("keydown",e=>{if(e.key=="Escape")menuAbre(false)});
 document.getElementById("blAtk").onclick=()=>{const b=document.getElementById("ataque");if(b&&b.onclick)b.onclick();else if(typeof abreAtaque=="function")abreAtaque()};
 document.querySelector(".tabs").addEventListener("click",()=>document.body.classList.remove("menuAb"));
 function vista(v){
-  if(!VISTAS[v])v="tabla";contarVisita(v);try{localStorage.setItem("cdsn_vista",v)}catch(e){}
+  if(!VISTAS[v])v="tabla";VACT=v;contarVisita(v);try{localStorage.setItem("cdsn_vista",v)}catch(e){}
   for(const[k,id]of Object.entries(VISTAS))document.getElementById(id).hidden=k!=v;
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));
   if(v=="cro")leidaCro();document.body.classList.toggle("lectura",v=="cro");document.body.classList.toggle("enHoy",v=="hoy");document.body.classList.toggle("enRadar",v=="radar");   // v1.76: tarjetas y franjas solo donde hacen falta
-document.body.classList.remove("menuAb");barLectura();   // v1.38: modo lectura en La Cronica
+document.body.classList.remove("menuAb");try{menuAbre(false)}catch(e){}barLectura();   // v1.38: modo lectura en La Cronica
   if(v=="radar"&&!R_.on){R_.on=true;R_.t0=0;requestAnimationFrame(dibuja)}if(v!="radar")R_.on=false;
   if(v=="hoy")pintaHoy();if(v=="pp")pintaPP();if(v=="vis")pintaVis();if(v=="evo")pintaEvo();if(v=="gra")pintaGra();if(v=="cro")pintaCro();if(v=="con")pintaCon();if(v=="arq")pintaArq();if(v=="mie")pintaMie();if(v=="anq")pintaAnq();if(v=="ctb")pintaCtb();
 }
@@ -1305,7 +1326,7 @@ function pintaCro(){
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
     h+=servBanda()+raxRojo()+flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()+semTop()}   // v1.30: el comunicado del almirante, justo debajo del informe
-  h+=`<div class="vper csec">${SECS.filter(([k])=>(k!="bitacora"||ON("bitacora"))&&(k!="tablon"||tablonA().length)).map(([k,n])=>`<button data-c="${k}" class="${k==CS?"on":""}">${n}</button>`).join("")}</div>`;
+  if(CS)h+=`<div class="csecA csec">Sección: <b>${(SECS.find(([k])=>k==CS)||["",CS])[1]}</b><button data-c="">✕ volver a la portada</button></div>`;   // v2.16: los temas están en el menú ☰
   const L0=CS=="bitacora"||CS=="tablon"||CS=="raxxla"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
   const lim=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-2);return d.getTime()/1000})(),L=CRO_TODO?L0:L0.filter(n=>n[0]>=lim),viejas=L0.length-L.length;
@@ -1323,7 +1344,7 @@ function pintaCro(){
   v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;
 }
 let CRO_TODO=false;
-document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR");if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR"))scrollTo(0,0);return}
+document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR");if(b&&typeof menuAbre=="function")menuAbre(false);if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR"))scrollTo(0,0);return}
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
   const vz=e.target.closest("[data-voz]");if(vz){voz(vz.dataset.voz);return}
   const pm=e.target.closest("[data-pm]");if(pm){vozPara();PARTE_M=pm.dataset.pm;pintaCro();return}
