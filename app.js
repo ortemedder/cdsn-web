@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.16";
+const VERSION="v2.16.1";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.16.1","18/12/2026",["🌀 RAXXLA: la credibilidad de cada interceptación ya no repite la explicación (está resumida al final); y si no se sabe el sistema, pone «Sistema desconocido»"]],
  ["v2.16","18/12/2026",["☰ Menú nuevo: un solo desplegable con todo, agrupado (La Crónica, Qué hacer, Escuadrón, Noticias por tema, Nuestros sistemas y Galaxia), en todas las páginas. Sustituye a la fila de pestañas y a la barra de temas de La Crónica; donde estás sale en naranja y se cierra al elegir, tocando fuera o con Esc"]],
  ["v2.15","17/12/2026",["🛰 Al lado del estado de los servidores, barra de historial como la de Uptime Kuma: una raya por comprobación (cada 5 min), verde en línea, ámbar mantenimiento y roja sin respuesta, de las últimas 12 h (6 h en el móvil) y el % en línea; al pasar el ratón, la hora de cada una"]],
  ["v2.14","17/12/2026",["🔵 Aro de color alrededor de los logos de la cabecera de La Crónica, del mismo color que los ojos y latiendo con ellos: rojo rápido (riesgo alto), ámbar respirando (medio), verde casi fijo (bajo) y gris sin parte"]],
@@ -1891,8 +1892,8 @@ function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).slice().sort((a,
   h+=L.map((x,i)=>{const c=raxCred(x),m=raxCerca(x.pos),f=new Date((x.t||0)*1000);
     return`<div class="raxI${c[0]=="🔴"?" raxA":""}"><div class="raxH">📡 INTERCEPTACIÓN #${String(x.id??L.length-i).padStart(4,"0")} · ${f.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})}/${f.getFullYear()+1286} ${hora(x.t||0)}</div>
      <div>${esc((raxTipo[x.tipo]||x.tipo||"señal").replace(/^./,m=>m.toUpperCase()))} «<b>${esc(x.nombre||"?")}</b>»${x.pal?` <span class="sub">· palabra: ${esc(x.pal)}</span>`:""}</div>
-     <div>Visto en <b>${esc(x.sys||"?")}</b>${m?(m.d<0.1?` · <span class="avs" data-s="${esc(m.s.sys)}">¡en un sistema nuestro!</span>`:` · a ${c1(m.d)} al de <span class="avs" data-s="${esc(m.s.sys)}">${esc(m.s.sys)}</span>${nivImp(m.s.sys)==1?" ◆":nivImp(m.s.sys)==2?" ◇":""}`):""}</div>
-     <div>Credibilidad: ${c[0]} <i>${c[1]}</i> <span class="sub">(${c[2]})</span></div>
+     <div>${x.sys?`Visto en <b>${esc(x.sys)}</b>`:"Sistema desconocido"}${m?(m.d<0.1?` · <span class="avs" data-s="${esc(m.s.sys)}">¡en un sistema nuestro!</span>`:` · a ${c1(m.d)} al de <span class="avs" data-s="${esc(m.s.sys)}">${esc(m.s.sys)}</span>${nivImp(m.s.sys)==1?" ◆":nivImp(m.s.sys)==2?" ◇":""}`):""}</div>
+     <div>Credibilidad: ${c[0]} <i>${c[1]}</i></div>
      <div class="raxG">Anotado en el cuaderno de MK1 EL PADRINO. ${c[0]=="🔴"?"Esto no lo ha escrito un piloto. Nos vemos en el puente.":"La verdad sigue ahí fuera."}</div></div>`}).join("");
   if(S7.length){const c=[0,1,2].map(k=>S7.reduce((a,x)=>a+x.pos[k],0)/S7.length),m=raxCerca(c);
     h+=`<div class="raxK">🧭 TRIANGULACIÓN DE LA SEMANA</div><div class="raxQ">Centro de los ecos: a ${c1(Math.hypot(...c))} al de Sol${m?`, a ${c1(m.d)} al de ${esc(m.s.sys)}`:""}. Calculado con ${S7.length} ${S7.length==1?"interceptación":"interceptaciones"}.<br><i>Conclusión del Almirantazgo: Raxxla sigue sin aparecer. Seguimos escuchando.</i></div>`}
