@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.16.1";
+const VERSION="v2.17";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.17","18/12/2026",["🛡 Arranque: después de los 2 segundos quieto, el escudo avanza hacia la pantalla hasta llenarla y se desvanece dejando ver la web, como si lo atravesaras"]],
  ["v2.16.1","18/12/2026",["🌀 RAXXLA: la credibilidad de cada interceptación ya no repite la explicación (está resumida al final); y si no se sabe el sistema, pone «Sistema desconocido»"]],
  ["v2.16","18/12/2026",["☰ Menú nuevo: un solo desplegable con todo, agrupado (La Crónica, Qué hacer, Escuadrón, Noticias por tema, Nuestros sistemas y Galaxia), en todas las páginas. Sustituye a la fila de pestañas y a la barra de temas de La Crónica; donde estás sale en naranja y se cierra al elegir, tocando fuera o con Esc"]],
  ["v2.15","17/12/2026",["🛰 Al lado del estado de los servidores, barra de historial como la de Uptime Kuma: una raya por comprobación (cada 5 min), verde en línea, ámbar mantenimiento y roja sin respuesta, de las últimas 12 h (6 h en el móvil) y el % en línea; al pasar el ratón, la hora de cada una"]],
@@ -538,7 +539,8 @@ document.getElementById("cab").onclick=e=>{const k=e.target.dataset.k;if(!k)retu
 document.getElementById("tb").onclick=e=>{if(e.target.dataset.fav!=null){cambiaFav(e.target.dataset.fav);return}const tr=e.target.closest("tr.s");if(!tr)return;const n=tr.dataset.s;abiertos.has(n)?abiertos.delete(n):abiertos.add(n);pinta()};
 for(const id of["q","fc","fa","ff"])document.getElementById(id).oninput=pinta;
 const t0=Date.now();
-function quitaArranque(){const a=document.getElementById("arranque");if(!a)return;setTimeout(()=>{a.style.opacity=0;setTimeout(()=>a.remove(),700)},Math.max(0,3500-(Date.now()-t0)))}
+function quitaArranque(){const a=document.getElementById("arranque");if(!a||a.dataset.va)return;a.dataset.va=1;   // v2.17: el escudo avanza hacia la pantalla
+  setTimeout(()=>{a.classList.add("zoom");setTimeout(()=>a.remove(),1150)},Math.max(0,3500-(Date.now()-t0)))}
 carga().finally(quitaArranque);setTimeout(quitaArranque,8000);setInterval(()=>{if(!document.hidden)carga()},300000);   // v2.09: con la web en segundo plano no descarga
 
 // ---------- RADAR (igual que el de la pantalla del ESP32) ----------
