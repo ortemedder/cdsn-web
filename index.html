@@ -78,6 +78,19 @@ svg{background:#0f0a04;border:1px solid var(--l);border-radius:6px}footer{color:
 #toast{position:fixed;left:50%;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;bottom:24px;transform:translateX(-50%);background:#ff8c00;color:#000;font-weight:700;padding:8px 14px;border-radius:8px;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
 /* v1.38: modo lectura de La Cronica */
 #barLect{display:none}
+/* v2.16: menú desplegable único (páginas + secciones de La Crónica), agrupado; la fila de pestañas y la barra de temas desaparecen */
+.tabs{display:none!important}
+#hdMenu{align-self:center;background:none;border:1px solid var(--l);border-radius:8px;color:var(--v);font-size:18px;padding:2px 10px;cursor:pointer;margin-left:auto}
+.bMenu{position:relative}.bMenu i{position:absolute;top:-6px;right:-8px;background:#ff3b30;color:#fff;font:700 10px system-ui;border-radius:9px;padding:1px 5px;font-style:normal}
+#menuG{position:fixed;z-index:60;top:52px;right:8px;width:min(760px,calc(100vw - 16px));max-height:calc(100vh - 70px);overflow:auto;box-sizing:border-box;background:#14100af5;border:1px solid #6b5420;border-radius:12px;padding:12px;box-shadow:0 10px 30px #000c;font-family:system-ui,sans-serif}
+#menuG .mgG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#menuG h3{font-size:11px;letter-spacing:.12em;color:#ffb43c;margin:0 0 6px;font-weight:700}
+#menuG .mgB button{display:block;width:100%;text-align:left;margin:0 0 4px;padding:7px 9px;background:#1f180c;color:var(--v);border:1px solid #3a2e14;border-radius:7px;font-size:13px;cursor:pointer}
+#menuG .mgB button:hover{border-color:#ff8c00}#menuG .mgB button.on{background:#ff8c00;color:#000;border-color:#ff8c00;font-weight:700}
+#menuG .mgT{grid-column:1/-1}#menuG .mgT div{display:flex;flex-wrap:wrap;gap:5px}#menuG .mgT button{display:inline-block;width:auto;margin:0;padding:4px 9px;font-size:12px}
+#menuG small{color:#a89868;margin-left:4px;font-weight:400}
+@media (max-width:700px){#menuG .mgG{grid-template-columns:repeat(2,minmax(0,1fr))}#menuG{top:48px}}
+.csecA{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:13px system-ui,sans-serif;color:#e8d8a0}.csecA button{background:#1f180c;color:var(--v);border:1px solid var(--l);border-radius:7px;padding:3px 9px;cursor:pointer}   /* v2.16 */
 body.lectura header,body.lectura #cards,body.lectura #ataque,body.lectura #princ,body.lectura #inusual,body.lectura #defensa,body.lectura #fijaBar{display:none!important}
 body.lectura #barLect{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;background:#0d0904ee;border-bottom:1px solid var(--l);padding:8px 14px}
 #barLect img{width:28px;height:28px;border-radius:50%}#barLect b{flex:1;color:#ffd228;letter-spacing:2px;font-size:14px}
@@ -303,8 +316,8 @@ body.confondo .fija.bando,.fija.bando{background:radial-gradient(circle at 88% 4
 <img src="icon-512.png" alt="" style="position:relative;width:min(55vw,260px);height:auto;border-radius:50%;box-shadow:0 0 30px #000">
 <div style="position:relative;color:#ff8c00;font-weight:700;letter-spacing:3px;font-size:20px;text-shadow:0 2px 6px #000">CABALLEROS DE SION</div>
 <div style="position:relative;color:#e8cfa0;font-size:16px;letter-spacing:1px;text-shadow:0 2px 6px #000">by Cmdr Ortem Ed Der</div><div style="position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#c9a36a;font-size:12px;letter-spacing:.5px;text-shadow:0 1px 4px #000">ortemedder@gmail.com</div><div id="verA" style="position:absolute;left:0;right:0;bottom:30px;text-align:center;color:#c9a36a;font-size:12px;text-shadow:0 1px 4px #000"></div></div>
-<header><span id="logoCro" title="La Crónica de Sion" style="position:relative;align-self:center;cursor:pointer;display:inline-flex"><img src="icon-192.png" alt="La Crónica" style="width:34px;height:34px;border-radius:50%"><i id="logoPt" hidden></i></span><h1>CABALLEROS DE SION</h1><span id="est">cargando...</span><button id="instalar" style="display:none;margin-left:auto;background:#ff8c00;color:#000;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer">Instalar app</button><a href="https://inara.cz/elite/minorfaction/36648/" target="_blank" style="color:#b06a10;margin-left:12px">Inara ↗</a></header>
-<div id="barLect"><img src="icon-192.png" alt=""><b>CABALLEROS DE SION</b><button id="blAtk" hidden></button><button id="blMenu" aria-label="Pestañas">☰</button></div>
+<header><span id="logoCro" title="La Crónica de Sion" style="position:relative;align-self:center;cursor:pointer;display:inline-flex"><img src="icon-192.png" alt="La Crónica" style="width:34px;height:34px;border-radius:50%"><i id="logoPt" hidden></i></span><h1>CABALLEROS DE SION</h1><span id="est">cargando...</span><button id="instalar" style="display:none;margin-left:auto;background:#ff8c00;color:#000;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer">Instalar app</button><a href="https://inara.cz/elite/minorfaction/36648/" target="_blank" style="color:#b06a10;margin-left:12px">Inara ↗</a><button id="hdMenu" class="bMenu" aria-label="Menú" aria-expanded="false">☰</button></header>
+<div id="barLect"><img src="icon-192.png" alt=""><b>CABALLEROS DE SION</b><button id="blAtk" hidden></button><button id="blMenu" class="bMenu" aria-label="Menú" aria-expanded="false">☰</button></div><div id="menuG" hidden></div>
 <div class="cards" id="cards"></div>
 <button id="fabCro" type="button" aria-label="Abrir La Crónica de Sion" title="La Crónica de Sion">📰<span hidden></span></button>
 <div id="sinred" hidden style="background:#4a1a0a;color:#ffb27a;padding:8px 16px;font-weight:600"></div>
