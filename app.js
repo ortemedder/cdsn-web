@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.17";
+const VERSION="v2.18";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.18","18/12/2026",["🔧 Mantenimiento de Frontier con gracia: un mecánico dando martillazos, mensajes absurdos que van cambiando, una barra de «instalando paciencia» que nunca termina, el minijuego «aprieta tuercas», casco de obra en los escudos de la cabecera y una luz roja que recorre el borde de la pantalla mientras dura. Arreglada la llave que tapaba el texto en el móvil"]],
  ["v2.17","18/12/2026",["🛡 Arranque: después de los 2 segundos quieto, el escudo avanza hacia la pantalla hasta llenarla y se desvanece dejando ver la web, como si lo atravesaras"]],
  ["v2.16.1","18/12/2026",["🌀 RAXXLA: la credibilidad de cada interceptación ya no repite la explicación (está resumida al final); y si no se sabe el sistema, pone «Sistema desconocido»"]],
  ["v2.16","18/12/2026",["☰ Menú nuevo: un solo desplegable con todo, agrupado (La Crónica, Qué hacer, Escuadrón, Noticias por tema, Nuestros sistemas y Galaxia), en todas las páginas. Sustituye a la fila de pestañas y a la barra de temas de La Crónica; donde estás sale en naranja y se cierra al elegir, tocando fuera o con Esc"]],
@@ -1861,7 +1862,23 @@ function servEst(){const v=D&&D.servidor,e=D&&D.eddn;
 function servHist(){const H=(D&&D.servidor&&D.servidor.hist)||[];if(!H.length)return"";const n=innerWidth<700?72:144,L=H.slice(-n);
   const ok=L.filter(x=>x[1]=="ok").length,hh=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   return` <span class="svH" title="Comprobaciones de las últimas ${n==144?12:6} h: ${Math.round(100*ok/L.length)} % en línea">${L.map(([t,e])=>`<i class="sv-${e=="ok"?"ok":e=="mant"?"mt":"ca"}" title="${hh(t)} · ${e=="ok"?"en línea":e=="mant"?"mantenimiento":"sin respuesta"}"></i>`).join("")}</span><span class="svP">${Math.round(100*ok/L.length)} %</span>`}
-function servCab(){const v=servEst();if(!v||v.st=="?")return"";
+// v2.18: mantenimiento con gracia: mecánico, mensajes absurdos, barra trampa, minijuego de tuercas, casco en los escudos y luz roja por el borde
+const MANT_MSG=["Ajustando el tick con un martillo…","Buscando Raxxla detrás del servidor 3…","Un thargoide se ha comido un cable de red.","Cambiando el aceite del motor de salto.","Reiniciando el BGS (otra vez).","Barriendo los restos de la última guerra.","Pidiendo permiso a Sirius Corporation para volver.","Contando las estaciones de Brewer, que no se escape ninguna.","Desatascando la cola de EDDN con el destornillador.","El becario ha tropezado con el enchufe de la galaxia.","Engrasando las bisagras de la Rueda Oscura.","Calibrando el escáner de MK1 EL PADRINO."],MANT_PB=[97,98,99,99.5,99.9,12,63,97];
+let mantI=0,mantJ=0,mantN=0;
+function mantModo(on){document.body.classList.toggle("mant",!!on);let l=document.getElementById("svLuz");
+  if(on&&!l){l=document.createElement("div");l.id="svLuz";l.innerHTML=`<svg><rect class="b"/><rect class="h"/><rect class="l"/></svg>`;document.body.appendChild(l);luzMide()}
+  if(!on&&l)l.remove()}
+function luzMide(){const l=document.getElementById("svLuz");if(!l)return;const w=innerWidth,h=innerHeight,P=2*(w+h-10),d=Math.round(P*.07);
+  l.querySelectorAll("rect").forEach(r=>{r.setAttribute("x",2.5);r.setAttribute("y",2.5);r.setAttribute("width",w-5);r.setAttribute("height",h-5);r.setAttribute("rx",10);
+    if(r.classList.contains("b"))return;r.style.strokeDasharray=d+" "+P;if(r._a)r._a.cancel();
+    if(!matchMedia("(prefers-reduced-motion:reduce)").matches)r._a=r.animate([{strokeDashoffset:0},{strokeDashoffset:-(P+d)}],{duration:3000,iterations:Infinity})})}
+addEventListener("resize",luzMide);
+setInterval(()=>{if(!document.body.classList.contains("mant"))return;mantI++;document.querySelectorAll(".svMsg").forEach(e=>e.textContent=MANT_MSG[mantI%MANT_MSG.length])},3500);
+setInterval(()=>{if(!document.body.classList.contains("mant"))return;mantJ++;const v=MANT_PB[mantJ%MANT_PB.length];
+  document.querySelectorAll(".svPb i").forEach(e=>e.style.width=v+"%");document.querySelectorAll(".svPt").forEach(e=>e.textContent=(v<50?"Vuelta a empezar… ":"Instalando paciencia… ")+String(v).replace(".",",")+" %")},2500);
+const mantTxtN=()=>`Ayuda a los técnicos: aprieta tuercas · <b>${mantN}</b>${mantN>=25?" · Frontier te debe una":mantN>=10?" · ¡El servidor ha hecho clic!":""}`;
+document.addEventListener("click",e=>{if(!e.target.closest(".svTu"))return;mantN++;document.querySelectorAll(".svCn").forEach(x=>x.innerHTML=mantTxtN())});
+function servCab(){const v=servEst();mantModo(v&&v.st=="mant");if(!v||v.st=="?")return"";
   if(v.st=="ok")return` · <span class="svC" title="Servidores de Frontier en línea">${svNave} Servidores: en línea <b>o7</b>${servHist()}</span>`;
   if(v.st=="mant")return` · <span class="svC" style="color:#ffb43c" title="${esc(v.msg||"")}">${svLlave} Servidores: <b>MANTENIMIENTO</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}${servHist()}</span>`;
   if(v.st=="caido")return` · <span class="svC" style="color:#ff6a50">${svEnch} Servidores: <b>SIN RESPUESTA</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}${servHist()}</span>`;
@@ -1869,7 +1886,11 @@ function servCab(){const v=servEst();if(!v||v.st=="?")return"";
 function servHud(){const v=servEst();if(!v||v.st=="?")return"";   // v2.13.1: también en la cinta de La Crónica (ahí no se ve la cabecera)
   return v.st=="ok"?`<span title="Servidores de Frontier en línea">${svNave} SERVIDORES EN LÍNEA · <span style="text-transform:none">o7</span>${servHist()}</span>`:v.st=="mant"?`<span>${svLlave} FRONTIER EN MANTENIMIENTO${servHist()}</span>`:`<span>${svEnch} ${v.st=="caido"?"SERVIDORES SIN RESPUESTA":"EDDN CALLADO"}</span>`}
 function servBanda(){const v=servEst();if(!v)return"";const hh=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
-  if(v.st=="mant")return`<div class="svB">${svLlave}<div><b>FRONTIER EN MANTENIMIENTO</b>${v.desde?" · desde las "+hh(v.desde):""}${v.msg?`<br><i>«${esc(v.msg)}»</i>`:""}<br>Mientras dure, no se puede jugar ni se mueve el BGS. Los datos de la web se quedan como estaban.</div></div>`;
+  if(v.st=="mant"){mantModo(true);const pb=MANT_PB[mantJ%MANT_PB.length];
+    return`<div class="svB svMant"><div class="svMec"><span>🚀</span><span class="svMa">🔨</span><span>👨‍🔧</span></div><div class="svTx"><b>FRONTIER EN MANTENIMIENTO</b>${v.desde?" · desde las "+hh(v.desde):""}${v.msg&&v.msg.length>6?` · <i>«${esc(v.msg)}»</i>`:""}
+      <div class="svMsg">${MANT_MSG[mantI%MANT_MSG.length]}</div><div class="svPb"><i style="width:${pb}%"></i></div><div class="svPt">Instalando paciencia… ${String(pb).replace(".",",")} %</div>
+      <div class="svJg"><button class="svTu" type="button" aria-label="Apretar tuerca">🔩</button><span class="svCn">${mantTxtN()}</span></div>
+      <div class="sub">Mientras dure, no se puede jugar ni se mueve el BGS. Los datos de la web se quedan como estaban.</div></div></div>`}
   if(v.st=="caido"||v.st=="eddn")return`<div class="svB" style="border-color:#ff6a50">${svEnch}<div><b>${v.st=="caido"?"LOS SERVIDORES DE FRONTIER NO RESPONDEN":"EDDN SIN MENSAJES DE NADIE"}</b>${v.desde?" · desde las "+hh(v.desde):""}<br>${v.st=="caido"?"Puede ser una caída o un mantenimiento sin avisar.":"Puede que el juego esté caído."} Los datos de la web se quedan como estaban.</div></div>`;
   const a=v.ant;if(v.st=="ok"&&a&&a.st&&a.st!="ok"&&v.desde&&now()-v.desde<3*3600)
     return`<div class="svB" style="border-color:#5adc78">${svNave}<div><b>SERVIDORES DE VUELTA</b> · ${hh(v.desde)}${a.desde?` · ${a.st=="mant"?"el mantenimiento":"la caída"} ha durado ${durTxt(v.desde-a.desde)}`:""}</div></div>`;
