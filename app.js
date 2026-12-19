@@ -3,7 +3,7 @@ const VERSION="v2.23";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
- ["v2.23","19/12/2026",["📓 Cuando MK1 EL PADRINO actualiza su cuaderno, sale «NUEVO» en su bitácora y un aviso en La Crónica (hasta que la abres)","🗺 RAXXLA: mapa de los ecos, con las interceptaciones, nuestros sistemas y la triangulación","⏳ Los últimos 30 minutos antes del tick, la cinta de La Crónica se pone ámbar: «TICK EN 12 MIN · ÚLTIMA OPORTUNIDAD PARA MISIONES»"]],
+ ["v2.23","19/12/2026",["📓 Cuando MK1 EL PADRINO actualiza su cuaderno, sale «NUEVO» en su bitácora y un aviso en La Crónica (hasta que la abres)","🗺 RAXXLA: mapa de los ecos, con las interceptaciones, nuestros sistemas y la triangulación","🌀 El parte de la IA puede traer, un día de cada tres, una línea «Desde el cuaderno del Padrino» (toca para ir a RAXXLA)","⏳ Los últimos 30 minutos antes del tick, la cinta de La Crónica se pone ámbar: «TICK EN 12 MIN · ÚLTIMA OPORTUNIDAD PARA MISIONES»"]],
  ["v2.22","19/12/2026",["📓 Bitácora de MK1 EL PADRINO en 4 secciones: 📜 Dossier histórico, 🧭 Sistemas, búsquedas y vectores, ❓ Hipótesis y anomalías y 📈 Espectrogramas, con imágenes que se amplían y audios que se escuchan; [[Sistema]] abre su ficha"]],
  ["v2.21","19/12/2026",["📓 RAXXLA: «Bitácora de MK1 EL PADRINO», con su retrato en cabina; al abrirla salen sus anotaciones, que el almirante escribe en el Almirantazgo (pestaña nueva 🌀 Raxxla)"]],
  ["v2.20","19/12/2026",["🌀 RAXXLA más corto: las 🔴 anomalías arriba en tarjeta; estaciones y portanaves en una línea cada uno (nombre, sistema y fecha), los repetidos juntos con ×N, 3 a la vista y el resto en «Ver los restantes»"]],
@@ -1364,7 +1364,7 @@ function pintaCro(){
   v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;
 }
 let CRO_TODO=false;
-document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR"))scrollTo(0,0);return}
+document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR"))scrollTo(0,0);return}
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
   const vz=e.target.closest("[data-voz]");if(vz){voz(vz.dataset.voz);return}
   const pm=e.target.closest("[data-pm]");if(pm){vozPara();PARTE_M=pm.dataset.pm;pintaCro();return}
@@ -1846,7 +1846,7 @@ function parteCuerpo(p){const d=p.dudosos,r=p.riesgo;
 <div class="porE">${marcaSis(p.entradilla,d)}</div>
 ${(p.puntos||[]).length?`<div style="margin-top:8px">${p.puntos.map(x=>`<div style="margin:6px 0"><b style="color:#ffd228">▸ ${marcaSis(x.titulo,d)}</b><div class="porE" style="font-size:14px">${marcaSis(x.texto,d)}</div></div>`).join("")}</div>`:""}
 ${(p.hacer||[]).length?hacerHTML(p,d):""}
-${p.oportunidad?`<div style="margin-top:8px"><b style="color:#66cbff">💡 OPORTUNIDAD</b><div class="porE" style="font-size:14px">${marcaSis(p.oportunidad,d)}</div></div>`:""}
+${p.oportunidad?`<div style="margin-top:8px"><b style="color:#66cbff">💡 OPORTUNIDAD</b><div class="porE" style="font-size:14px">${marcaSis(p.oportunidad,d)}</div></div>`:""}${p.raxxla?`<div class="parRax" data-c="raxxla"><b>🌀 DESDE EL CUADERNO DEL PADRINO</b><div class="porE" style="font-size:14px">${marcaSis(p.raxxla,d)}</div></div>`:""}
 ${CINTA}${pie}`}
 // v1.68: anuncios.txt -> [{t: titular, s: subtítulo, c: cuerpo, p: pie}]; bloques separados por ---;
 // 1.ª línea = titular, líneas con ~ = subtítulo, «pie:» = pie, el resto = cuerpo (**negrita**). Uno distinto cada día.
@@ -2102,6 +2102,7 @@ function vozTexto(p){const s=t=>String(t||"").replace(/\[\[(.+?)\]\]/g,"$1").rep
   (p.puntos||[]).forEach(x=>L.push(s(x.titulo)+". "+s(x.texto)));
   if((p.hacer||[]).length)L.push("Qué hacer hoy.",...p.hacer.map((x,i)=>`${i+1}. ${s(x)}`));
   if(p.oportunidad)L.push("Oportunidad. "+s(p.oportunidad));
+  if(p.raxxla)L.push(s(p.raxxla));
   L.push("Fin del informe.");return L.join(" ")}
 function vozPara(){try{speechSynthesis.cancel()}catch(e){}}
 function voz(acc){const S=window.speechSynthesis;if(!S)return;
