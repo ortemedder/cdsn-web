@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.20";
+const VERSION="v2.21";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.21","19/12/2026",["📓 RAXXLA: «Bitácora de MK1 EL PADRINO», con su retrato en cabina; al abrirla salen sus anotaciones, que el almirante escribe en el Almirantazgo (pestaña nueva 🌀 Raxxla)"]],
  ["v2.20","19/12/2026",["🌀 RAXXLA más corto: las 🔴 anomalías arriba en tarjeta; estaciones y portanaves en una línea cada uno (nombre, sistema y fecha), los repetidos juntos con ×N, 3 a la vista y el resto en «Ver los restantes»"]],
  ["v2.19","19/12/2026",["🌀 RAXXLA: lista de exclusión (raxxla_excluir.txt en cdsn-datos, se edita a mano) y fuera los cuerpos que solo llevan el nombre de su sistema, como «Soontill 1» en el sistema Soontill (a petición de MK1 EL PADRINO)"]],
  ["v2.18","18/12/2026",["🔧 Mantenimiento de Frontier con gracia: un mecánico dando martillazos, mensajes absurdos que van cambiando, una barra de «instalando paciencia» que nunca termina, el minijuego «aprieta tuercas», casco de obra en los escudos de la cabecera y una luz roja que recorre el borde de la pantalla mientras dura. Arreglada la llave que tapaba el texto en el móvil"]],
@@ -169,6 +170,7 @@ let BIT=[],BIT_OFF=0;
 const ANUN_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/anuncios.txt";   // v1.68: anuncios del Almirantazgo (rotan cada día)
 let ANUN=[];
 const RAXEX_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/raxxla_excluir.txt";let RAXEX=[];   // v2.19: lista de exclusión de RAXXLA (se edita a mano)
+const PAD_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/padrino.txt";let PADRINO=[];   // v2.21: bitácora de MK1 EL PADRINO (se escribe en el Almirantazgo, pestaña 🌀 Raxxla)
 const FIJA_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/noticia_fija.txt";   // noticia fija de La Crónica (se edita a mano en GitHub)
 let FIJA=[];   // [[titular, texto], ...]   // los sube el escucha de la Orange Pi
 const ES={Expansion:"Expansión",Retreat:"Retirada",War:"Guerra",CivilWar:"Guerra civil",Election:"Elecciones",Boom:"Auge",Bust:"Crisis",
@@ -510,6 +512,7 @@ async function carga2(){
       cargaAnq().catch(()=>{}),   // v1.27: overlaps para la resistencia
       cargaParte().catch(()=>{}),  // v1.28: parte del dia (IA)
       T(RAXEX_URL,t=>{RAXEX=t.split("\n").map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")).map(l=>new RegExp("^"+l.replace(/[.+?^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*")+"$","i"))}),
+      T(PAD_URL,t=>{PADRINO=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean).map(b=>{const[a,...r]=b.split("\n");return[a.trim(),r.join("\n").trim()]})}),
       T(FIJA_URL,t=>{   // las lineas con # no salen; --- separa noticias
         FIJA=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
           .map(b=>{const[a,...r]=b.split("\n");return[a.trim(),r.join("\n").trim()]})}),
@@ -1914,7 +1917,7 @@ function raxVale(x){const n=(x.nombre||"").trim(),s=(x.sys||"").trim(),t=(x.tipo
 function raxRojo(){const L=(((D&&D.raxxla)||{}).lista||[]).filter(raxVale),R=L.filter(x=>raxCred(x)[0]=="🔴"&&now()-(x.t||0)<7*86400);if(!R.length)return"";const x=R[0];
   return`<div class="raxR" data-c="raxxla">🔴 <b>RAXXLA: ANOMALÍA DETECTADA</b> · ${esc(raxTipo[x.tipo]||x.tipo)} «${esc(x.nombre)}» en ${esc(x.sys||"?")}${R.length>1?` y ${R.length-1} más`:""} · <u>abrir el cuaderno</u></div>`}
 function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).sort((a,b)=>(b.t||0)-(a.t||0));
-  let h=`<div class="rax"><div class="raxT">🌀 ¿DÓNDE ESTÁ RAXXLA?</div><div class="raxD">${AV("MK1 EL PADRINO",44)}<i>Sección en honor a <b>CMDR MK1 EL PADRINO</b> y su búsqueda de la verdad.</i></div>
+  let h=`<div class="rax"><div class="raxT">🌀 ¿DÓNDE ESTÁ RAXXLA?</div><div class="raxD">${AV("MK1 EL PADRINO",44)}<i>Sección en honor a <b>CMDR MK1 EL PADRINO</b> y su búsqueda de la verdad.</i></div>${padBoton()}
   <div class="raxQ"><b>¿Existe de verdad?</b> Raxxla es la leyenda más antigua de la galaxia. Desde la novela <i>The Dark Wheel</i> (1984), los pilotos la buscan: un mundo oculto, la entrada a algo más grande, quizá ligado a la Rueda Oscura. Frontier nunca ha dicho si existe. Nadie la ha encontrado… o nadie lo ha contado.</div>
   <div class="raxQ">Nuestro escucha atiende día y noche la red de datos de la galaxia. Cuando algo pronuncia su nombre —o el de la <b>Rueda Oscura</b>, <b>Omphalos</b> o <b>Soontill</b>—, lo anotamos aquí. Son <b>descodificaciones</b>: nombres de portanaves, señales o lugares que contienen esas palabras.</div>`;
   if(!L.length)return h+`<div class="raxV">📡 Sin interceptaciones todavía. Seguimos escuchando.</div>${raxPie()}</div>`;
@@ -1940,6 +1943,18 @@ function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).
   if(S7.length){const c=[0,1,2].map(k=>S7.reduce((a,x)=>a+x.pos[k],0)/S7.length),m=raxCerca(c);
     h+=`<div class="raxK">🧭 TRIANGULACIÓN DE LA SEMANA</div><div class="raxQ">Centro de los ecos: a ${c1(Math.hypot(...c))} al de Sol${m?`, a ${c1(m.d)} al de ${esc(m.s.sys)}`:""}. Calculado con ${S7.length} ${S7.length==1?"interceptación":"interceptaciones"}.<br><i>Conclusión del Almirantazgo: Raxxla sigue sin aparecer. Seguimos escuchando.</i></div>`}
   return h+raxPie()+`</div>`}
+// v2.21: BITÁCORA DE MK1 EL PADRINO: botón con su retrato y, al abrirla, sus textos (padrino.txt)
+function padBoton(){const n=PADRINO.length;return`<button class="padB" type="button" aria-label="Abrir la bitácora de MK1 EL PADRINO"><img src="padrino-bitacora.jpg" alt="" loading="lazy"><span class="padBt"><span class="padBk">📓 BITÁCORA DE</span><b>MK1 EL PADRINO</b><span class="padBs">${n?`${n} ${n==1?"entrada":"entradas"} · ${esc(sinMarcas?sinMarcas(PADRINO[0][0]):PADRINO[0][0])}`:"Cuaderno de a bordo"}</span><span class="padBa">Abrir la bitácora ›</span></span></button>`}
+function padAbre(){let v=document.getElementById("padLB");if(!v){v=document.createElement("div");v.id="padLB";document.body.appendChild(v)}
+  const ng=typeof negritas=="function"?negritas:esc;
+  v.innerHTML=`<div class="padC" role="dialog" aria-label="Bitácora de MK1 EL PADRINO"><button class="tabX padX" aria-label="Cerrar">✕</button>
+    <div class="padH"><img src="padrino-bitacora.jpg" alt="CMDR MK1 EL PADRINO en su cabina"><div class="padHt"><span>📓 BITÁCORA DE</span><strong class="padN">MK1 EL PADRINO</strong><i>Cuaderno de a bordo de la búsqueda de Raxxla</i></div></div>
+    <div class="padE">${PADRINO.length?PADRINO.map(([t,x])=>`<article><h3>${ng(t)}</h3>${x?`<p>${ng(x).replace(/\n/g,"<br>")}</p>`:""}</article>`).join(""):`<p class="padV">Las páginas siguen en blanco. El Padrino aún está en ello.</p>`}</div>
+    <div class="padF">— Fin de las anotaciones · La verdad sigue ahí fuera —</div></div>`;
+  v.hidden=false;document.body.style.overflow="hidden"}
+function padCierra(){const v=document.getElementById("padLB");if(v){v.hidden=true;document.body.style.overflow=""}}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".padB")){padAbre();return}const v=document.getElementById("padLB");if(v&&!v.hidden&&(e.target.closest(".padX")||e.target==v))padCierra()});
+document.addEventListener("keydown",e=>{if(e.key=="Escape")padCierra()});
 function raxPie(){return`<div class="raxP">🟢 broma de piloto: nombres que pone un comandante · 🟡 curioso: señales con palabras de la leyenda · 🔴 ANÓMALO: la palabra la pone el propio juego (códice o cuerpo celeste). Las estaciones cuentan como 🟡 porque las puede bautizar quien coloniza el sistema.<br>Ninguna interceptación demuestra nada: son nombres que contienen la palabra. Si un día sale un 🔴, irá a portada.</div>`}
 function tablonHTML(){const T=tablonA();if(!T.length)return sinNovedad("tablon");
   const g=i=>((i*37)%7-3)*.6;   // inclinación de cada hoja, siempre la misma

@@ -1,4 +1,4 @@
-// alm.js v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -20,6 +20,8 @@ const ARCH = {
         ayuda: "Anuncios al final del informe de la IA, uno distinto cada día. Primera línea = titular; una línea con ~ = subtítulo; «pie: …» = pie; «img: archivo.jpg» = imagen (el archivo, subido a cdsn-web); 📌 Fijar = sale siempre en el recuadro junto al parte (si fijas varios, se turnan); el resto, el texto (**negrita**). --- separa anuncios."},
   bit: {repo: "cdsn-datos", path: "bitacora.txt", nom: "📖 Bitácora", tipo: "bit",
         ayuda: "Anécdotas y efemérides del escuadrón. Arriba, las propuestas automáticas (récords de tráfico, victorias, sistemas nuevos): edítalas si quieres y apruébalas o descártalas. Debajo, escribe anécdotas nuevas. Luego «Revisar y guardar»."},
+  rax: {repo: "cdsn-datos", path: "padrino.txt", nom: "🌀 Raxxla", tipo: "nf",
+        ayuda: "Bitácora de MK1 EL PADRINO: los textos que te mande salen al abrir su bitácora en la sección «¿Dónde está RAXXLA?» de La Crónica. Primera línea = título de la entrada (por ejemplo la fecha); el resto, el texto. **así** = negrita. Una línea con solo --- separa dos entradas; pon la más nueva arriba. ⚪ Apagado = no sale."},
   mie: {repo: "cdsn-web", path: "miembros.txt", nom: "👥 Miembros", tipo: "mie",
         ayuda: "Miembros de CDSN tal cual salen en el juego (uno por fila). Sirve para las insignias doradas, «A avisar hoy» y la pestaña Miembros."}
 };
@@ -207,17 +209,17 @@ function prevHTML(txt) {   // v1.69: solo la vista previa · v1.71: con interrup
     let fij = "";
     if (TAB == "an") { const A = typeof leeAnuncios == "function" ? leeAnuncios(L, true) : []; card = A.length ? `<div style="background:#efe2c4;padding:4px;border-radius:8px">${anuncioHTML(A, 0)}</div>` : "";
       const fj = /^\s*\[fijo\]\s*$/mi.test(b); fij = ` <button class="almTog${fj ? " on" : ""}" data-fij="${r}" title="Fijo: sale siempre en el recuadro junto al parte">${fj ? "📌 Fijo" : "📍 Fijar"}</button>`; }
-    else { const [t, ...x] = L.split("\n"), xx = x.join("\n").trim(); card = `<div class="fija"><div class="porK">📌 COMUNICADO DEL ALMIRANTE</div><div class="porT">${ng(t)}</div>${xx ? `<div class="porE">${ng(xx).replace(/\n/g, "<br>")}</div>` : ""}</div>`; }
+    else { const [t, ...x] = L.split("\n"), xx = x.join("\n").trim(); card = `<div class="fija"><div class="porK">${TAB == "rax" ? "📓 BITÁCORA DE MK1 EL PADRINO" : "📌 COMUNICADO DEL ALMIRANTE"}</div><div class="porT">${ng(t)}</div>${xx ? `<div class="porE">${ng(xx).replace(/\n/g, "<br>")}</div>` : ""}</div>`; }
     return `<div class="almBlk${off ? " almOff" : ""}"><button class="almTog${off ? "" : " on"}" data-blk="${r}">${off ? "⚪ Apagado" : "🟢 Activo"}</button>${fij}${card}</div>`;
   }).filter(Boolean);
   const act = it.filter(x => !x.includes("almOff")).length;
   if (TAB == "an") return `<b>Vista previa (${act} activo${act == 1 ? "" : "s"} de ${it.length})</b>${it.join("") || '<p class="almAy">Sin anuncios.</p>'}`;
-  return `<b>Vista previa</b>${it.join("") || '<p class="almAy">Sin noticia fija: no sale nada en La Crónica.</p>'}`;
+  return `<b>Vista previa</b>${it.join("") || (TAB == "rax" ? '<p class="almAy">Sin entradas: la bitácora sale con las páginas en blanco.</p>' : '<p class="almAy">Sin noticia fija: no sale nada en La Crónica.</p>')}`;
 }
 function pintaNf() {
-  const txt = nfTexto(), an = TAB == "an";
-  return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="${an ? "TITULAR&#10;~ subtítulo&#10;texto…&#10;pie: …" : "Titular&#10;Texto de la noticia…"}">${e_(txt)}</textarea>
-<div class="almRow">${an ? "" : '<button data-a="nfQuita" class="almB">Quitar la noticia fija</button>'}<button data-a="nfSep" class="almB">＋ ${an ? "Otro anuncio" : "Otra noticia"} (---)</button></div></div>
+  const txt = nfTexto(), an = TAB == "an", rx = TAB == "rax";
+  return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="${an ? "TITULAR&#10;~ subtítulo&#10;texto…&#10;pie: …" : rx ? "19/12/3312 · Título de la entrada&#10;Texto que manda el Padrino…" : "Titular&#10;Texto de la noticia…"}">${e_(txt)}</textarea>
+<div class="almRow">${an || rx ? "" : '<button data-a="nfQuita" class="almB">Quitar la noticia fija</button>'}<button data-a="nfSep" class="almB">＋ ${an ? "Otro anuncio" : rx ? "Otra entrada" : "Otra noticia"} (---)</button></div></div>
 <div id="almPrev">${prevHTML(txt)}</div></div>`;
 }
 function pintaImp() {
