@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.18";
+const VERSION="v2.19";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.19","19/12/2026",["🌀 RAXXLA: lista de exclusión (raxxla_excluir.txt en cdsn-datos, se edita a mano) y fuera los cuerpos que solo llevan el nombre de su sistema, como «Soontill 1» en el sistema Soontill (a petición de MK1 EL PADRINO)"]],
  ["v2.18","18/12/2026",["🔧 Mantenimiento de Frontier con gracia: un mecánico dando martillazos, mensajes absurdos que van cambiando, una barra de «instalando paciencia» que nunca termina, el minijuego «aprieta tuercas», casco de obra en los escudos de la cabecera y una luz roja que recorre el borde de la pantalla mientras dura. Arreglada la llave que tapaba el texto en el móvil"]],
  ["v2.17","18/12/2026",["🛡 Arranque: después de los 2 segundos quieto, el escudo avanza hacia la pantalla hasta llenarla y se desvanece dejando ver la web, como si lo atravesaras"]],
  ["v2.16.1","18/12/2026",["🌀 RAXXLA: la credibilidad de cada interceptación ya no repite la explicación (está resumida al final); y si no se sabe el sistema, pone «Sistema desconocido»"]],
@@ -166,6 +167,7 @@ const BIT_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/bita
 let BIT=[],BIT_OFF=0;
 const ANUN_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/anuncios.txt";   // v1.68: anuncios del Almirantazgo (rotan cada día)
 let ANUN=[];
+const RAXEX_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/raxxla_excluir.txt";let RAXEX=[];   // v2.19: lista de exclusión de RAXXLA (se edita a mano)
 const FIJA_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/noticia_fija.txt";   // noticia fija de La Crónica (se edita a mano en GitHub)
 let FIJA=[];   // [[titular, texto], ...]   // los sube el escucha de la Orange Pi
 const ES={Expansion:"Expansión",Retreat:"Retirada",War:"Guerra",CivilWar:"Guerra civil",Election:"Elecciones",Boom:"Auge",Bust:"Crisis",
@@ -506,6 +508,7 @@ async function carga2(){
     const resto=Promise.all([
       cargaAnq().catch(()=>{}),   // v1.27: overlaps para la resistencia
       cargaParte().catch(()=>{}),  // v1.28: parte del dia (IA)
+      T(RAXEX_URL,t=>{RAXEX=t.split("\n").map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")).map(l=>new RegExp("^"+l.replace(/[.+?^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*")+"$","i"))}),
       T(FIJA_URL,t=>{   // las lineas con # no salen; --- separa noticias
         FIJA=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
           .map(b=>{const[a,...r]=b.split("\n");return[a.trim(),r.join("\n").trim()]})}),
@@ -1903,9 +1906,13 @@ const raxCred=x=>{const t=(x.tipo||"").toLowerCase();if(/\|\s*\w{2,5}\s*$/.test(
   return RAX_CRED[t]||["🔴","ANÓMALO","nombre puesto por el propio juego"]};
 const raxTipo={portanaves:"portanaves",señal:"señal",senal:"señal",codice:"entrada del códice",estacion:"estación",asentamiento:"asentamiento",cuerpo:"cuerpo celeste"};
 function raxCerca(pos){if(!pos)return null;let m=null;for(const s of Object.values(D.sistemas||{})){if(s.fuera||!s.inf||!s.pos)continue;const d=Math.hypot(s.pos[0]-pos[0],s.pos[1]-pos[1],s.pos[2]-pos[2]);if(!m||d<m.d)m={s,d}}return m}
-function raxRojo(){const L=((D&&D.raxxla)||{}).lista||[],R=L.filter(x=>raxCred(x)[0]=="🔴"&&now()-(x.t||0)<7*86400);if(!R.length)return"";const x=R[0];
+// v2.19: fuera de RAXXLA lo que está en raxxla_excluir.txt y los cuerpos que solo llevan el nombre de su sistema (ej. «Soontill 1» en Soontill)
+function raxVale(x){const n=(x.nombre||"").trim(),s=(x.sys||"").trim(),t=(x.tipo||"").toLowerCase();
+  if(RAXEX.some(r=>r.test(n)||r.test(s+" · "+n)))return false;
+  if(t=="cuerpo"&&s&&n.toLowerCase().startsWith(s.toLowerCase()))return false;return true}
+function raxRojo(){const L=(((D&&D.raxxla)||{}).lista||[]).filter(raxVale),R=L.filter(x=>raxCred(x)[0]=="🔴"&&now()-(x.t||0)<7*86400);if(!R.length)return"";const x=R[0];
   return`<div class="raxR" data-c="raxxla">🔴 <b>RAXXLA: ANOMALÍA DETECTADA</b> · ${esc(raxTipo[x.tipo]||x.tipo)} «${esc(x.nombre)}» en ${esc(x.sys||"?")}${R.length>1?` y ${R.length-1} más`:""} · <u>abrir el cuaderno</u></div>`}
-function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0));
+function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).sort((a,b)=>(b.t||0)-(a.t||0));
   let h=`<div class="rax"><div class="raxT">🌀 ¿DÓNDE ESTÁ RAXXLA?</div><div class="raxD">${AV("MK1 EL PADRINO",44)}<i>Sección en honor a <b>CMDR MK1 EL PADRINO</b> y su búsqueda de la verdad.</i></div>
   <div class="raxQ"><b>¿Existe de verdad?</b> Raxxla es la leyenda más antigua de la galaxia. Desde la novela <i>The Dark Wheel</i> (1984), los pilotos la buscan: un mundo oculto, la entrada a algo más grande, quizá ligado a la Rueda Oscura. Frontier nunca ha dicho si existe. Nadie la ha encontrado… o nadie lo ha contado.</div>
   <div class="raxQ">Nuestro escucha atiende día y noche la red de datos de la galaxia. Cuando algo pronuncia su nombre —o el de la <b>Rueda Oscura</b>, <b>Omphalos</b> o <b>Soontill</b>—, lo anotamos aquí. Son <b>descodificaciones</b>: nombres de portanaves, señales o lugares que contienen esas palabras.</div>`;
