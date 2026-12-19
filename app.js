@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.19";
+const VERSION="v2.20";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.20","19/12/2026",["🌀 RAXXLA más corto: las 🔴 anomalías arriba en tarjeta; estaciones y portanaves en una línea cada uno (nombre, sistema y fecha), los repetidos juntos con ×N, 3 a la vista y el resto en «Ver los restantes»"]],
  ["v2.19","19/12/2026",["🌀 RAXXLA: lista de exclusión (raxxla_excluir.txt en cdsn-datos, se edita a mano) y fuera los cuerpos que solo llevan el nombre de su sistema, como «Soontill 1» en el sistema Soontill (a petición de MK1 EL PADRINO)"]],
  ["v2.18","18/12/2026",["🔧 Mantenimiento de Frontier con gracia: un mecánico dando martillazos, mensajes absurdos que van cambiando, una barra de «instalando paciencia» que nunca termina, el minijuego «aprieta tuercas», casco de obra en los escudos de la cabecera y una luz roja que recorre el borde de la pantalla mientras dura. Arreglada la llave que tapaba el texto en el móvil"]],
  ["v2.17","18/12/2026",["🛡 Arranque: después de los 2 segundos quieto, el escudo avanza hacia la pantalla hasta llenarla y se desvanece dejando ver la web, como si lo atravesaras"]],
@@ -1919,12 +1920,23 @@ function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).
   if(!L.length)return h+`<div class="raxV">📡 Sin interceptaciones todavía. Seguimos escuchando.</div>${raxPie()}</div>`;
   const t7=now()-7*86400,S7=L.filter(x=>(x.t||0)>t7&&x.pos);
   h+=`<div class="raxK">📓 CUADERNO DE INTERCEPTACIONES · ${R.n??L.length} desde que escuchamos · ${R.sem??L.filter(x=>(x.t||0)>t7).length} esta semana</div>`;
-  h+=L.map((x,i)=>{const c=raxCred(x),m=raxCerca(x.pos),f=new Date((x.t||0)*1000);
+  const tarjeta=(x,i)=>{const c=raxCred(x),m=raxCerca(x.pos),f=new Date((x.t||0)*1000);
     return`<div class="raxI${c[0]=="🔴"?" raxA":""}"><div class="raxH">📡 INTERCEPTACIÓN #${String(x.id??L.length-i).padStart(4,"0")} · ${f.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})}/${f.getFullYear()+1286} ${hora(x.t||0)}</div>
      <div>${esc((raxTipo[x.tipo]||x.tipo||"señal").replace(/^./,m=>m.toUpperCase()))} «<b>${esc(x.nombre||"?")}</b>»${x.pal?` <span class="sub">· palabra: ${esc(x.pal)}</span>`:""}</div>
      <div>${x.sys?`Visto en <b>${esc(x.sys)}</b>`:"Sistema desconocido"}${m?(m.d<0.1?` · <span class="avs" data-s="${esc(m.s.sys)}">¡en un sistema nuestro!</span>`:` · a ${c1(m.d)} al de <span class="avs" data-s="${esc(m.s.sys)}">${esc(m.s.sys)}</span>${nivImp(m.s.sys)==1?" ◆":nivImp(m.s.sys)==2?" ◇":""}`):""}</div>
      <div>Credibilidad: ${c[0]} <i>${c[1]}</i></div>
-     <div class="raxG">Anotado en el cuaderno de MK1 EL PADRINO. ${c[0]=="🔴"?"Esto no lo ha escrito un piloto. Nos vemos en el puente.":"La verdad sigue ahí fuera."}</div></div>`}).join("");
+     <div class="raxG">Anotado en el cuaderno de MK1 EL PADRINO. ${c[0]=="🔴"?"Esto no lo ha escrito un piloto. Nos vemos en el puente.":"La verdad sigue ahí fuera."}</div></div>`};
+  // v2.20: compacto: 🔴 en tarjeta; 🟡 y 🟢 en una línea por nombre (repetidos juntos con ×N), 3 a la vista y el resto plegado
+  const fch=t=>{const f=new Date((t||0)*1000);return f.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})},nrm=n=>(n||"").replace(/\s+/g," ").trim();
+  const ROJ=L.filter(x=>raxCred(x)[0]=="🔴");
+  h+=`<div class="raxK">🔴 ANOMALÍAS · ${ROJ.length}</div>`+(ROJ.length?ROJ.map(tarjeta).join(""):`<div class="raxQ sub">Ninguna. Raxxla sigue sin aparecer.</div>`);
+  const grupo=(tit,ico,F)=>{const G=new Map();for(const x of L.filter(F)){const k=nrm(x.nombre).toLowerCase();const g=G.get(k);if(g)g.n++;else G.set(k,{x,n:1})}
+    if(!G.size)return"";const A=[...G.values()],n=A.reduce((a,g)=>a+g.n,0);
+    const fila=({x,n})=>{const m=raxCerca(x.pos);return`<div class="raxF"><span>${ico}</span><span><b>${esc(nrm(x.nombre))}</b> <span class="sub">· ${x.sys?esc(x.sys):"sistema desconocido"}${n>1?` · ×${n}`:""}</span></span><span class="sub" title="${m?`a ${c1(m.d)} al de ${esc(m.s.sys)}`:""}">${fch(x.t)}</span></div>`};
+    return`<div class="raxK">${tit} · ${n} ${n==1?"avistamiento":"avistamientos"}${A.length<n?` · ${A.length} distintos`:""}</div>`+A.slice(0,3).map(fila).join("")+
+      (A.length>3?`<details class="raxM"><summary>Ver ${A.length-3==1?"el restante":`los ${A.length-3} restantes`}</summary>${A.slice(3).map(fila).join("")}</details>`:"")};
+  h+=grupo("🟡 ESTACIONES Y SEÑALES","🏢",x=>raxCred(x)[0]=="🟡");
+  h+=grupo("🟢 PORTANAVES","🚀",x=>raxCred(x)[0]=="🟢");
   if(S7.length){const c=[0,1,2].map(k=>S7.reduce((a,x)=>a+x.pos[k],0)/S7.length),m=raxCerca(c);
     h+=`<div class="raxK">🧭 TRIANGULACIÓN DE LA SEMANA</div><div class="raxQ">Centro de los ecos: a ${c1(Math.hypot(...c))} al de Sol${m?`, a ${c1(m.d)} al de ${esc(m.s.sys)}`:""}. Calculado con ${S7.length} ${S7.length==1?"interceptación":"interceptaciones"}.<br><i>Conclusión del Almirantazgo: Raxxla sigue sin aparecer. Seguimos escuchando.</i></div>`}
   return h+raxPie()+`</div>`}
