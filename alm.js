@@ -1,4 +1,4 @@
-// alm.js v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -20,9 +20,18 @@ const ARCH = {
         ayuda: "Anuncios al final del informe de la IA, uno distinto cada día. Primera línea = titular; una línea con ~ = subtítulo; «pie: …» = pie; «img: archivo.jpg» = imagen (el archivo, subido a cdsn-web); 📌 Fijar = sale siempre en el recuadro junto al parte (si fijas varios, se turnan); el resto, el texto (**negrita**). --- separa anuncios."},
   bit: {repo: "cdsn-datos", path: "bitacora.txt", nom: "📖 Bitácora", tipo: "bit",
         ayuda: "Anécdotas y efemérides del escuadrón. Arriba, las propuestas automáticas (récords de tráfico, victorias, sistemas nuevos): edítalas si quieres y apruébalas o descártalas. Debajo, escribe anécdotas nuevas. Luego «Revisar y guardar»."},
+  rax: {repo: "cdsn-datos", path: "padrino.txt", nom: "🌀 Raxxla", sec: "📜 Dossier histórico", tipo: "nf",
+        ayuda: "Bitácora de MK1 EL PADRINO · 📜 Dossier histórico. Lo que escribas sale al abrir su bitácora en «¿Dónde está RAXXLA?». Primera línea = título de la entrada (por ejemplo la fecha); el resto, el texto. **así** = negrita; [[Sistema]] = enlace a su ficha. Una línea con solo --- separa dos entradas; la más nueva, arriba. ⚪ Apagado = no sale."},
+  rax2: {repo: "cdsn-datos", path: "padrino_sistemas.txt", nom: "🌀 Raxxla", sec: "🧭 Sistemas, búsquedas y vectores", sub: 1, tipo: "nf",
+        ayuda: "Bitácora de MK1 EL PADRINO · 🧭 Sistemas, búsquedas y vectores. Igual que el dossier: título, texto, --- entre entradas. Pon los sistemas como [[Nombre del sistema]] y en la web se pueden tocar para abrir su ficha."},
+  rax3: {repo: "cdsn-datos", path: "padrino_hipotesis.txt", nom: "🌀 Raxxla", sec: "❓ Hipótesis y anomalías", sub: 1, tipo: "nf",
+        ayuda: "Bitácora de MK1 EL PADRINO · ❓ Hipótesis y anomalías. Título, texto y --- entre entradas."},
+  rax4: {repo: "cdsn-datos", path: "padrino_espectros.txt", nom: "🌀 Raxxla", sec: "📈 Espectrogramas", sub: 1, tipo: "nf",
+        ayuda: "Bitácora de MK1 EL PADRINO · 📈 Espectrogramas. Título, texto y sus archivos: con «📎 Subir imagen o audio» se sube a la web y se añade la línea img: o audio: a la última entrada (jpg, png, mp3, ogg; hasta 5 MB). --- entre entradas."},
   mie: {repo: "cdsn-web", path: "miembros.txt", nom: "👥 Miembros", tipo: "mie",
         ayuda: "Miembros de CDSN tal cual salen en el juego (uno por fila). Sirve para las insignias doradas, «A avisar hoy» y la pestaña Miembros."}
 };
+const RAXG = ["rax", "rax2", "rax3", "rax4"];   // v2.22: las 4 secciones de la bitácora del Padrino, bajo la pestaña 🌀 Raxxla
 const ESP = ["heredado *", "colonizado (arquitecto oculto)"];
 const PARTE = {nom: "📡 Parte", tipo: "parte", ayuda: "Pide un SITREP ESPECIAL a la IA ahora. Llega a La Crónica en unos minutos (cuesta en torno a 1 céntimo)."};
 let PT = {cuenta: false, nota: "", estado: "", run: null, info: null};
@@ -150,11 +159,12 @@ function pinta() {
 <span class="almK">${t ? `🔑 token guardado en este navegador${ST._caduca ? ` · caduca el ${e_(new Date(ST._caduca).toLocaleDateString("es-ES"))}` : ""} · <a href="#" data-a="olvida">olvidar</a>` : `<span style="color:#ffd228">🔒 solo lectura: falta el token</span> · <a href="#" data-a="token">poner token</a>`}
  · <a href="#" data-a="salir">volver a la web</a></span></div>`;
   if (MSG) h += `<div class="almMsg">${MSG}</div>`;
-  h += `<div class="almTabs">${Object.entries(ARCH).map(([k, x]) => `<button data-tab="${k}" class="${k == TAB ? "on" : ""}">${x.nom}${cambiado(k) ? " ●" : ""}</button>`).join("")}<button data-tab="parte" class="${TAB == "parte" ? "on" : ""}">${PARTE.nom}</button><button data-tab="flota" class="${TAB == "flota" ? "on" : ""}">🚀 Flota</button><button data-tab="aj" class="${TAB == "aj" ? "on" : ""}">${AJUSTES.nom}</button></div><div class="almBox">`;
+  h += `<div class="almTabs">${Object.entries(ARCH).filter(([, x]) => !x.sub).map(([k, x]) => `<button data-tab="${k}" class="${k == TAB || k == "rax" && RAXG.includes(TAB) ? "on" : ""}">${x.nom}${(k == "rax" ? RAXG.some(cambiado) : cambiado(k)) ? " ●" : ""}</button>`).join("")}<button data-tab="parte" class="${TAB == "parte" ? "on" : ""}">${PARTE.nom}</button><button data-tab="flota" class="${TAB == "flota" ? "on" : ""}">🚀 Flota</button><button data-tab="aj" class="${TAB == "aj" ? "on" : ""}">${AJUSTES.nom}</button></div><div class="almBox">`;
   if (TAB == "aj") { if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML(); h += ajHTML() + `</div>`; v.innerHTML = h; return; }
   if (TAB == "flota") { h += flHTML() + `</div>`; v.innerHTML = h; const b = $("#almFlB"); if (b && FL._foco) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); FL._foco = 0; } return; }
   if (TAB == "parte") { if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML(); h += parteHTML() + `</div>`; v.innerHTML = h; return; }
   if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML();
+  if (RAXG.includes(TAB)) h += `<div class="almSub">${RAXG.map(k => `<button data-tab="${k}" class="${k == TAB ? "on" : ""}">${ARCH[k].sec}${cambiado(k) ? " ●" : ""}</button>`).join("")}</div>`;
   h += `<div class="almAy">${e_(A.ayuda)}</div>`;
   if (!S || S.cargando) h += `<p>Cargando ${e_(A.path)}…</p>`;
   else if (S.error) h += `<p class="almErr">⚠ ${e_(S.error)}</p>`;
@@ -207,17 +217,17 @@ function prevHTML(txt) {   // v1.69: solo la vista previa · v1.71: con interrup
     let fij = "";
     if (TAB == "an") { const A = typeof leeAnuncios == "function" ? leeAnuncios(L, true) : []; card = A.length ? `<div style="background:#efe2c4;padding:4px;border-radius:8px">${anuncioHTML(A, 0)}</div>` : "";
       const fj = /^\s*\[fijo\]\s*$/mi.test(b); fij = ` <button class="almTog${fj ? " on" : ""}" data-fij="${r}" title="Fijo: sale siempre en el recuadro junto al parte">${fj ? "📌 Fijo" : "📍 Fijar"}</button>`; }
-    else { const [t, ...x] = L.split("\n"), xx = x.join("\n").trim(); card = `<div class="fija"><div class="porK">📌 COMUNICADO DEL ALMIRANTE</div><div class="porT">${ng(t)}</div>${xx ? `<div class="porE">${ng(xx).replace(/\n/g, "<br>")}</div>` : ""}</div>`; }
+    else { const [t, ...x] = L.split("\n"), xx = x.join("\n").trim(); card = `<div class="fija"><div class="porK">${RAXG.includes(TAB) ? "📓 " + ARCH[TAB].sec.toUpperCase() : "📌 COMUNICADO DEL ALMIRANTE"}</div><div class="porT">${ng(t)}</div>${xx ? `<div class="porE">${ng(xx).replace(/\n/g, "<br>")}</div>` : ""}</div>`; }
     return `<div class="almBlk${off ? " almOff" : ""}"><button class="almTog${off ? "" : " on"}" data-blk="${r}">${off ? "⚪ Apagado" : "🟢 Activo"}</button>${fij}${card}</div>`;
   }).filter(Boolean);
   const act = it.filter(x => !x.includes("almOff")).length;
   if (TAB == "an") return `<b>Vista previa (${act} activo${act == 1 ? "" : "s"} de ${it.length})</b>${it.join("") || '<p class="almAy">Sin anuncios.</p>'}`;
-  return `<b>Vista previa</b>${it.join("") || '<p class="almAy">Sin noticia fija: no sale nada en La Crónica.</p>'}`;
+  return `<b>Vista previa</b>${it.join("") || (RAXG.includes(TAB) ? '<p class="almAy">Sin entradas: esta sección sale con las páginas en blanco.</p>' : '<p class="almAy">Sin noticia fija: no sale nada en La Crónica.</p>')}`;
 }
 function pintaNf() {
-  const txt = nfTexto(), an = TAB == "an";
-  return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="${an ? "TITULAR&#10;~ subtítulo&#10;texto…&#10;pie: …" : "Titular&#10;Texto de la noticia…"}">${e_(txt)}</textarea>
-<div class="almRow">${an ? "" : '<button data-a="nfQuita" class="almB">Quitar la noticia fija</button>'}<button data-a="nfSep" class="almB">＋ ${an ? "Otro anuncio" : "Otra noticia"} (---)</button></div></div>
+  const txt = nfTexto(), an = TAB == "an", rx = RAXG.includes(TAB);
+  return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="${an ? "TITULAR&#10;~ subtítulo&#10;texto…&#10;pie: …" : rx ? "19/12/3312 · Título de la entrada&#10;Texto que manda el Padrino…" : "Titular&#10;Texto de la noticia…"}">${e_(txt)}</textarea>
+<div class="almRow">${an || rx ? "" : '<button data-a="nfQuita" class="almB">Quitar la noticia fija</button>'}<button data-a="nfSep" class="almB">＋ ${an ? "Otro anuncio" : rx ? "Otra entrada" : "Otra noticia"} (---)</button>${TAB == "rax4" ? `<label class="almB almSube">📎 Subir imagen o audio<input type="file" id="almSube" accept="image/jpeg,image/png,audio/mpeg,audio/ogg,.mp3,.ogg,.jpg,.jpeg,.png" hidden></label><span id="almSubeE" class="almAy"></span>` : ""}</div></div>
 <div id="almPrev">${prevHTML(txt)}</div></div>`;
 }
 function pintaImp() {
@@ -694,3 +704,23 @@ window.addEventListener("beforeunload", e => { if (Object.keys(ARCH).some(cambia
 window.ALM = {abre, cierra};
 abre();
 })();
+
+// v2.22: 📎 subir imagen o audio de los espectrogramas del Padrino a cdsn-web/padrino/ y añadir img:/audio: a la última entrada
+document.addEventListener("change", async e => {
+  const inp = e.target; if (!inp || inp.id != "almSube" || !inp.files || !inp.files[0]) return;
+  const f = inp.files[0], out = $("#almSubeE"), ta = $("#almNfT"), dice = m => { if (out) out.textContent = m; };
+  if (!tok()) { dice("⚠ Hace falta el token de GitHub para subir archivos."); return; }
+  if (f.size > 5 * 1024 * 1024) { dice("⚠ Pesa " + (f.size / 1048576).toFixed(1) + " MB: el máximo es 5 MB."); inp.value = ""; return; }
+  const ext = (f.name.match(/\.(jpe?g|png|mp3|ogg)$/i) || [])[1]; if (!ext) { dice("⚠ Solo jpg, png, mp3 u ogg."); inp.value = ""; return; }
+  const base = f.name.replace(/\.[^.]+$/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "archivo";
+  const nom = `padrino/${base}-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Date.now() % 100000}.${ext.toLowerCase()}`;
+  dice("⏳ Subiendo " + f.name + "…");
+  try {
+    const b64 = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = ko; r.readAsDataURL(f); });
+    await gh("PUT", "cdsn-web", nom, {message: "Almirantazgo: espectrograma del Padrino " + nom, content: b64, branch: "main"});
+    const lin = (/mp3|ogg/i.test(ext) ? "audio: " : "img: ") + nom;
+    if (ta) { ta.value = ta.value.replace(/\s+$/, "") + (ta.value.trim() ? "\n" : "Título de la entrada\n") + lin; ta.dispatchEvent(new Event("input", {bubbles: true})); }
+    dice("✓ Subido. Añadido «" + lin + "». Recuerda 💾 Revisar y guardar.");
+  } catch (x) { dice("⚠ No se pudo subir: " + (x.message || x)); }
+  inp.value = "";
+});
