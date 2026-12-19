@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.21";
+const VERSION="v2.22";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.22","19/12/2026",["📓 Bitácora de MK1 EL PADRINO en 4 secciones: 📜 Dossier histórico, 🧭 Sistemas, búsquedas y vectores, ❓ Hipótesis y anomalías y 📈 Espectrogramas, con imágenes que se amplían y audios que se escuchan; [[Sistema]] abre su ficha"]],
  ["v2.21","19/12/2026",["📓 RAXXLA: «Bitácora de MK1 EL PADRINO», con su retrato en cabina; al abrirla salen sus anotaciones, que el almirante escribe en el Almirantazgo (pestaña nueva 🌀 Raxxla)"]],
  ["v2.20","19/12/2026",["🌀 RAXXLA más corto: las 🔴 anomalías arriba en tarjeta; estaciones y portanaves en una línea cada uno (nombre, sistema y fecha), los repetidos juntos con ×N, 3 a la vista y el resto en «Ver los restantes»"]],
  ["v2.19","19/12/2026",["🌀 RAXXLA: lista de exclusión (raxxla_excluir.txt en cdsn-datos, se edita a mano) y fuera los cuerpos que solo llevan el nombre de su sistema, como «Soontill 1» en el sistema Soontill (a petición de MK1 EL PADRINO)"]],
@@ -170,7 +171,11 @@ let BIT=[],BIT_OFF=0;
 const ANUN_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/anuncios.txt";   // v1.68: anuncios del Almirantazgo (rotan cada día)
 let ANUN=[];
 const RAXEX_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/raxxla_excluir.txt";let RAXEX=[];   // v2.19: lista de exclusión de RAXXLA (se edita a mano)
-const PAD_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/padrino.txt";let PADRINO=[];   // v2.21: bitácora de MK1 EL PADRINO (se escribe en el Almirantazgo, pestaña 🌀 Raxxla)
+// v2.21/v2.22: bitácora de MK1 EL PADRINO en 4 secciones (se escriben en el Almirantazgo, pestaña 🌀 Raxxla)
+const PAD_SEC=[["dos","📜 Dossier histórico","padrino.txt"],["sis","🧭 Sistemas, búsquedas y vectores","padrino_sistemas.txt"],["hip","❓ Hipótesis y anomalías","padrino_hipotesis.txt"],["esp","📈 Espectrogramas","padrino_espectros.txt"]];
+let PADRINO={dos:[],sis:[],hip:[],esp:[]},PAD_TAB="dos";
+const padLee=t=>t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean).map(b=>{const[a,...r]=b.split("\n"),M=[],X=[];
+  for(const l of r){const m=l.match(/^\s*(img|imagen|audio)\s*:\s*(\S.*)$/i);if(m)M.push([/^a/i.test(m[1])?"audio":"img",m[2].trim()]);else X.push(l)}return{t:a.trim(),x:X.join("\n").trim(),m:M}});
 const FIJA_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/noticia_fija.txt";   // noticia fija de La Crónica (se edita a mano en GitHub)
 let FIJA=[];   // [[titular, texto], ...]   // los sube el escucha de la Orange Pi
 const ES={Expansion:"Expansión",Retreat:"Retirada",War:"Guerra",CivilWar:"Guerra civil",Election:"Elecciones",Boom:"Auge",Bust:"Crisis",
@@ -512,7 +517,7 @@ async function carga2(){
       cargaAnq().catch(()=>{}),   // v1.27: overlaps para la resistencia
       cargaParte().catch(()=>{}),  // v1.28: parte del dia (IA)
       T(RAXEX_URL,t=>{RAXEX=t.split("\n").map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")).map(l=>new RegExp("^"+l.replace(/[.+?^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*")+"$","i"))}),
-      T(PAD_URL,t=>{PADRINO=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean).map(b=>{const[a,...r]=b.split("\n");return[a.trim(),r.join("\n").trim()]})}),
+      ...PAD_SEC.map(([k,,f])=>T("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/"+f,t=>{PADRINO[k]=padLee(t)})),
       T(FIJA_URL,t=>{   // las lineas con # no salen; --- separa noticias
         FIJA=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
           .map(b=>{const[a,...r]=b.split("\n");return[a.trim(),r.join("\n").trim()]})}),
@@ -1943,17 +1948,29 @@ function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).
   if(S7.length){const c=[0,1,2].map(k=>S7.reduce((a,x)=>a+x.pos[k],0)/S7.length),m=raxCerca(c);
     h+=`<div class="raxK">🧭 TRIANGULACIÓN DE LA SEMANA</div><div class="raxQ">Centro de los ecos: a ${c1(Math.hypot(...c))} al de Sol${m?`, a ${c1(m.d)} al de ${esc(m.s.sys)}`:""}. Calculado con ${S7.length} ${S7.length==1?"interceptación":"interceptaciones"}.<br><i>Conclusión del Almirantazgo: Raxxla sigue sin aparecer. Seguimos escuchando.</i></div>`}
   return h+raxPie()+`</div>`}
-// v2.21: BITÁCORA DE MK1 EL PADRINO: botón con su retrato y, al abrirla, sus textos (padrino.txt)
-function padBoton(){const n=PADRINO.length;return`<button class="padB" type="button" aria-label="Abrir la bitácora de MK1 EL PADRINO"><img src="padrino-bitacora.jpg" alt="" loading="lazy"><span class="padBt"><span class="padBk">📓 BITÁCORA DE</span><b>MK1 EL PADRINO</b><span class="padBs">${n?`${n} ${n==1?"entrada":"entradas"} · ${esc(sinMarcas?sinMarcas(PADRINO[0][0]):PADRINO[0][0])}`:"Cuaderno de a bordo"}</span><span class="padBa">Abrir la bitácora ›</span></span></button>`}
+// v2.21/v2.22: BITÁCORA DE MK1 EL PADRINO: botón con su retrato y, al abrirla, 4 secciones (dossier, sistemas, hipótesis, espectrogramas con imágenes y audios)
+const PAD_MEDIA="";   // los archivos están en la propia web (carpeta padrino/)
+function padBoton(){const n=PAD_SEC.reduce((a,[k])=>a+PADRINO[k].length,0),u=PADRINO.dos[0]||PADRINO.sis[0]||PADRINO.hip[0]||PADRINO.esp[0];
+  return`<button class="padB" type="button" aria-label="Abrir la bitácora de MK1 EL PADRINO"><img src="padrino-bitacora.jpg" alt="" loading="lazy"><span class="padBt"><span class="padBk">📓 BITÁCORA DE</span><b>MK1 EL PADRINO</b><span class="padBs">${n?`${n} ${n==1?"anotación":"anotaciones"} · ${u?esc(sinMarcas(u.t)):""}`:"Cuaderno de a bordo"}</span><span class="padBa">Dossier · Sistemas · Hipótesis · Espectrogramas ›</span></span></button>`}
+function padTexto(x){const ng=typeof negritas=="function"?negritas:esc;   // [[Sistema]] = enlace a su ficha
+  return ng(x).replace(/\[\[([^\]]+)\]\]/g,(m,n)=>{const k=Object.keys((D&&D.sistemas)||{}).find(z=>z.toLowerCase()==n.trim().toLowerCase());return k?`<a href="#" class="padS" data-ps="${esc(k)}">${esc(k)}</a>`:`<span class="padS">${n}</span>`}).replace(/\n/g,"<br>")}
+function padMedia(m){const u=f=>/^https?:/i.test(f)?f:PAD_MEDIA+f.replace(/^\/+/,"");
+  return m.length?`<div class="padMd">${m.map(([t,f])=>t=="audio"?`<div class="padAu"><span>🔊 ${esc(f.split("/").pop())}</span><audio controls preload="none" src="${esc(u(f))}"></audio></div>`:`<a href="${esc(u(f))}" target="_blank" rel="noopener" class="padIm"><img src="${esc(u(f))}" alt="${esc(f.split("/").pop())}" loading="lazy"></a>`).join("")}</div>`:""}
+function padPinta(){const v=document.getElementById("padLB");if(!v)return;const ng=typeof negritas=="function"?negritas:esc,L=PADRINO[PAD_TAB]||[];
+  v.querySelector(".padTabs").innerHTML=PAD_SEC.map(([k,n])=>`<button data-pt="${k}" class="${k==PAD_TAB?"on":""}">${n}${PADRINO[k].length?` <small>${PADRINO[k].length}</small>`:""}</button>`).join("");
+  v.querySelector(".padE").innerHTML=L.length?L.map(e=>`<article><h3>${ng(e.t)}</h3>${e.x?`<p>${padTexto(e.x)}</p>`:""}${padMedia(e.m)}</article>`).join(""):`<p class="padV">${PAD_TAB=="esp"?"Aún no hay grabaciones ni espectrogramas. El Padrino sigue escuchando.":"Las páginas de esta sección siguen en blanco. El Padrino aún está en ello."}</p>`}
 function padAbre(){let v=document.getElementById("padLB");if(!v){v=document.createElement("div");v.id="padLB";document.body.appendChild(v)}
-  const ng=typeof negritas=="function"?negritas:esc;
+  if(!PADRINO[PAD_TAB].length){const k=PAD_SEC.find(([k])=>PADRINO[k].length);if(k)PAD_TAB=k[0]}
   v.innerHTML=`<div class="padC" role="dialog" aria-label="Bitácora de MK1 EL PADRINO"><button class="tabX padX" aria-label="Cerrar">✕</button>
     <div class="padH"><img src="padrino-bitacora.jpg" alt="CMDR MK1 EL PADRINO en su cabina"><div class="padHt"><span>📓 BITÁCORA DE</span><strong class="padN">MK1 EL PADRINO</strong><i>Cuaderno de a bordo de la búsqueda de Raxxla</i></div></div>
-    <div class="padE">${PADRINO.length?PADRINO.map(([t,x])=>`<article><h3>${ng(t)}</h3>${x?`<p>${ng(x).replace(/\n/g,"<br>")}</p>`:""}</article>`).join(""):`<p class="padV">Las páginas siguen en blanco. El Padrino aún está en ello.</p>`}</div>
+    <div class="padTabs" role="tablist"></div><div class="padE"></div>
     <div class="padF">— Fin de las anotaciones · La verdad sigue ahí fuera —</div></div>`;
-  v.hidden=false;document.body.style.overflow="hidden"}
-function padCierra(){const v=document.getElementById("padLB");if(v){v.hidden=true;document.body.style.overflow=""}}
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".padB")){padAbre();return}const v=document.getElementById("padLB");if(v&&!v.hidden&&(e.target.closest(".padX")||e.target==v))padCierra()});
+  padPinta();v.hidden=false;document.body.style.overflow="hidden"}
+function padCierra(){const v=document.getElementById("padLB");if(v){v.hidden=true;document.body.style.overflow="";v.querySelectorAll("audio").forEach(a=>a.pause())}}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".padB")){padAbre();return}const v=document.getElementById("padLB");if(!v||v.hidden)return;
+  const t=e.target.closest(".padTabs button");if(t){PAD_TAB=t.dataset.pt;v.querySelectorAll("audio").forEach(a=>a.pause());padPinta();v.querySelector(".padTabs").scrollIntoView({block:"nearest"});return}
+  const ps=e.target.closest("[data-ps]");if(ps){e.preventDefault();padCierra();abreFicha(ps.dataset.ps);return}
+  if(e.target.closest(".padX")||e.target==v)padCierra()});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")padCierra()});
 function raxPie(){return`<div class="raxP">🟢 broma de piloto: nombres que pone un comandante · 🟡 curioso: señales con palabras de la leyenda · 🔴 ANÓMALO: la palabra la pone el propio juego (códice o cuerpo celeste). Las estaciones cuentan como 🟡 porque las puede bautizar quien coloniza el sistema.<br>Ninguna interceptación demuestra nada: son nombres que contienen la palabra. Si un día sale un 🔴, irá a portada.</div>`}
 function tablonHTML(){const T=tablonA();if(!T.length)return sinNovedad("tablon");
