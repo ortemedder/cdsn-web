@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.23";
+const VERSION="v2.24";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.24","19/12/2026",["🕗 El pie del parte de la IA dice el día y la hora a la que llegó: «Recibido de Claude Haiku 5.5 el 19/12 a las 20:23 · …»"]],
  ["v2.23","19/12/2026",["📓 Cuando MK1 EL PADRINO actualiza su cuaderno, sale «NUEVO» en su bitácora y un aviso en La Crónica (hasta que la abres)","🗺 RAXXLA: mapa de los ecos, con las interceptaciones, nuestros sistemas y la triangulación","🌀 El parte de la IA puede traer, un día de cada tres, una línea «Desde el cuaderno del Padrino» (toca para ir a RAXXLA)","⏳ Los últimos 30 minutos antes del tick, la cinta de La Crónica se pone ámbar: «TICK EN 12 MIN · ÚLTIMA OPORTUNIDAD PARA MISIONES»"]],
  ["v2.22","19/12/2026",["📓 Bitácora de MK1 EL PADRINO en 4 secciones: 📜 Dossier histórico, 🧭 Sistemas, búsquedas y vectores, ❓ Hipótesis y anomalías y 📈 Espectrogramas, con imágenes que se amplían y audios que se escuchan; [[Sistema]] abre su ficha"]],
  ["v2.21","19/12/2026",["📓 RAXXLA: «Bitácora de MK1 EL PADRINO», con su retrato en cabina; al abrirla salen sus anotaciones, que el almirante escribe en el Almirantazgo (pestaña nueva 🌀 Raxxla)"]],
@@ -1835,8 +1836,10 @@ function marcaSis(t,dud){return esc(t||"").replace(/\[\[(.+?)\]\]/g,(m,n)=>{cons
 const CINTA=`<div class="cinta">Esta transcripción puede contener errores de desencriptado · STOP</div>`;
 function parteRoto(p){return!!(p.roto||(!p.perdido&&(/^\s*\{/.test(p.entradilla||"")||(!(p.puntos||[]).length&&!(p.hacer||[]).length))))}
 function ruido(t){return String(t).replace(/[aeiosrnt]/g,c=>Math.random()<.1?"▓▒░#%"[Math.floor(Math.random()*5)]:c)}
+// v2.24: día y hora (Madrid) de llegada del parte en el pie, «el 19/12 a las 20:23»
+function cuandoParte(t){const d=new Date(t*1000),o={timeZone:"Europe/Madrid"};return`el ${d.toLocaleDateString("es-ES",{...o,day:"2-digit",month:"2-digit"})} a las ${d.toLocaleTimeString("es-ES",{...o,hour:"2-digit",minute:"2-digit",hour12:false})}`}
 function parteCuerpo(p){const d=p.dudosos,r=p.riesgo;
-  const pie=`<div class="porF">${p.perdido?"Sin respuesta de":"Recibido de"} ${esc(PARTE_NOM[p.modelo]||p.modelo)} · ${p.al_dia!=null?`sistemas con dato nuevo tras el tick: ${p.al_dia} de ${p.ctrl} · `:""}${(p.tokens_in||0).toLocaleString("es")} + ${(p.tokens_out||0).toLocaleString("es")} tokens · ${String(p.coste??"0").replace(".",",")} $${(d||[]).length?` · ⚠ sistemas dudosos: ${d.map(esc).join(", ")}`:""}${(p.cifras||[]).length?` · ⚠ cifras sin confirmar en los datos: ${p.cifras.map(esc).join(", ")}`:""}</div>`;
+  const pie=`<div class="porF">${p.perdido?"Sin respuesta de":"Recibido de"} ${esc(PARTE_NOM[p.modelo]||p.modelo)}${p.t?" "+cuandoParte(p.t):""} · ${p.al_dia!=null?`sistemas con dato nuevo tras el tick: ${p.al_dia} de ${p.ctrl} · `:""}${(p.tokens_in||0).toLocaleString("es")} + ${(p.tokens_out||0).toLocaleString("es")} tokens · ${String(p.coste??"0").replace(".",",")} $${(d||[]).length?` · ⚠ sistemas dudosos: ${d.map(esc).join(", ")}`:""}${(p.cifras||[]).length?` · ⚠ cifras sin confirmar en los datos: ${p.cifras.map(esc).join(", ")}`:""}</div>`;
   if(p.perdido)return`<div class="hostil">📡 TRANSMISIÓN PERDIDA<small>NO SE RECIBIÓ EL PARTE DE HOY</small></div>`+pie;
   if(parteRoto(p)){const salva=(p.titular&&!/^parte del día$/i.test(p.titular)&&!/^\s*\{/.test(p.entradilla||""));
     return`<div class="hostil">⚠ TRANSMISIÓN INTERCEPTADA POR FUERZAS HOSTILES ⚠<small>POSIBLES DATOS ERRÓNEOS</small></div>`+
