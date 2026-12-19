@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.22";
+const VERSION="v2.23";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.23","19/12/2026",["📓 Cuando MK1 EL PADRINO actualiza su cuaderno, sale «NUEVO» en su bitácora y un aviso en La Crónica (hasta que la abres)","🗺 RAXXLA: mapa de los ecos, con las interceptaciones, nuestros sistemas y la triangulación","⏳ Los últimos 30 minutos antes del tick, la cinta de La Crónica se pone ámbar: «TICK EN 12 MIN · ÚLTIMA OPORTUNIDAD PARA MISIONES»"]],
  ["v2.22","19/12/2026",["📓 Bitácora de MK1 EL PADRINO en 4 secciones: 📜 Dossier histórico, 🧭 Sistemas, búsquedas y vectores, ❓ Hipótesis y anomalías y 📈 Espectrogramas, con imágenes que se amplían y audios que se escuchan; [[Sistema]] abre su ficha"]],
  ["v2.21","19/12/2026",["📓 RAXXLA: «Bitácora de MK1 EL PADRINO», con su retrato en cabina; al abrirla salen sus anotaciones, que el almirante escribe en el Almirantazgo (pestaña nueva 🌀 Raxxla)"]],
  ["v2.20","19/12/2026",["🌀 RAXXLA más corto: las 🔴 anomalías arriba en tarjeta; estaciones y portanaves en una línea cada uno (nombre, sistema y fecha), los repetidos juntos con ×N, 3 a la vista y el resto en «Ver los restantes»"]],
@@ -199,6 +200,9 @@ function hora(t){return t?new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-d
 function hoyUTC(){return new Date().toISOString().slice(0,10)}
 // v1.77: un solo próximo tick para todo (cabecera, Llamada a filas, Crónica): el que calcula el escucha (v12.7, D.tick_prox);
 // con un escucha antiguo, el mismo cálculo aquí: el más temprano de los sistemas con previsión fiable, o el de la galaxia + 24 h
+// v2.23: los últimos 30 min antes del tick, la cinta de La Crónica se pone ámbar y avisa
+function tickTxt(){const t=tickProx();if(!t)return"";const sg=t-now();if(sg>0&&sg<=1800)return`⏳ TICK EN ${Math.max(1,Math.ceil(sg/60))} MIN · ÚLTIMA OPORTUNIDAD PARA MISIONES`;return`TICK EN ~${Math.max(0,Math.round(sg/3600))} H`}
+setInterval(()=>{const e=document.getElementById("hudTick");if(!e)return;const t=tickProx(),sg=t?t-now():0,u=sg>0&&sg<=1800;e.textContent=tickTxt();const h=e.closest(".hud");if(h)h.classList.toggle("hudTk",u)},20000);
 function tickProx(){let tg=0;   // v1.81: manda el tick de la galaxia (+24 h); la previsión por sistemas solo si no hay tick de la galaxia
   if(D&&D.tick_global)tg=D.tick_global+86400;
   else if(D&&D.tick_prox&&D.tick_fuente=="galaxia")tg=D.tick_prox;
@@ -1334,14 +1338,14 @@ function pintaCro(){
   const emb=l=>`<span class="cabE ${l} ojos o-${ojo}"><img src="logo-azul.png" alt=""><i></i><i></i></span>`;
   let h=`<div class="cro deco"><div class="cab">${emb("i")}${emb("d")}
     <div class="cab1">LA CRÓNICA DE SION</div><div class="cab2">Diario del BGS de Caballeros de Sion</div>
-    <div class="hud"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span>${servHud()}${tk!=null?`<span>TICK EN ~${tk} H</span>`:""}</div>${dpH.panel}</div>`;
+    <div class="hud${(t_=>t_&&t_-now()>0&&t_-now()<=1800)(tickProx())?" hudTk":""}"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span>${servHud()}${tk!=null?`<span id="hudTick">${tickTxt()}</span>`:""}</div>${dpH.panel}</div>`;
   const TT=N.slice(0,12).map(n=>sinMarcas(n[1]).split(" · ")[0]);
   if(TT.length)h+=`<div class="tele"><span>${TT.map(esc).join("<i>◆</i>")}</span></div>`;
   if(!D.noticias){v.innerHTML=h+(CS?"":parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+pieCro()+`</div>`;return}
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
-    h+=servBanda()+raxRojo()+flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()+semTop()}   // v1.30: el comunicado del almirante, justo debajo del informe
+    h+=servBanda()+raxRojo()+padAviso()+flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()+semTop()}   // v1.30: el comunicado del almirante, justo debajo del informe
   if(CS)h+=`<div class="csecA csec">Sección: <b>${(SECS.find(([k])=>k==CS)||["",CS])[1]}</b><button data-c="">✕ volver a la portada</button></div>`;   // v2.16: los temas están en el menú ☰
   const L0=CS=="bitacora"||CS=="tablon"||CS=="raxxla"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
@@ -1360,7 +1364,7 @@ function pintaCro(){
   v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;
 }
 let CRO_TODO=false;
-document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR");if(b&&typeof menuAbre=="function")menuAbre(false);if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR"))scrollTo(0,0);return}
+document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR"))scrollTo(0,0);return}
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
   const vz=e.target.closest("[data-voz]");if(vz){voz(vz.dataset.voz);return}
   const pm=e.target.closest("[data-pm]");if(pm){vozPara();PARTE_M=pm.dataset.pm;pintaCro();return}
@@ -1945,13 +1949,19 @@ function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).
       (A.length>3?`<details class="raxM"><summary>Ver ${A.length-3==1?"el restante":`los ${A.length-3} restantes`}</summary>${A.slice(3).map(fila).join("")}</details>`:"")};
   h+=grupo("🟡 ESTACIONES Y SEÑALES","🏢",x=>raxCred(x)[0]=="🟡");
   h+=grupo("🟢 PORTANAVES","🚀",x=>raxCred(x)[0]=="🟢");
+  h+=raxMapa(L,S7);
   if(S7.length){const c=[0,1,2].map(k=>S7.reduce((a,x)=>a+x.pos[k],0)/S7.length),m=raxCerca(c);
     h+=`<div class="raxK">🧭 TRIANGULACIÓN DE LA SEMANA</div><div class="raxQ">Centro de los ecos: a ${c1(Math.hypot(...c))} al de Sol${m?`, a ${c1(m.d)} al de ${esc(m.s.sys)}`:""}. Calculado con ${S7.length} ${S7.length==1?"interceptación":"interceptaciones"}.<br><i>Conclusión del Almirantazgo: Raxxla sigue sin aparecer. Seguimos escuchando.</i></div>`}
   return h+raxPie()+`</div>`}
 // v2.21/v2.22: BITÁCORA DE MK1 EL PADRINO: botón con su retrato y, al abrirla, 4 secciones (dossier, sistemas, hipótesis, espectrogramas con imágenes y audios)
 const PAD_MEDIA="";   // los archivos están en la propia web (carpeta padrino/)
+// v2.23: «nueva entrada» del Padrino: cambia el contenido de su cuaderno respecto a lo último que viste en este navegador
+function padFirma(){let h=0;const t=PAD_SEC.map(([k])=>PADRINO[k].map(e=>e.t+"|"+e.x+"|"+e.m.map(m=>m[1]).join(",")).join("§")).join("¶");for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length?String(h):""}
+function padNuevo(){const f=padFirma();if(!f)return false;let v="";try{v=localStorage.getItem("cdsn_pad_visto")||""}catch(e){}return v!=f}
+function padVisto(){try{localStorage.setItem("cdsn_pad_visto",padFirma())}catch(e){}}
+function padAviso(){return padNuevo()?`<div class="padAv" data-c="raxxla">📓 <b>MK1 EL PADRINO ha actualizado su cuaderno</b> · <u>abrir la bitácora</u></div>`:""}
 function padBoton(){const n=PAD_SEC.reduce((a,[k])=>a+PADRINO[k].length,0),u=PADRINO.dos[0]||PADRINO.sis[0]||PADRINO.hip[0]||PADRINO.esp[0];
-  return`<button class="padB" type="button" aria-label="Abrir la bitácora de MK1 EL PADRINO"><img src="padrino-bitacora.jpg" alt="" loading="lazy"><span class="padBt"><span class="padBk">📓 BITÁCORA DE</span><b>MK1 EL PADRINO</b><span class="padBs">${n?`${n} ${n==1?"anotación":"anotaciones"} · ${u?esc(sinMarcas(u.t)):""}`:"Cuaderno de a bordo"}</span><span class="padBa">Dossier · Sistemas · Hipótesis · Espectrogramas ›</span></span></button>`}
+  return`<button class="padB" type="button" aria-label="Abrir la bitácora de MK1 EL PADRINO">${padNuevo()?`<span class="padNu">NUEVO</span>`:""}<img src="padrino-bitacora.jpg" alt="" loading="lazy"><span class="padBt"><span class="padBk">📓 BITÁCORA DE</span><b>MK1 EL PADRINO</b><span class="padBs">${n?`${n} ${n==1?"anotación":"anotaciones"} · ${u?esc(sinMarcas(u.t)):""}`:"Cuaderno de a bordo"}</span><span class="padBa">Dossier · Sistemas · Hipótesis · Espectrogramas ›</span></span></button>`}
 function padTexto(x){const ng=typeof negritas=="function"?negritas:esc;   // [[Sistema]] = enlace a su ficha
   return ng(x).replace(/\[\[([^\]]+)\]\]/g,(m,n)=>{const k=Object.keys((D&&D.sistemas)||{}).find(z=>z.toLowerCase()==n.trim().toLowerCase());return k?`<a href="#" class="padS" data-ps="${esc(k)}">${esc(k)}</a>`:`<span class="padS">${n}</span>`}).replace(/\n/g,"<br>")}
 function padMedia(m){const u=f=>/^https?:/i.test(f)?f:PAD_MEDIA+f.replace(/^\/+/,"");
@@ -1965,13 +1975,26 @@ function padAbre(){let v=document.getElementById("padLB");if(!v){v=document.crea
     <div class="padH"><img src="padrino-bitacora.jpg" alt="CMDR MK1 EL PADRINO en su cabina"><div class="padHt"><span>📓 BITÁCORA DE</span><strong class="padN">MK1 EL PADRINO</strong><i>Cuaderno de a bordo de la búsqueda de Raxxla</i></div></div>
     <div class="padTabs" role="tablist"></div><div class="padE"></div>
     <div class="padF">— Fin de las anotaciones · La verdad sigue ahí fuera —</div></div>`;
-  padPinta();v.hidden=false;document.body.style.overflow="hidden"}
+  padPinta();v.hidden=false;document.body.style.overflow="hidden";padVisto();const nu=document.querySelector(".padNu");if(nu)nu.remove()}
 function padCierra(){const v=document.getElementById("padLB");if(v){v.hidden=true;document.body.style.overflow="";v.querySelectorAll("audio").forEach(a=>a.pause())}}
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".padB")){padAbre();return}const v=document.getElementById("padLB");if(!v||v.hidden)return;
   const t=e.target.closest(".padTabs button");if(t){PAD_TAB=t.dataset.pt;v.querySelectorAll("audio").forEach(a=>a.pause());padPinta();v.querySelector(".padTabs").scrollIntoView({block:"nearest"});return}
   const ps=e.target.closest("[data-ps]");if(ps){e.preventDefault();padCierra();abreFicha(ps.dataset.ps);return}
   if(e.target.closest(".padX")||e.target==v)padCierra()});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")padCierra()});
+// v2.23: mapa de los ecos: vista desde arriba de la galaxia (x, z), con escala raíz para que quepan la burbuja y los ecos lejanos
+function raxMapa(L,S7){const P=L.filter(x=>x.pos);if(!P.length)return"";const W=360,C=W/2,RM=Math.max(1000,...P.map(x=>Math.hypot(x.pos[0],x.pos[2])))*1.05;
+  const xy=p=>{const d=Math.hypot(p[0],p[2]);if(d<1e-6)return[C,C];const r=Math.sqrt(d/RM)*(C-20);return[C+p[0]/d*r,C-p[2]/d*r]};
+  const rr=d=>Math.sqrt(d/RM)*(C-20),an=[100,1000,10000,40000].filter(d=>d<RM);
+  const nos=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf&&s.pos).map(s=>xy(s.pos));
+  const col={"🔴":"#ff4632","🟡":"#ffd228","🟢":"#5adc78"};
+  let g=`<svg class="raxMap" viewBox="0 0 ${W} ${W}" role="img" aria-label="Mapa de los ecos de Raxxla"><circle cx="${C}" cy="${C}" r="${C-14}" class="rmF"/>`+
+    an.map(d=>`<circle cx="${C}" cy="${C}" r="${rr(d).toFixed(1)}" class="rmA"/><text x="${C+3}" y="${(C-rr(d)-3).toFixed(1)}" class="rmT">${d>=1000?d/1000+" mil":d} al</text>`).join("")+
+    nos.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" class="rmN"/>`).join("")+
+    P.map(x=>{const[a,b]=xy(x.pos),c=raxCred(x)[0];return`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="${c=="🔴"?5:3.4}" fill="${col[c]}" class="rmP"><title>${esc((x.nombre||"").replace(/\s+/g," "))} · ${esc(x.sys||"?")}</title></circle>`}).join("");
+  if(S7.length){const c=[0,1,2].map(k=>S7.reduce((a,x)=>a+x.pos[k],0)/S7.length),[a,b]=xy(c);g+=`<g class="rmC"><line x1="${a-7}" y1="${b}" x2="${a+7}" y2="${b}"/><line x1="${a}" y1="${b-7}" x2="${a}" y2="${b+7}"/><circle cx="${a}" cy="${b}" r="9"/></g>`}
+  g+=`<text x="${C}" y="${C+4}" class="rmS">Sol</text></svg>`;
+  return`<div class="raxK">🗺 MAPA DE LOS ECOS</div><div class="raxMw">${g}<div class="rmL"><span><i style="background:#d9a441"></i>Nuestros sistemas</span><span><i style="background:#5adc78"></i>Portanaves</span><span><i style="background:#ffd228"></i>Estaciones y señales</span><span><i style="background:#ff4632"></i>Anomalías</span><span><i class="rmLc">✚</i>Triangulación</span></div><div class="sub">Vista desde arriba de la galaxia. La escala se aprieta hacia fuera para que quepan nuestra burbuja y los ecos más lejanos.</div></div>`}
 function raxPie(){return`<div class="raxP">🟢 broma de piloto: nombres que pone un comandante · 🟡 curioso: señales con palabras de la leyenda · 🔴 ANÓMALO: la palabra la pone el propio juego (códice o cuerpo celeste). Las estaciones cuentan como 🟡 porque las puede bautizar quien coloniza el sistema.<br>Ninguna interceptación demuestra nada: son nombres que contienen la palabra. Si un día sale un 🔴, irá a portada.</div>`}
 function tablonHTML(){const T=tablonA();if(!T.length)return sinNovedad("tablon");
   const g=i=>((i*37)%7-3)*.6;   // inclinación de cada hoja, siempre la misma
