@@ -1,7 +1,7 @@
 // sw.js - permite instalar la web como app y que abra aunque falle la conexion
 // La pagina se guarda en el movil; los datos (faccion.json) se piden siempre nuevos y,
 // si no hay red, se usa la ultima copia guardada.
-const CACHE = "cdsn-v147";
+const CACHE = "cdsn-v148";
 const BASE = ["./", "index.html", "app.js", "manifest.json", "icon-192.png", "icon-512.png", "favicon.png", "special-elite.woff2", "sello-cdsn.png", "arranque.jpg", "fondo.jpg", "logo-azul.png", "llamada.jpg", "llamada2.jpg", "llamada3.jpg", "llamada4.jpg", "llamada5.jpg", "llamada6.jpg", "llamada7.jpg", "alm.js", "sello-almirante.png", "sello-tinta.png", "firma.png", "pie-firma.png"];
 
 self.addEventListener("install", e => {
@@ -20,6 +20,7 @@ self.addEventListener("fetch", e => {
     }).catch(() => caches.match(u.origin + u.pathname)));
     return;
   }
+  if (u.origin === location.origin && u.pathname.includes("/descargas/")) return;   // v2.31: las descargas no se guardan en el móvil
   if (u.origin === location.origin) {                        // pagina: red primero (asi se actualiza), copia si no hay red
     // v1.73: «no-cache» = pregunta siempre al servidor si hay versión nueva (sin esperar los 10 min de la caché del navegador)
     e.respondWith(fetch(u.href, {cache: "no-cache", credentials: "same-origin"}).then(r => {

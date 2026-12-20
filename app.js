@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.30";
+const VERSION="v2.31";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.31","20/12/2026",["⬇ Nuevas pestañas Descargas y 🔗 Enlaces (en el menú ☰, apartado 📦 RECURSOS): archivos y webs útiles que sube el almirante"]],
  ["v2.30","20/12/2026",["🐢 El teletipo de la portada corre más despacio, para que se lean bien los titulares"]],
  ["v2.29","20/12/2026",["📢 Los anuncios pueden llevar enlaces a secciones de La Crónica: el del Padrino lleva directo a su bitácora en 🌀 ¿Dónde está RAXXLA?"]],
  ["v2.28","20/12/2026",["🛠 Almirantazgo: más detalle en la pestaña 🌀 Raxxla"]],
@@ -535,6 +536,7 @@ async function carga2(){
           .map(b=>{const[a,...r]=b.split("\n");return[a.trim(),r.join("\n").trim()]})}),
       fresco(AJ_URL).then(r=>r.ok?r.json():{}).then(j=>{AJ=j||{}}).catch(()=>{}),   // v1.71
       T(ANUN_URL,t=>{ANUN=leeAnuncios(t)}),   // v1.68
+      ...["des","enl"].map(k=>T(REC_URL[k],t=>{REC[k]=recLee(t);if(VACT==k)pintaRec(k)})),   // v2.31
       T(BIT_URL,t=>{BIT=leeBitacora(t).E.filter(e=>!e.off)}),   // v1.70; v1.71: sin las apagadas
       J(HIST_URL,j=>{if(j.rivales)HIS=j}),
       T(ARQ_URL,t=>{const A={};
@@ -700,7 +702,7 @@ const suelta=e=>{if(!R_.pt.has(e.pointerId))return;const p=pos(e);R_.pt.delete(e
 cv.addEventListener("pointerup",suelta);cv.addEventListener("pointercancel",suelta);
 cv.addEventListener("wheel",e=>{e.preventDefault();const p=pos(e);zoomEn(e.deltaY<0?1.2:1/1.2,p[0],p[1])},{passive:false});
 cv.addEventListener("dblclick",e=>e.preventDefault());
-const VISTAS={tabla:"vTabla",radar:"vRadar",hoy:"vHoy",pp:"vPP",vis:"vVis",evo:"vEvo",gra:"vGra",cro:"vCro",con:"vCon",arq:"vArq",mie:"vMie",anq:"vAnq",ctb:"vCtb"};
+const VISTAS={tabla:"vTabla",radar:"vRadar",hoy:"vHoy",pp:"vPP",vis:"vVis",evo:"vEvo",gra:"vGra",cro:"vCro",con:"vCon",arq:"vArq",mie:"vMie",anq:"vAnq",ctb:"vCtb",des:"vDes",enl:"vEnl"};
 // ---------- contador de visitas anonimo (GoatCounter, cdsngoatcountercom.goatcounter.com) ----------
 // Sin cookies ni scripts de fuera: una imagen de 1 pixel por pagina y por pestaña vista (una vez por pestaña y carga).
 const CONTADOR="https://cdsngoatcountercom.goatcounter.com/count",CONTADAS=new Set();
@@ -717,7 +719,8 @@ const MENU=[["📰 LA CRÓNICA",[["c:","Portada"],["c:cronica","📌 Almirante"]
  ["⚔ ESCUADRÓN",[["v:mie","Miembros"],["v:arq","Arquitectos"],["v:ctb","Contribuciones"]]],
  ["🗞 NOTICIAS POR TEMA",[["c:conflictos","⚔ Conflictos"],["c:expansion","🛸 Expansión"],["c:vecindario","🔭 Vecindario"],["c:oportunidad","🎯 Oportunidades"],["c:obras","🏗 Obras"],["c:estaciones","🏢 Estaciones"],["c:poblacion","👥 Población"],["c:actividad","📈 Actividad"],["c:thargoides","👾 Thargoides"]],1],
  ["🗺 NUESTROS SISTEMAS",[["v:tabla","Tabla"],["v:radar","Radar"],["v:vis","Visitas"],["v:evo","Evolución"],["v:gra","Gráficos"]]],
- ["🌌 GALAXIA",[["v:pp","Powerplay"],["v:anq","Anarquías"]]]];
+ ["🌌 GALAXIA",[["v:pp","Powerplay"],["v:anq","Anarquías"]]],
+ ["📦 RECURSOS",[["v:des","⬇ Descargas"],["v:enl","🔗 Enlaces"]]]];
 let VACT="cro";
 function pintaMenu(){const m=document.getElementById("menuG");if(!m)return;
   const ok=k=>k=="c:bitacora"?(typeof ON!="function"||ON("bitacora")):k=="c:tablon"?(typeof tablonA!="function"||tablonA().length>0):true;
@@ -741,7 +744,7 @@ function vista(v){
   if(v=="cro")leidaCro();document.body.classList.toggle("lectura",v=="cro");document.body.classList.toggle("enHoy",v=="hoy");document.body.classList.toggle("enRadar",v=="radar");   // v1.76: tarjetas y franjas solo donde hacen falta
 document.body.classList.remove("menuAb");try{menuAbre(false)}catch(e){}barLectura();   // v1.38: modo lectura en La Cronica
   if(v=="radar"&&!R_.on){R_.on=true;R_.t0=0;requestAnimationFrame(dibuja)}if(v!="radar")R_.on=false;
-  if(v=="hoy")pintaHoy();if(v=="pp")pintaPP();if(v=="vis")pintaVis();if(v=="evo")pintaEvo();if(v=="gra")pintaGra();if(v=="cro")pintaCro();if(v=="con")pintaCon();if(v=="arq")pintaArq();if(v=="mie")pintaMie();if(v=="anq")pintaAnq();if(v=="ctb")pintaCtb();
+  if(v=="hoy")pintaHoy();if(v=="pp")pintaPP();if(v=="vis")pintaVis();if(v=="evo")pintaEvo();if(v=="gra")pintaGra();if(v=="cro")pintaCro();if(v=="con")pintaCon();if(v=="arq")pintaArq();if(v=="mie")pintaMie();if(v=="anq")pintaAnq();if(v=="ctb")pintaCtb();if(v=="des"||v=="enl")pintaRec(v);
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>vista(b.dataset.v));
 try{vista("cro")}catch(e){}   // v1.29: siempre abre en La Crónica
@@ -1528,6 +1531,38 @@ function pintaMie(){const v=document.getElementById("vMie");if(!v)return;
   const i=document.getElementById("mieQ");i.oninput=()=>{MIE_Q=i.value;const p=i.selectionStart;pintaMie();const j=document.getElementById("mieQ");j.focus();j.setSelectionRange(p,p)};
   v.querySelector(".mieG").onclick=e=>{const s_=e.target.closest("[data-s]");if(s_){abreFicha(s_.dataset.s);return}
     const c=e.target.closest("[data-m]");if(!c)return;const n=c.dataset.m;if(!dis(n).length)return;MIE_AB.has(n)?MIE_AB.delete(n):MIE_AB.add(n);pintaMie()}}
+// ---------- v2.31: pestañas Descargas y Enlaces (lo que sube el almirante en el Almirantazgo: descargas.txt y enlaces.txt de cdsn-datos) ----------
+const REC_URL={des:"https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/descargas.txt",enl:"https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/enlaces.txt"};
+let REC={des:null,enl:null};const REC_Q={des:"",enl:""};
+// bloques separados por ---; 1.ª línea = nombre; url: / archivo: / cat: / peso: / fecha:; el resto = descripción; [off] = apagado; # = comentario
+function recLee(t,todas){const R=[];
+  for(const b of String(t||"").split(/^---\s*$/m)){const off=/^\s*\[off\]\s*$/mi.test(b);if(off&&!todas)continue;
+    const e={off,tit:"",url:"",arch:"",cat:"",peso:"",fecha:"",txt:[]};
+    for(const l of b.split("\n")){if(l.trim().startsWith("#")||/^\s*\[off\]\s*$/i.test(l))continue;
+      const m=l.match(/^\s*(url|enlace|archivo|cat|categor[ií]a|peso|fecha)\s*:\s*(.*)$/i);
+      if(m){const k=m[1].toLowerCase(),v=m[2].trim();if(k=="url"||k=="enlace")e.url=v;else if(k=="archivo")e.arch=v;else if(k[0]=="c")e.cat=v;else e[k]=v;continue}
+      if(!e.tit){if(l.trim())e.tit=l.trim();continue}e.txt.push(l)}
+    e.txt=e.txt.join("\n").trim();if(e.tit||e.url||e.arch)R.push(e)}
+  return R}
+function recHref(e){   // solo https://… o un archivo de la propia web (sin «:» ni «..»)
+  if(e.arch){const a=e.arch.replace(/^\.?\/+/,"");return/^[\w\-./ %()]+$/.test(a)&&!a.includes("..")?a.split("/").map(encodeURIComponent).join("/"):""}
+  let u=e.url;if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u))u="https://"+u;return/^https?:\/\/[^\s"<>]{3,}$/i.test(u)?u:""}
+function recIco(e){if(!e.arch)return e.url?"🔗":"📦";const x=(e.arch.match(/\.(\w+)$/)||[])[1]||"";
+  return/^(zip|rar|7z|gz|tar)$/i.test(x)?"🗜":/^pdf$/i.test(x)?"📕":/^(jpe?g|png|gif|webp)$/i.test(x)?"🖼":/^(mp3|ogg|wav|flac)$/i.test(x)?"🎵":/^(mp4|webm|mov)$/i.test(x)?"🎞":/^(exe|msi|bat|py|js|json|xml|ini|cfg|txt|csv)$/i.test(x)?"🧩":/^(docx?|odt|xlsx?|ods|pptx?)$/i.test(x)?"📄":"📦"}
+function recHTML(e){const h=recHref(e),x=e.arch?((e.arch.match(/\.(\w+)$/)||[])[1]||"").toUpperCase():"";
+  const meta=e.arch?[x,e.peso,e.fecha].filter(Boolean).join(" · "):h?h.replace(/^https?:\/\/(www\.)?/i,"").replace(/\/.*$/,""):"";
+  return`<div class="recC"><div class="recI">${recIco(e)}</div><div class="recB"><b>${esc(e.tit||e.arch||e.url)}</b>${e.txt?`<div class="recX">${negritas(e.txt).replace(/\n/g,"<br>")}</div>`:""}${meta?`<div class="sub">${esc(meta)}</div>`:""}</div>`+
+    (h?`<a class="recBt" href="${esc(h)}" ${e.arch?`download="${esc(e.arch.split("/").pop())}"`:'target="_blank" rel="noopener"'}>${e.arch?"⬇ Descargar":"↗ Abrir"}</a>`:`<span class="recBt recNo" title="Falta «archivo:» o «url:»">sin enlace</span>`)+`</div>`}
+function pintaRec(k){const v=document.getElementById(k=="des"?"vDes":"vEnl");if(!v)return;
+  const tit=k=="des"?"⬇ Descargas":"🔗 Enlaces",int=k=="des"?"Archivos para el escuadrón: herramientas, plugins, guías… Los sube el almirante.":"Webs útiles para el escuadrón, elegidas por el almirante.",L=REC[k];
+  if(L==null){v.innerHTML=`<div class="cons"><h3>${tit}</h3><p class="sub">Cargando…</p></div>`;return}
+  const q=REC_Q[k].toLowerCase(),F=L.filter(e=>!q||[e.tit,e.txt,e.cat,e.url,e.arch].join(" ").toLowerCase().includes(q)),G=new Map();
+  for(const e of F){const c=e.cat||"";if(!G.has(c))G.set(c,[]);G.get(c).push(e)}
+  const varias=G.size>1||G.size==1&&!G.has("");
+  v.innerHTML=`<div class="cons" style="max-width:900px"><h3>${tit}</h3><p>${int}</p>
+${L.length>6?`<div class="ctl" style="padding:0 0 8px"><input type="search" id="recQ" placeholder="Buscar..." value="${esc(REC_Q[k])}"></div>`:""}
+${!L.length?`<p class="sub">Todavía no hay nada aquí.</p>`:!F.length?`<p class="sub">Nada con esa búsqueda.</p>`:[...G].sort((a,b)=>!a[0]-!b[0]).map(([c,E])=>`${varias?`<h3 class="recG">${esc(c||"Otros")}</h3>`:""}<div class="recL">${E.map(recHTML).join("")}</div>`).join("")}</div>`;
+  const i=document.getElementById("recQ");if(i)i.oninput=()=>{REC_Q[k]=i.value;const p=i.selectionStart;pintaRec(k);const j=document.getElementById("recQ");if(j){j.focus();j.setSelectionRange(p,p)}}}
 // ---------- v1.97: pestaña Contribuciones (lo que comparten los CMDRs con el plugin CDSN de EDMC) ----------
 const CTB_URL="https://cdsn.ortemedder-de7.workers.dev/resumen";
 const CTB_T={mision:["📜","Misiones"],comercio:["📦","Comercio"],mineria:["⛏","Minería"],bonos:["🎖","Bonos"],recompensa:["💰","Recompensas"],exploracion:["🔭","Exploración"],zc:["⚔","Combate"]};
