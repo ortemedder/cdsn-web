@@ -1,4 +1,4 @@
-// alm.js v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -31,7 +31,9 @@ const ARCH = {
   mie: {repo: "cdsn-web", path: "miembros.txt", nom: "👥 Miembros", tipo: "mie",
         ayuda: "Miembros de CDSN tal cual salen en el juego (uno por fila). Sirve para las insignias doradas, «A avisar hoy» y la pestaña Miembros."}
 };
-const RAXG = ["rax", "rax2", "rax3", "rax4"];   // v2.22: las 4 secciones de la bitácora del Padrino, bajo la pestaña 🌀 Raxxla
+ARCH.red = {repo: "cdsn-datos", path: "raxxla_red.txt", nom: "🌀 Raxxla", sec: "🛰 Archivo de la red · 🔒 SECRETO", sub: 1, tipo: "nf",
+  ayuda: "🔒 SECRETO, EN PREPARACIÓN · Lo que Claude encuentra en la red sobre Raxxla. Por ahora solo se ve aquí; saldrá en «¿Dónde está RAXXLA?» cuando enciendas «🛰 Archivo de la red» en ⚙ Ajustes. Cada ficha: primera línea «fecha · titular»; «tipo: canon | desarrolladores | comunidad | pista | prensa»; «fuente: enlace» (una o varias); el resto, el resumen. --- separa fichas; la más nueva, arriba. Cada semana la IA añade las novedades arriba (si las hay). Ojo: el archivo está en cdsn-datos, que es público."};
+const RAXG = ["rax", "rax2", "rax3", "rax4", "red"];   // v2.22: las 4 secciones de la bitácora del Padrino, bajo la pestaña 🌀 Raxxla
 const ESP = ["heredado *", "colonizado (arquitecto oculto)"];
 const PARTE = {nom: "📡 Parte", tipo: "parte", ayuda: "Pide un SITREP ESPECIAL a la IA ahora. Llega a La Crónica en unos minutos (cuesta en torno a 1 céntimo)."};
 let PT = {cuenta: false, nota: "", estado: "", run: null, info: null};
@@ -217,6 +219,7 @@ function prevHTML(txt) {   // v1.69: solo la vista previa · v1.71: con interrup
     let fij = "";
     if (TAB == "an") { const A = typeof leeAnuncios == "function" ? leeAnuncios(L, true) : []; card = A.length ? `<div style="background:#efe2c4;padding:4px;border-radius:8px">${anuncioHTML(A, 0)}</div>` : "";
       const fj = /^\s*\[fijo\]\s*$/mi.test(b); fij = ` <button class="almTog${fj ? " on" : ""}" data-fij="${r}" title="Fijo: sale siempre en el recuadro junto al parte">${fj ? "📌 Fijo" : "📍 Fijar"}</button>`; }
+    else if (TAB == "red" && typeof redLee == "function") { const [e] = redLee(L); card = e ? `<div class="redA">${redFicha(e)}</div>` : ""; }
     else { const [t, ...x] = L.split("\n"), xx = x.join("\n").trim(); card = `<div class="fija"><div class="porK">${RAXG.includes(TAB) ? "📓 " + ARCH[TAB].sec.toUpperCase() : "📌 COMUNICADO DEL ALMIRANTE"}</div><div class="porT">${ng(t)}</div>${xx ? `<div class="porE">${ng(xx).replace(/\n/g, "<br>")}</div>` : ""}</div>`; }
     return `<div class="almBlk${off ? " almOff" : ""}"><button class="almTog${off ? "" : " on"}" data-blk="${r}">${off ? "⚪ Apagado" : "🟢 Activo"}</button>${fij}${card}</div>`;
   }).filter(Boolean);
@@ -226,7 +229,7 @@ function prevHTML(txt) {   // v1.69: solo la vista previa · v1.71: con interrup
 }
 function pintaNf() {
   const txt = nfTexto(), an = TAB == "an", rx = RAXG.includes(TAB);
-  return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="${an ? "TITULAR&#10;~ subtítulo&#10;texto…&#10;pie: …" : rx ? "19/12/3312 · Título de la entrada&#10;Texto que manda el Padrino…" : "Titular&#10;Texto de la noticia…"}">${e_(txt)}</textarea>
+  return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="${an ? "TITULAR&#10;~ subtítulo&#10;texto…&#10;pie: …" : TAB == "red" ? "20/12/2026 · Titular&#10;tipo: comunidad&#10;fuente: https://…&#10;Resumen…" : rx ? "19/12/3312 · Título de la entrada&#10;Texto que manda el Padrino…" : "Titular&#10;Texto de la noticia…"}">${e_(txt)}</textarea>
 <div class="almRow">${an || rx ? "" : '<button data-a="nfQuita" class="almB">Quitar la noticia fija</button>'}<button data-a="nfSep" class="almB">＋ ${an ? "Otro anuncio" : rx ? "Otra entrada" : "Otra noticia"} (---)</button>${TAB == "rax4" ? `<label class="almB almSube">📎 Subir imagen o audio<input type="file" id="almSube" accept="image/jpeg,image/png,audio/mpeg,audio/ogg,.mp3,.ogg,.jpg,.jpeg,.png" hidden></label><span id="almSubeE" class="almAy"></span>` : ""}</div></div>
 <div id="almPrev">${prevHTML(txt)}</div></div>`;
 }
@@ -397,7 +400,7 @@ function pintaBit() {
 const AJUSTES = {nom: "⚙ Ajustes", tipo: "aj", ayuda: "Interruptores generales: apagar un apartado entero sin tocar su contenido. Nada cambia hasta «Guardar ajustes»."};
 const AJL = [["anuncios", "📢 Anuncios en el informe de la IA"], ["bitacora", "📖 Bitácora en La Crónica"], ["llamada", "📜 Cartel LLAMADA A FILAS"],
   ["comunicados", "📌 Comunicados del almirante (bandos)"], ["operaciones", "🛡 Operaciones propias (si se apaga, ninguna se aplica)"],
-  ["flash", "🚨 SITREP FLASH automático de la IA"], ["nueva_version", "🛰 Aviso de nueva versión (satélite)"], ["discord_parte", "💬 Publicar el parte de la IA en Discord"]];
+  ["flash", "🚨 SITREP FLASH automático de la IA"], ["nueva_version", "🛰 Aviso de nueva versión (satélite)"], ["discord_parte", "💬 Publicar el parte de la IA en Discord"], ["raxxla_red", "🛰 Archivo de la red en «¿Dónde está RAXXLA?» (🔒 secreto: apagado = solo en el Almirantazgo)"]];
 let AJS = null;
 // v1.83: espacio en GitHub (solo lectura, sin tokens de IA)
 let GHE = null;
@@ -671,7 +674,7 @@ function eventos(v) {
     if (a == "ajDes") { AJS.cur = {...AJS.orig}; pinta(); return; }
     if (a == "ptRec") { parteInfo(); return; }
     if (a == "nfQuita") { const t = $("#almNfT"); if (t && confirm("¿Quitar la noticia fija de La Crónica?")) { t.value = ""; t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
-    if (a == "nfSep") { const t = $("#almNfT"); if (t) { t.value = t.value.replace(/\s+$/, "") + (TAB == "an" ? "\n---\nTITULAR\n~ subtítulo\ntexto del anuncio\npie: …" : "\n---\nTitular\nTexto"); t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
+    if (a == "nfSep") { const t = $("#almNfT"); if (t) { t.value = t.value.replace(/\s+$/, "") + (TAB == "an" ? "\n---\nTITULAR\n~ subtítulo\ntexto del anuncio\npie: …" : TAB == "red" ? "\n---\n" + new Date().toLocaleDateString("es-ES", {day: "2-digit", month: "2-digit", year: "numeric"}) + " · Titular\ntipo: comunidad\nfuente: https://\nResumen" : "\n---\nTitular\nTexto"); t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
   });
 }
 

@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.24";
+const VERSION="v2.25";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.25","20/12/2026",["🛠 Almirantazgo: preparativos en la pestaña 🌀 Raxxla"]],
  ["v2.24","19/12/2026",["🕗 El pie del parte de la IA dice el día y la hora a la que llegó: «Recibido de Claude Haiku 5.5 el 19/12 a las 20:23 · …»"]],
  ["v2.23","19/12/2026",["📓 Cuando MK1 EL PADRINO actualiza su cuaderno, sale «NUEVO» en su bitácora y un aviso en La Crónica (hasta que la abres)","🗺 RAXXLA: mapa de los ecos, con las interceptaciones, nuestros sistemas y la triangulación","🌀 El parte de la IA puede traer, un día de cada tres, una línea «Desde el cuaderno del Padrino» (toca para ir a RAXXLA)","⏳ Los últimos 30 minutos antes del tick, la cinta de La Crónica se pone ámbar: «TICK EN 12 MIN · ÚLTIMA OPORTUNIDAD PARA MISIONES»"]],
  ["v2.22","19/12/2026",["📓 Bitácora de MK1 EL PADRINO en 4 secciones: 📜 Dossier histórico, 🧭 Sistemas, búsquedas y vectores, ❓ Hipótesis y anomalías y 📈 Espectrogramas, con imágenes que se amplían y audios que se escuchan; [[Sistema]] abre su ficha"]],
@@ -522,6 +523,7 @@ async function carga2(){
       cargaAnq().catch(()=>{}),   // v1.27: overlaps para la resistencia
       cargaParte().catch(()=>{}),  // v1.28: parte del dia (IA)
       T(RAXEX_URL,t=>{RAXEX=t.split("\n").map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")).map(l=>new RegExp("^"+l.replace(/[.+?^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*")+"$","i"))}),
+      T("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/raxxla_red.txt",t=>{RED=redLee(t)}),   // v2.25
       ...PAD_SEC.map(([k,,f])=>T("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/"+f,t=>{PADRINO[k]=padLee(t)})),
       T(FIJA_URL,t=>{   // las lineas con # no salen; --- separa noticias
         FIJA=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
@@ -1955,9 +1957,22 @@ function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).
   h+=raxMapa(L,S7);
   if(S7.length){const c=[0,1,2].map(k=>S7.reduce((a,x)=>a+x.pos[k],0)/S7.length),m=raxCerca(c);
     h+=`<div class="raxK">🧭 TRIANGULACIÓN DE LA SEMANA</div><div class="raxQ">Centro de los ecos: a ${c1(Math.hypot(...c))} al de Sol${m?`, a ${c1(m.d)} al de ${esc(m.s.sys)}`:""}. Calculado con ${S7.length} ${S7.length==1?"interceptación":"interceptaciones"}.<br><i>Conclusión del Almirantazgo: Raxxla sigue sin aparecer. Seguimos escuchando.</i></div>`}
-  return h+raxPie()+`</div>`}
+  return h+redHTML()+raxPie()+`</div>`}
 // v2.21/v2.22: BITÁCORA DE MK1 EL PADRINO: botón con su retrato y, al abrirla, 4 secciones (dossier, sistemas, hipótesis, espectrogramas con imágenes y audios)
-const PAD_MEDIA="";   // los archivos están en la propia web (carpeta padrino/)
+const PAD_MEDIA="";
+// v2.25: 🛰 ARCHIVO DE LA RED (🔒 secreto, en preparación): lo que Claude encuentra en la red sobre Raxxla (raxxla_red.txt en cdsn-datos).
+// Se edita en el Almirantazgo (🌀 Raxxla › 🛰 Archivo de la red). En la web solo sale si en ⚙ Ajustes «raxxla_red» está a true.
+let RED=[];
+const RED_TIPO={canon:["📜","Canon","#7a3a10"],desarrolladores:["🛠","Frontier","#1f5f8b"],comunidad:["👥","Comunidad","#4c6b22"],pista:["🔎","Pista","#8b1f1f"],prensa:["📰","Prensa","#555"]};
+const redLee=t=>t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean).map(b=>{const[a,...r]=b.split("\n"),F=[],X=[];let tipo="";
+  for(const l of r){const m=l.match(/^\s*(tipo|fuente)\s*:\s*(\S.*)$/i);if(m&&/^t/i.test(m[1]))tipo=m[2].trim().toLowerCase();else if(m)F.push(m[2].trim());else X.push(l)}
+  const k=a.indexOf(" · ");return{f:k>0?a.slice(0,k).trim():"",t:(k>0?a.slice(k+3):a).trim(),tipo,fu:F,x:X.join("\n").trim()}});
+const redVer=()=>AJ.raxxla_red===true;   // estricto: si falta en ajustes.json, sigue en secreto
+function redFicha(e){const ng=typeof negritas=="function"?negritas:esc,[i,n,c]=RED_TIPO[e.tipo]||["🛰",e.tipo||"Red","#555"];
+  const dom=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(x){return u}};
+  return`<article class="redF"><div class="redM"><span class="redT" style="background:${c}">${i} ${esc(n)}</span>${e.f?`<span>${esc(e.f)}</span>`:""}</div><h3>${ng(e.t)}</h3>${e.x?`<p>${ng(e.x).replace(/\n/g,"<br>")}</p>`:""}${e.fu.length?`<div class="redFu">${e.fu.filter(u=>/^https?:\/\//i.test(u)).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">🔗 ${esc(dom(u))}</a>`).join("")}</div>`:""}</article>`}
+function redHTML(){if(!redVer()||!RED.length)return"";
+  return`<details class="redD"><summary>🛰 <b>ARCHIVO DE LA RED</b> · ${RED.length} ${RED.length==1?"ficha":"fichas"} · lo que se dice de Raxxla fuera del escuadrón</summary><div class="redL">${RED.map(redFicha).join("")}</div></details>`}   // los archivos están en la propia web (carpeta padrino/)
 // v2.23: «nueva entrada» del Padrino: cambia el contenido de su cuaderno respecto a lo último que viste en este navegador
 function padFirma(){let h=0;const t=PAD_SEC.map(([k])=>PADRINO[k].map(e=>e.t+"|"+e.x+"|"+e.m.map(m=>m[1]).join(",")).join("§")).join("¶");for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length?String(h):""}
 function padNuevo(){const f=padFirma();if(!f)return false;let v="";try{v=localStorage.getItem("cdsn_pad_visto")||""}catch(e){}return v!=f}
