@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.25";
+const VERSION="v2.26";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.26","20/12/2026",["🛠 Almirantazgo: más ajustes en la pestaña 🌀 Raxxla"]],
  ["v2.25","20/12/2026",["🛠 Almirantazgo: preparativos en la pestaña 🌀 Raxxla"]],
  ["v2.24","19/12/2026",["🕗 El pie del parte de la IA dice el día y la hora a la que llegó: «Recibido de Claude Haiku 5.5 el 19/12 a las 20:23 · …»"]],
  ["v2.23","19/12/2026",["📓 Cuando MK1 EL PADRINO actualiza su cuaderno, sale «NUEVO» en su bitácora y un aviso en La Crónica (hasta que la abres)","🗺 RAXXLA: mapa de los ecos, con las interceptaciones, nuestros sistemas y la triangulación","🌀 El parte de la IA puede traer, un día de cada tres, una línea «Desde el cuaderno del Padrino» (toca para ir a RAXXLA)","⏳ Los últimos 30 minutos antes del tick, la cinta de La Crónica se pone ámbar: «TICK EN 12 MIN · ÚLTIMA OPORTUNIDAD PARA MISIONES»"]],
