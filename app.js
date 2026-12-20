@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.28";
+const VERSION="v2.29";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.29","20/12/2026",["📢 Los anuncios pueden llevar enlaces a secciones de La Crónica: el del Padrino lleva directo a su bitácora en 🌀 ¿Dónde está RAXXLA?"]],
  ["v2.28","20/12/2026",["🛠 Almirantazgo: más detalle en la pestaña 🌀 Raxxla"]],
  ["v2.27","20/12/2026",["🛠 Almirantazgo: retoques en la pestaña 🌀 Raxxla"]],
  ["v2.26","20/12/2026",["🛠 Almirantazgo: más ajustes en la pestaña 🌀 Raxxla"]],
@@ -1862,7 +1863,7 @@ function leeAnuncios(t,todos){return String(t||"").split(/^---\s*$/m).map(b=>b.s
   .map(L=>{const off=L.some(l=>/^\[off\]$/i.test(l)),fijo=L.some(l=>/^\[fijo\]$/i.test(l));L=L.filter(l=>!/^\[(off|fijo)\]$/i.test(l));const a={t:L[0]||"",s:"",c:[],p:"",off,fijo};for(const l of L.slice(1)){if(l.startsWith("~"))a.s=l.slice(1).trim();else if(/^pie:/i.test(l))a.p=l.slice(4).trim();else if(/^img:\s*[\w./-]+\.(jpe?g|png|webp|gif)$/i.test(l)&&!l.includes(".."))a.img=l.slice(4).trim();else if(/^cmdrs?:/i.test(l))a.cm=l.replace(/^cmdrs?:/i,"").split(/[,·]/).map(x=>x.trim()).filter(Boolean);else a.c.push(l)}return a})
   .filter(a=>a.t&&(todos||!a.off))}   // v1.71: [off] = apagado
 function anuncioHTML(A,i,modo){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.length)return"";const k=i!=null?i%A.length:rot(A.length,"anuncio"),a=A[k];
-  const K=`<div class="anK">— ANUNCIO${modo?"":" · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO"} —</div>`,C=a.c.length?`<div class="anC">${a.c.map(negritas).join("<br>")}</div>`:"",P=a.p?`<div class="anP">${negritas(a.p)}</div>`:"";
+  const K=`<div class="anK">— ANUNCIO${modo?"":" · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO"} —</div>`,C=a.c.length?`<div class="anC">${a.c.map(l=>anEnl(negritas(l))).join("<br>")}</div>`:"",P=a.p?`<div class="anP">${negritas(a.p)}</div>`:"";
   const I=(c)=>a.img?`<img class="${c}" src="${esc(a.img)}" alt="${esc(sinMarcas(a.t))}" loading="lazy">`:"";
   if(modo=="a")   // v2.06: recuadro a una columna, al lado del texto
     return`<div class="anunc anA" data-an="${k}">${K}<div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${I("anI")}${C}${P}</div>`;
@@ -1870,6 +1871,11 @@ function anuncioHTML(A,i,modo){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.l
     return`<details class="anunc anB" data-an="${k}"><summary>${I("anM")}<span>${K}<b class="anT">${negritas(a.t)}</b>${a.s?` <i>${negritas(a.s)}</i>`:""} <span class="anMas">▸ LEER MÁS</span></span></summary>${I("anI")}${C}${P}</details>`;
   return`<div class="anunc">${K}<div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${I("anI")}${C}${P}</div>`}
 
+// v2.29: enlaces dentro de la web en los anuncios: [texto](#raxxla) lleva a esa sección de La Crónica; [texto](#padrino) abre además la bitácora del Padrino
+const anEnl=h=>h.replace(/\[([^\]]+)\]\(#([a-z]+)\)/g,(m,t,c)=>c=="padrino"||SECS.some(x=>x[0]==c)?`<a class="anLnk" href="#" data-c="${c}">${t}</a>`:t);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest(".anLnk");if(!a)return;e.preventDefault();e.stopPropagation();
+  const v=document.getElementById("tabLB");if(v&&!v.hidden){v.hidden=true;document.body.style.overflow=""}
+  const c=a.dataset.c;CS=c=="padrino"?"raxxla":c;if(VACT!="cro")vista("cro");else pintaCro();scrollTo(0,0);if(c=="padrino")padAbre()},true);
 // ---------- v2.08: 🗒 Tablón de anuncios: los anuncios donde salen comandantes de CDSN, clavados en un corcho ----------
 function cmdrsAn(a){rxCmdr();const S=new Map();(a.cm||[]).forEach(n=>S.set(n.toLowerCase(),MIEM.get(n.toLowerCase())||n));
   if(RXC){const t=sinMarcas([a.t,a.s,...a.c].join(" "));RXC.lastIndex=0;let m;while((m=RXC.exec(t)))S.set(m[2].toLowerCase(),CM_NOM.get(m[2].toLowerCase().replace(/\s+/g," "))||m[2])}
