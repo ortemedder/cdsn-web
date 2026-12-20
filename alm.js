@@ -1,4 +1,4 @@
-// alm.js v10 (v2.27: fichas actualizadas y marcas 🆕/🔄, 🔎 buscar ahora, por lote) · v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v11 (v2.28: 🧾 qué contestó la IA en cada búsqueda) · v10 (v2.27: fichas actualizadas y marcas 🆕/🔄, 🔎 buscar ahora, por lote) · v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -503,7 +503,8 @@ async function rbCarga() {
   RB = {cargando: true}; pinta();
   const lee = async f => { if (tok()) { const j = await gh("GET", "cdsn-datos", f); return {o: JSON.parse(b64d(j.content || "") || "{}"), sha: j.sha}; }
     const r = await fetch(`https://raw.githubusercontent.com/${DUENO}/cdsn-datos/main/${f}?${Date.now()}`); if (!r.ok) throw new Error("HTTP " + r.status); return {o: await r.json(), sha: null}; };
-  try { const [c, e] = await Promise.all([lee("raxxla_red_config.json"), lee("raxxla_red_estado.json").catch(() => ({o: {}}))]); RB = {c: c.o, sha: c.sha, e: e.o}; }
+  try { const [c, e, d] = await Promise.all([lee("raxxla_red_config.json"), lee("raxxla_red_estado.json").catch(() => ({o: {}})), lee("raxxla_red_detalle.json").catch(() => ({o: {}}))]);
+    RB = {c: c.o, sha: c.sha, e: e.o, d: (d.o && d.o.busquedas) || []}; }
   catch (x) { RB = {error: x.message}; }
   pinta();
 }
@@ -542,7 +543,22 @@ ${U.length ? `<details><summary class="sub">Últimas búsquedas (${U.length})</s
 <button class="almB almP" data-a="rbYa"${!tok() || e.lote || RB.ya == "enviando" || RB.ya == "en curso" ? " disabled" : ""}>🔎 Buscar ahora</button></div>
 ${e.lote ? `<div class="almMsg" style="margin:8px 0 0">⏳ Hay una búsqueda por lote en marcha desde las ${e_(new Date(e.lote.t * 1000).toLocaleTimeString("es-ES", {hour: "2-digit", minute: "2-digit"}))} (${e_(e.lote.c && e.lote.c.modelo || "")}). Se recoge sola en cuanto Anthropic la termine, normalmente en menos de 1 h; mientras tanto no se puede lanzar otra.</div>` : ""}
 ${RB.ya ? `<div class="almMsg" style="margin:8px 0 0">${RB.ya == "enviando" ? "⏳ Enviando la orden a GitHub…" : RB.ya == "en curso" ? (RB.yaLote == "si" ? "⏳ Orden recibida: preparando el lote (1 minuto)…" : "⏳ Orden recibida: la IA está buscando (suele tardar 2–5 minutos). Puedes cerrar esta pantalla.") : RB.ya == "lote" ? "📨 Lote enviado. Anthropic lo hace cuando puede (normalmente en menos de 1 h) y se recoge solo; vuelve más tarde." : RB.ya == "hecho" ? "✅ Búsqueda terminada. Abajo tienes las fichas y arriba lo que ha costado." : "⚠ " + e_(RB.ya)}</div>` : ""}
+${rbDetHTML()}
 ${tok() ? `<p class="sub">Una búsqueda a petición no mira el tope del mes, pero cuenta en el gasto. No cambia los días de la búsqueda automática.</p>` : `<p class="sub">Para cambiar los parámetros o buscar a petición hace falta el token (con «Actions: Read and write» en cdsn-datos, como el 📡 Parte).</p>`}</div>`;
+}
+function rbDetHTML() {   // v2.28: qué contestó la IA en cada búsqueda
+  const D = RB.d || [];
+  if (!D.length) return `<p class="sub" style="margin-top:10px">🧾 Aquí saldrá lo que contesta la IA en cada búsqueda (desde la próxima).</p>`;
+  const col = {nueva: "#7fd17f", descartada: "#e08a6a"}, dst = x => x.startsWith("actualiza") ? "#ffd228" : col[x] || "#e8d9b8";
+  return `<div style="margin-top:10px;border-top:1px solid #5a4020;padding-top:8px"><b>🧾 Qué contestó la IA</b>${D.map(b => { const P = b.propuestas || [], n = k => P.filter(p => k == "act" ? p.destino.startsWith("actualiza") : p.destino == k).length;
+    return `<details class="rbDet"><summary>${e_(String(b.fecha).split("-").reverse().join("/"))} ${e_(b.hora || "")} · ${e_(b.modelo || "")}${b.lote_id ? " 📨" : ""} · ${P.length ? `${P.length} propuesta${P.length == 1 ? "" : "s"}: ${n("nueva")} nueva${n("nueva") == 1 ? "" : "s"}, ${n("act")} actualiza, ${n("descartada")} descartada${n("descartada") == 1 ? "" : "s"}` : "no propuso nada"}${b.modo == "recuperar" ? " · recuperada" : ""}</summary>
+${b.nota ? `<p class="sub">${e_(b.nota)}</p>` : ""}
+${(b.consultas || []).length ? `<p><b>Buscó:</b> ${b.consultas.map(q => `«${e_(q)}»`).join(" · ")}</p>` : ""}
+${(b.lecturas || []).length ? `<p><b>Leyó:</b> ${b.lecturas.map(u => `<a href="${e_(u)}" target="_blank" rel="noopener">${e_(u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(" · ")}</p>` : ""}
+${P.map(p => `<div class="rbP" style="border-left:3px solid ${dst(p.destino)}"><b>${e_(p.titular)}</b> <span class="sub">· ${e_(p.como == "actualiza" ? "propuesta para actualizar" : "propuesta nueva")}${p.tipo ? " · " + e_(p.tipo) : ""}</span><br>
+<span style="color:${dst(p.destino)}">→ ${e_(p.destino)}</span>${p.motivo ? ` <span class="sub">(${e_(p.motivo)})</span>` : ""}
+${p.resumen ? `<div class="sub" style="white-space:pre-wrap;margin-top:3px">${e_(p.resumen)}</div>` : ""}${(p.fuentes || []).length ? `<div class="sub">${p.fuentes.map(u => `<a href="${e_(u)}" target="_blank" rel="noopener">${e_(u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(" · ")}</div>` : ""}</div>`).join("")}
+${!P.length && b.texto ? `<p class="sub"><b>Respuesta:</b></p><div class="sub" style="white-space:pre-wrap;max-height:240px;overflow:auto">${e_(b.texto)}</div>` : ""}</details>`; }).join("")}</div>`;
 }
 async function rbYa() {   // v2.27: búsqueda a petición, como el SITREP ESPECIAL
   const m = ($("#rbYaMod") || {}).value || "opus", t = (($("#rbYaTemas") || {}).value || "").trim(), l = ($("#rbYaLote") || {}).value || "si";
