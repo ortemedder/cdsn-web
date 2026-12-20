@@ -1,4 +1,4 @@
-// alm.js v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -32,7 +32,7 @@ const ARCH = {
         ayuda: "Miembros de CDSN tal cual salen en el juego (uno por fila). Sirve para las insignias doradas, «A avisar hoy» y la pestaña Miembros."}
 };
 ARCH.red = {repo: "cdsn-datos", path: "raxxla_red.txt", nom: "🌀 Raxxla", sec: "🛰 Archivo de la red · 🔒 SECRETO", sub: 1, tipo: "nf",
-  ayuda: "🔒 SECRETO, EN PREPARACIÓN · Lo que Claude encuentra en la red sobre Raxxla. Por ahora solo se ve aquí; saldrá en «¿Dónde está RAXXLA?» cuando enciendas «🛰 Archivo de la red» en ⚙ Ajustes. Cada ficha: primera línea «fecha · titular»; «tipo: canon | desarrolladores | comunidad | pista | prensa»; «fuente: enlace» (una o varias); el resto, el resumen. --- separa fichas; la más nueva, arriba. Cada semana la IA añade las novedades arriba (si las hay). Ojo: el archivo está en cdsn-datos, que es público."};
+  ayuda: "🔒 SECRETO, EN PREPARACIÓN · Lo que Claude encuentra en la red sobre Raxxla. Por ahora solo se ve aquí; saldrá en «¿Dónde está RAXXLA?» cuando enciendas «🛰 Archivo de la red» en ⚙ Ajustes. Cada ficha: primera línea «fecha · titular»; «tipo: canon | desarrolladores | comunidad | pista | prensa»; «fuente: enlace» (una o varias); el resto, el resumen. --- separa fichas; la más nueva, arriba. Los días que marques abajo, la IA busca novedades y las añade arriba (si las hay). Ojo: el archivo está en cdsn-datos, que es público."};
 const RAXG = ["rax", "rax2", "rax3", "rax4", "red"];   // v2.22: las 4 secciones de la bitácora del Padrino, bajo la pestaña 🌀 Raxxla
 const ESP = ["heredado *", "colonizado (arquitecto oculto)"];
 const PARTE = {nom: "📡 Parte", tipo: "parte", ayuda: "Pide un SITREP ESPECIAL a la IA ahora. Llega a La Crónica en unos minutos (cuesta en torno a 1 céntimo)."};
@@ -168,6 +168,7 @@ function pinta() {
   if (ST._pideTok || !t && ST._pideTok !== false && !ST._visto) h += tokenHTML();
   if (RAXG.includes(TAB)) h += `<div class="almSub">${RAXG.map(k => `<button data-tab="${k}" class="${k == TAB ? "on" : ""}">${ARCH[k].sec}${cambiado(k) ? " ●" : ""}</button>`).join("")}</div>`;
   h += `<div class="almAy">${e_(A.ayuda)}</div>`;
+  if (TAB == "red") h += rbHTML();   // v2.26: parámetros y gasto de la búsqueda automática
   if (!S || S.cargando) h += `<p>Cargando ${e_(A.path)}…</p>`;
   else if (S.error) h += `<p class="almErr">⚠ ${e_(S.error)}</p>`;
   else h += ({ord: pintaTexto, op: pintaOp, nf: pintaNf, an: pintaNf, bit: pintaBit, imp: pintaImp, arq: pintaArq, mie: pintaMie})[A.tipo]();
@@ -493,6 +494,62 @@ function instHTML() {
   const hace_ = t => typeof hace == "function" ? hace(t) : "";
   return `<p style="margin-top:8px"><b>Instalado</b> <span class="almAy">(${I.length} · última versión ${e_(ult)})</span><br>${I.map(x => `${cmp(x.version, ult) < 0 ? "⚠ " : ""}<b>${e_(x.cmdr)}</b> <span class="almAy">· v${e_(x.version)} · ${e_(x.grupo || "")}${x.compartir ? " · comparte" : ""}${x.flota ? " · flota" : ""} · ${hace_(x.t)}</span>`).join("<br>") || '<span class="almAy">Nadie aún (hace falta la v0.2.9 o posterior).</span>'}</p>`;
 }
+// v2.26: 🛰 Archivo de la red · búsqueda automática: parámetros (raxxla_red_config.json) y gasto (raxxla_red_estado.json)
+let RB = null;
+const RB_DIAS = [["lun", "L"], ["mar", "M"], ["mie", "X"], ["jue", "J"], ["vie", "V"], ["sab", "S"], ["dom", "D"]];
+const RB_MOD = {opus: "Opus · ~0,40–0,80 $/vez", sonnet: "Sonnet · ~0,20–0,40 $/vez", haiku: "Haiku · ~0,03–0,08 $/vez"};
+async function rbCarga() {
+  RB = {cargando: true}; pinta();
+  const lee = async f => { if (tok()) { const j = await gh("GET", "cdsn-datos", f); return {o: JSON.parse(b64d(j.content || "") || "{}"), sha: j.sha}; }
+    const r = await fetch(`https://raw.githubusercontent.com/${DUENO}/cdsn-datos/main/${f}?${Date.now()}`); if (!r.ok) throw new Error("HTTP " + r.status); return {o: await r.json(), sha: null}; };
+  try { const [c, e] = await Promise.all([lee("raxxla_red_config.json"), lee("raxxla_red_estado.json").catch(() => ({o: {}}))]); RB = {c: c.o, sha: c.sha, e: e.o}; }
+  catch (x) { RB = {error: x.message}; }
+  pinta();
+}
+function rbProxima(c, e) {   // próxima búsqueda según días y hora (Madrid)
+  if (!c.activo || !(c.dias || []).length) return "ninguna (apagada)";
+  const ahora = new Date(new Date().toLocaleString("en-US", {timeZone: "Europe/Madrid"})), [h, m] = String(c.hora || "10:00").split(":").map(Number);
+  for (let i = 0; i < 8; i++) { const d = new Date(ahora); d.setDate(d.getDate() + i); d.setHours(h, m || 0, 0, 0);
+    const k = RB_DIAS[(d.getDay() + 6) % 7][0], iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (c.dias.includes(k) && !(i == 0 && e.fecha == iso)) return d.toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "numeric"}) + ` a partir de las ${String(h).padStart(2, "0")}:${String(m || 0).padStart(2, "0")}`; }
+  return "—";
+}
+function rbHTML() {
+  const tit = `<b>⚙ Búsqueda automática en la red</b>`;
+  if (!RB) { setTimeout(() => { if (!RB) rbCarga(); }); return `<div class="almEsp">${tit}<p class="sub">Cargando…</p></div>`; }
+  if (RB.cargando) return `<div class="almEsp">${tit}<p class="sub">Cargando…</p></div>`;
+  if (RB.error) return `<div class="almEsp">${tit}<p class="almErr">⚠ No se pudo leer la configuración: ${e_(RB.error)}</p></div>`;
+  const c = RB.c, e = RB.e || {}, U = e.ultimas || [], mes = new Date().toISOString().slice(0, 7), g = U.filter(x => String(x.fecha).startsWith(mes)).reduce((a, x) => a + (x.coste || 0), 0);
+  const eur = n => (Math.round(n * 100) / 100).toFixed(2).replace(".", ",") + " $", dis = tok() ? "" : " disabled";
+  return `<div class="almEsp almRb">${tit}
+<div class="almRow"><label><input type="checkbox" id="rbAct"${c.activo !== false ? " checked" : ""}${dis}> Activa</label>
+<span>Días: ${RB_DIAS.map(([k, l]) => `<label class="rbD"><input type="checkbox" data-rbd="${k}"${(c.dias || []).includes(k) ? " checked" : ""}${dis}>${l}</label>`).join("")}</span>
+<label>A partir de las <input type="time" id="rbHora" value="${e_(c.hora || "10:00")}"${dis}> (Madrid)</label></div>
+<div class="almRow"><label>Modelo <select id="rbMod" style="max-width:100%"${dis}>${Object.entries(RB_MOD).map(([k, n]) => `<option value="${k}"${c.modelo == k ? " selected" : ""}>${e_(n)}</option>`).join("")}</select></label></div>
+<div class="almRow"><label>Máx. fichas por vez <input type="number" id="rbFi" min="1" max="10" value="${+c.max_fichas || 5}" style="width:60px"${dis}></label>
+<label>Máx. búsquedas web por vez <input type="number" id="rbBu" min="3" max="25" value="${+c.max_busquedas || 10}" style="width:60px"${dis}></label>
+<label>Tope al mes <input type="number" id="rbTope" min="0" step="0.5" value="${c.tope_mes ?? 8}" style="width:70px"${dis}> $ (0 = sin tope)</label></div>
+<div class="almRow"><label style="flex:1">Temas en los que fijarse (opcional) <input id="rbTemas" value="${e_(c.temas || "")}" placeholder="p. ej. novedades de la Rueda Oscura, Soontill…" style="width:100%"${dis}></label></div>
+<div class="almRow"><span class="sub" style="flex:1">Próxima búsqueda: <b>${e_(rbProxima(c, e))}</b> (puede tardar hasta 15 min) · Gastado este mes: <b>${eur(g)}</b>${c.tope_mes ? ` de ${eur(+c.tope_mes)}` : ""}</span>
+<button class="almB almP" data-a="rbSube"${tok() && !OCUP ? "" : " disabled"}>${OCUP ? "Guardando…" : "💾 Guardar parámetros"}</button></div>
+${U.length ? `<details><summary class="sub">Últimas búsquedas (${U.length})</summary><div style="overflow-x:auto"><table class="rbT"><tr><th>Día</th><th>Modelo</th><th>Búsquedas</th><th>Tokens</th><th>Fichas</th><th>Coste</th></tr>${U.slice(0, 15).map(x => `<tr><td>${e_(String(x.fecha).split("-").reverse().join("/"))} ${e_(x.hora || "")}</td><td>${e_(x.modelo || "")}</td><td>${x.busquedas ?? "—"}</td><td>${x.tin ? Math.round(x.tin / 1000) + "k + " + Math.round((x.tout || 0) / 1000) + "k" : "—"}</td><td>${x.fichas ?? 0}</td><td>${eur(x.coste || 0)}${x.nota ? ` <span class="sub">· ${e_(x.nota)}</span>` : ""}</td></tr>`).join("")}</table></div></details>` : `<p class="sub">Aún no se ha hecho ninguna búsqueda automática.</p>`}
+${tok() ? "" : `<p class="sub">Para cambiar los parámetros hace falta el token.</p>`}</div>`;
+}
+async function rbSube() {
+  const v = id => ($("#" + id) || {}).value, c = {...RB.c};
+  c.activo = !!($("#rbAct") || {}).checked;
+  c.dias = RB_DIAS.map(([k]) => k).filter(k => (document.querySelector(`[data-rbd="${k}"]`) || {}).checked);
+  c.hora = /^\d{1,2}:\d{2}$/.test(v("rbHora") || "") ? v("rbHora") : "10:00";
+  c.modelo = v("rbMod") || "opus";
+  c.max_fichas = Math.max(1, Math.min(10, +v("rbFi") || 5)); c.max_busquedas = Math.max(3, Math.min(25, +v("rbBu") || 10));
+  c.tope_mes = Math.max(0, +v("rbTope") || 0); c.temas = (v("rbTemas") || "").trim();
+  if (!confirm(`¿Guardar los parámetros de la búsqueda?\n\n${c.activo ? "🟢 Activa" : "⚪ Apagada"} · ${c.dias.join(", ") || "ningún día"} desde las ${c.hora}\nModelo: ${c.modelo} · ${c.max_fichas} fichas · ${c.max_busquedas} búsquedas · tope ${c.tope_mes} $/mes${c.temas ? "\nTemas: " + c.temas : ""}`)) return;
+  OCUP = true; pinta();
+  try { await gh("PUT", "cdsn-datos", "raxxla_red_config.json", {message: "Almirantazgo: parámetros del archivo de la red", content: b64e(JSON.stringify(c, null, 2) + "\n"), sha: RB.sha, branch: "main"});
+    MSG = "✅ Parámetros guardados. Se aplican en la próxima comprobación (cada 15 min)."; }
+  catch (x) { MSG = x.status == 409 || x.status == 422 ? "⚠ La configuración cambió en GitHub mientras tanto; vuelve a abrir la pestaña." : "⚠ No se pudo guardar: " + e_(x.message); }
+  OCUP = false; await rbCarga(); window.scrollTo(0, 0);
+}
 async function ajCarga() {
   AJS = {cargando: true}; pinta(); espCarga(); gcCarga();
   if (typeof cargaCtb == "function") cargaCtb(true).then(pinta);
@@ -628,6 +685,7 @@ function eventos(v) {
     const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel],[data-tog],[data-blk],[data-fij],[data-boff],[data-aj],[data-flr]"); if (!el) return;
     if (el.tagName == "A") e.preventDefault();
     const S = ST[TAB];
+    if (el.dataset.tab == "red" && !RB) rbCarga();
     if (el.dataset.tab) { TAB = el.dataset.tab; REVISA = null; MSG = ""; pinta(); if (TAB == "parte") parteInfo(); else if (TAB == "aj") ajCarga(); else if (TAB == "flota") flCarga(); else carga(TAB); return; }
     if (el.dataset.del != null) { S.L[+el.dataset.del].del = true; pinta(); return; }
     if (el.dataset.mv != null) { const i = +el.dataset.mv, n = nivDe(S.L, i), nom = S.L[i].t.trim(); S.L[i].del = true; impAnade(n == 1 ? 2 : 1, nom); pinta(); return; }
@@ -671,6 +729,7 @@ function eventos(v) {
       M.E.sort((p, q) => String(q.fecha).localeCompare(String(p.fecha))); bitGuarda(M); pinta(); return; }
     if (a == "ptGo") { parteGo(); return; }
     if (a == "ajSube") { ajSube(); return; }
+    if (a == "rbSube") { rbSube(); return; }
     if (a == "ajDes") { AJS.cur = {...AJS.orig}; pinta(); return; }
     if (a == "ptRec") { parteInfo(); return; }
     if (a == "nfQuita") { const t = $("#almNfT"); if (t && confirm("¿Quitar la noticia fija de La Crónica?")) { t.value = ""; t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
