@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.27";
+const VERSION="v2.28";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.28","20/12/2026",["🛠 Almirantazgo: más detalle en la pestaña 🌀 Raxxla"]],
  ["v2.27","20/12/2026",["🛠 Almirantazgo: retoques en la pestaña 🌀 Raxxla"]],
  ["v2.26","20/12/2026",["🛠 Almirantazgo: más ajustes en la pestaña 🌀 Raxxla"]],
  ["v2.25","20/12/2026",["🛠 Almirantazgo: preparativos en la pestaña 🌀 Raxxla"]],
