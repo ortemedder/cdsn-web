@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.29";
+const VERSION="v2.30";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.30","20/12/2026",["🐢 El teletipo de la portada corre más despacio, para que se lean bien los titulares"]],
  ["v2.29","20/12/2026",["📢 Los anuncios pueden llevar enlaces a secciones de La Crónica: el del Padrino lleva directo a su bitácora en 🌀 ¿Dónde está RAXXLA?"]],
  ["v2.28","20/12/2026",["🛠 Almirantazgo: más detalle en la pestaña 🌀 Raxxla"]],
  ["v2.27","20/12/2026",["🛠 Almirantazgo: retoques en la pestaña 🌀 Raxxla"]],
@@ -1348,7 +1349,7 @@ function pintaCro(){
     <div class="hud${(t_=>t_&&t_-now()>0&&t_-now()<=1800)(tickProx())?" hudTk":""}"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span>${servHud()}${tk!=null?`<span id="hudTick">${tickTxt()}</span>`:""}</div>${dpH.panel}</div>`;
   const TT=N.slice(0,12).map(n=>sinMarcas(n[1]).split(" · ")[0]);
   if(TT.length)h+=`<div class="tele"><span>${TT.map(esc).join("<i>◆</i>")}</span></div>`;
-  if(!D.noticias){v.innerHTML=h+(CS?"":parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+pieCro()+`</div>`;return}
+  if(!D.noticias){v.innerHTML=h+(CS?"":parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+pieCro()+`</div>`;teleVel(v);return}
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
@@ -1368,8 +1369,10 @@ function pintaCro(){
     h+=`</div>`}
   if(viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
   h+=hemeroteca();
-  v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;
+  v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;teleVel(v);
 }
+// v2.30: el teletipo corre a velocidad fija (unos 70 px/s; antes, con 70 s fijos, iba a más de 180 px/s), sea cual sea el largo de los titulares
+function teleVel(v){v.querySelectorAll(".tele span").forEach(s=>{const w=s.scrollWidth;if(w)s.style.animationDuration=Math.max(30,w/70)+"s"})}
 let CRO_TODO=false;
 document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR"))scrollTo(0,0);return}
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
