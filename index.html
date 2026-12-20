@@ -351,6 +351,9 @@ body.mant .cabE::before{content:"";position:absolute;z-index:2;left:18%;top:-14%
 .bsN.bsOb{text-decoration:underline;text-decoration-color:#c08aff;text-decoration-thickness:2px;text-underline-offset:3px}   /* v1.92 */
 .qic2{margin:0 6px 0 4px;white-space:nowrap}.qic2 .icR{font-size:1.25em;filter:drop-shadow(0 0 3px rgba(255,210,40,.7))}.qic2 .icA{opacity:.4;font-size:.85em}   /* v1.93 */
 .dpCol{flex:1 1 320px;min-width:0}.dpCol>.dpC{margin:14px 0}.piC{border-color:#8a6a20;background:rgba(40,30,8,.5)}.piC .avs{text-decoration:underline dotted;cursor:pointer}   /* v1.95 */
+.recL{display:grid;gap:10px}.recC{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--l);border-radius:10px;background:var(--p)}.recI{font-size:28px;line-height:1}.recB{flex:1;min-width:0;overflow-wrap:anywhere}.recX{margin:4px 0 2px;font-size:14px;line-height:1.45}
+.recBt{flex:none;background:#ff8c00;color:#000!important;border-radius:8px;padding:9px 14px;font-weight:700;text-decoration:none;white-space:nowrap}.recNo{background:#3a2a14;color:#c9a36a!important;font-weight:400}.recG{color:#ffd228}.recA{margin-top:6px}
+@media(max-width:560px){.recC{flex-wrap:wrap}.recBt{flex-basis:100%;text-align:center}}   /* v2.31 */
 </style></head><body>
 <div id="arranque" style="position:fixed;inset:0;z-index:99;background:#0d0904;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8vh;box-sizing:border-box;gap:14px;transition:opacity .6s">
 <div style="position:absolute;inset:0;background:url(arranque.jpg) 52% center/cover no-repeat;filter:brightness(.78) saturate(1.1)"></div>
@@ -369,7 +372,7 @@ body.mant .cabE::before{content:"";position:absolute;z-index:2;left:18%;top:-14%
 <div id="defensa" hidden></div>
 <div id="fijaBar" hidden></div>
 <div id="atk" hidden><div class="atkc" id="atkc"></div></div>
-<div class="tabs"><button id="tTabla" class="on" data-v="tabla">Tabla</button><button id="tRadar" data-v="radar">Radar</button><button id="tHoy" data-v="hoy">Hoy</button><button id="tPP" data-v="pp">Powerplay</button><button id="tVis" data-v="vis">Visitas</button><button id="tEvo" data-v="evo">Evolución</button><button id="tGra" data-v="gra">Gráficos</button><button id="tCro" data-v="cro">Crónica</button><button id="tCon" data-v="con">Consejos</button><button id="tArq" data-v="arq">Arquitectos</button><button id="tMie" data-v="mie">Miembros</button><button id="tAnq" data-v="anq">Anarquías</button><button id="tCtb" data-v="ctb">Contribuciones</button></div>
+<div class="tabs"><button id="tTabla" class="on" data-v="tabla">Tabla</button><button id="tRadar" data-v="radar">Radar</button><button id="tHoy" data-v="hoy">Hoy</button><button id="tPP" data-v="pp">Powerplay</button><button id="tVis" data-v="vis">Visitas</button><button id="tEvo" data-v="evo">Evolución</button><button id="tGra" data-v="gra">Gráficos</button><button id="tCro" data-v="cro">Crónica</button><button id="tCon" data-v="con">Consejos</button><button id="tArq" data-v="arq">Arquitectos</button><button id="tMie" data-v="mie">Miembros</button><button id="tAnq" data-v="anq">Anarquías</button><button id="tCtb" data-v="ctb">Contribuciones</button><button id="tDes" data-v="des">Descargas</button><button id="tEnl" data-v="enl">Enlaces</button></div>
 <div id="vHoy" hidden style="padding:0 16px 12px"></div>
 <div id="vEvo" hidden style="padding:0 16px 12px"></div>
 <div id="vGra" hidden style="padding:0 16px 12px;position:relative"></div>
@@ -379,6 +382,8 @@ body.mant .cabE::before{content:"";position:absolute;z-index:2;left:18%;top:-14%
 <div id="vMie" hidden style="padding:0 16px 12px"></div>
 <div id="vAnq" hidden style="padding:0 16px 12px"></div>
 <div id="vCtb" hidden style="padding:0 16px 12px"></div>
+<div id="vDes" hidden style="padding:0 16px 12px"></div>
+<div id="vEnl" hidden style="padding:0 16px 12px"></div>
 <div id="vPP" hidden style="padding:0 16px 12px"></div>
 <div id="vVis" hidden style="padding:0 16px 12px"></div>
 <div id="vRadar" hidden><div id="rexp" hidden></div><canvas id="rad"></canvas>
