@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.26";
+const VERSION="v2.27";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.27","20/12/2026",["🛠 Almirantazgo: retoques en la pestaña 🌀 Raxxla"]],
  ["v2.26","20/12/2026",["🛠 Almirantazgo: más ajustes en la pestaña 🌀 Raxxla"]],
  ["v2.25","20/12/2026",["🛠 Almirantazgo: preparativos en la pestaña 🌀 Raxxla"]],
  ["v2.24","19/12/2026",["🕗 El pie del parte de la IA dice el día y la hora a la que llegó: «Recibido de Claude Haiku 5.5 el 19/12 a las 20:23 · …»"]],
@@ -1965,15 +1966,15 @@ const PAD_MEDIA="";
 // Se edita en el Almirantazgo (🌀 Raxxla › 🛰 Archivo de la red). En la web solo sale si en ⚙ Ajustes «raxxla_red» está a true.
 let RED=[];
 const RED_TIPO={canon:["📜","Canon","#7a3a10"],desarrolladores:["🛠","Frontier","#1f5f8b"],comunidad:["👥","Comunidad","#4c6b22"],pista:["🔎","Pista","#8b1f1f"],prensa:["📰","Prensa","#555"]};
-const redLee=t=>t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean).map(b=>{const[a,...r]=b.split("\n"),F=[],X=[];let tipo="";
-  for(const l of r){const m=l.match(/^\s*(tipo|fuente)\s*:\s*(\S.*)$/i);if(m&&/^t/i.test(m[1]))tipo=m[2].trim().toLowerCase();else if(m)F.push(m[2].trim());else X.push(l)}
-  const k=a.indexOf(" · ");return{f:k>0?a.slice(0,k).trim():"",t:(k>0?a.slice(k+3):a).trim(),tipo,fu:F,x:X.join("\n").trim()}});
+const redLee=t=>t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean).map(b=>{const[a,...r]=b.split("\n"),F=[],X=[];let tipo="",nu="",ac="";
+  for(const l of r){const m=l.match(/^\s*(tipo|fuente|nuevo|actualizado)\s*:\s*(\S.*)$/i),k=m&&m[1].toLowerCase();if(k=="tipo")tipo=m[2].trim().toLowerCase();else if(k=="fuente")F.push(m[2].trim());else if(k=="nuevo")nu=m[2].trim();else if(k=="actualizado")ac=m[2].trim();else X.push(l)}
+  const k=a.indexOf(" · ");return{f:k>0?a.slice(0,k).trim():"",t:(k>0?a.slice(k+3):a).trim(),tipo,fu:F,x:X.join("\n").trim(),nu,ac}});   // v2.27: marcas nuevo/actualizado de la última búsqueda
 const redVer=()=>AJ.raxxla_red===true;   // estricto: si falta en ajustes.json, sigue en secreto
 function redFicha(e){const ng=typeof negritas=="function"?negritas:esc,[i,n,c]=RED_TIPO[e.tipo]||["🛰",e.tipo||"Red","#555"];
   const dom=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(x){return u}};
-  return`<article class="redF"><div class="redM"><span class="redT" style="background:${c}">${i} ${esc(n)}</span>${e.f?`<span>${esc(e.f)}</span>`:""}</div><h3>${ng(e.t)}</h3>${e.x?`<p>${ng(e.x).replace(/\n/g,"<br>")}</p>`:""}${e.fu.length?`<div class="redFu">${e.fu.filter(u=>/^https?:\/\//i.test(u)).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">🔗 ${esc(dom(u))}</a>`).join("")}</div>`:""}</article>`}
+  return`<article class="redF"><div class="redM"><span class="redT" style="background:${c}">${i} ${esc(n)}</span>${e.nu?`<span class="redT redNu">🆕 NUEVO</span>`:e.ac?`<span class="redT redNu">🔄 ACTUALIZADO ${esc(e.ac.slice(0,5))}</span>`:""}${e.f?`<span>${esc(e.f)}</span>`:""}</div><h3>${ng(e.t)}</h3>${e.x?`<p>${ng(e.x).replace(/\n/g,"<br>")}</p>`:""}${e.fu.length?`<div class="redFu">${e.fu.filter(u=>/^https?:\/\//i.test(u)).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">🔗 ${esc(dom(u))}</a>`).join("")}</div>`:""}</article>`}
 function redHTML(){if(!redVer()||!RED.length)return"";
-  return`<details class="redD"><summary>🛰 <b>ARCHIVO DE LA RED</b> · ${RED.length} ${RED.length==1?"ficha":"fichas"} · lo que se dice de Raxxla fuera del escuadrón</summary><div class="redL">${RED.map(redFicha).join("")}</div></details>`}   // los archivos están en la propia web (carpeta padrino/)
+  return`<details class="redD"><summary>🛰 <b>ARCHIVO DE LA RED</b> · ${RED.length} ${RED.length==1?"ficha":"fichas"}${(n=>n?` · <b style="color:#ffd228">${n} 🆕</b>`:"")(RED.filter(e=>e.nu||e.ac).length)} · lo que se dice de Raxxla fuera del escuadrón</summary><div class="redL">${RED.map(redFicha).join("")}</div></details>`}   // los archivos están en la propia web (carpeta padrino/)
 // v2.23: «nueva entrada» del Padrino: cambia el contenido de su cuaderno respecto a lo último que viste en este navegador
 function padFirma(){let h=0;const t=PAD_SEC.map(([k])=>PADRINO[k].map(e=>e.t+"|"+e.x+"|"+e.m.map(m=>m[1]).join(",")).join("§")).join("¶");for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length?String(h):""}
 function padNuevo(){const f=padFirma();if(!f)return false;let v="";try{v=localStorage.getItem("cdsn_pad_visto")||""}catch(e){}return v!=f}

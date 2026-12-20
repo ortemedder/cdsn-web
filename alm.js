@@ -1,4 +1,4 @@
-// alm.js v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v10 (v2.27: fichas actualizadas y marcas 🆕/🔄, 🔎 buscar ahora, por lote) · v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -32,7 +32,7 @@ const ARCH = {
         ayuda: "Miembros de CDSN tal cual salen en el juego (uno por fila). Sirve para las insignias doradas, «A avisar hoy» y la pestaña Miembros."}
 };
 ARCH.red = {repo: "cdsn-datos", path: "raxxla_red.txt", nom: "🌀 Raxxla", sec: "🛰 Archivo de la red · 🔒 SECRETO", sub: 1, tipo: "nf",
-  ayuda: "🔒 SECRETO, EN PREPARACIÓN · Lo que Claude encuentra en la red sobre Raxxla. Por ahora solo se ve aquí; saldrá en «¿Dónde está RAXXLA?» cuando enciendas «🛰 Archivo de la red» en ⚙ Ajustes. Cada ficha: primera línea «fecha · titular»; «tipo: canon | desarrolladores | comunidad | pista | prensa»; «fuente: enlace» (una o varias); el resto, el resumen. --- separa fichas; la más nueva, arriba. Los días que marques abajo, la IA busca novedades y las añade arriba (si las hay). Ojo: el archivo está en cdsn-datos, que es público."};
+  ayuda: "🔒 SECRETO, EN PREPARACIÓN · Lo que Claude encuentra en la red sobre Raxxla. Por ahora solo se ve aquí; saldrá en «¿Dónde está RAXXLA?» cuando enciendas «🛰 Archivo de la red» en ⚙ Ajustes. Cada ficha: primera línea «fecha · titular»; «tipo: canon | desarrolladores | comunidad | pista | prensa»; «fuente: enlace» (una o varias); el resto, el resumen. --- separa fichas; la más nueva, arriba. Los días que marques abajo, la IA busca novedades: las fichas nuevas salen arriba con 🆕 y, si amplía una que ya existe, la actualiza, la sube y la marca 🔄 (las marcas duran hasta la búsqueda siguiente). Ojo: el archivo está en cdsn-datos, que es público."};
 const RAXG = ["rax", "rax2", "rax3", "rax4", "red"];   // v2.22: las 4 secciones de la bitácora del Padrino, bajo la pestaña 🌀 Raxxla
 const ESP = ["heredado *", "colonizado (arquitecto oculto)"];
 const PARTE = {nom: "📡 Parte", tipo: "parte", ayuda: "Pide un SITREP ESPECIAL a la IA ahora. Llega a La Crónica en unos minutos (cuesta en torno a 1 céntimo)."};
@@ -497,7 +497,8 @@ function instHTML() {
 // v2.26: 🛰 Archivo de la red · búsqueda automática: parámetros (raxxla_red_config.json) y gasto (raxxla_red_estado.json)
 let RB = null;
 const RB_DIAS = [["lun", "L"], ["mar", "M"], ["mie", "X"], ["jue", "J"], ["vie", "V"], ["sab", "S"], ["dom", "D"]];
-const RB_MOD = {opus: "Opus · ~0,40–0,80 $/vez", sonnet: "Sonnet · ~0,20–0,40 $/vez", haiku: "Haiku · ~0,03–0,08 $/vez"};
+const RB_MOD = {opus: "Opus · ~0,40–0,80 $ (lote ~0,25–0,45 $)", sonnet: "Sonnet · ~0,20–0,40 $ (lote ~0,15–0,25 $)", haiku: "Haiku · ~0,03–0,08 $ (lote ~0,02–0,05 $)"};
+const RB_LOTE = [["si", "Por lote · −50 % en tokens, tarda hasta ~1 h"], ["no", "Al momento · precio normal, 2–5 min"]];
 async function rbCarga() {
   RB = {cargando: true}; pinta();
   const lee = async f => { if (tok()) { const j = await gh("GET", "cdsn-datos", f); return {o: JSON.parse(b64d(j.content || "") || "{}"), sha: j.sha}; }
@@ -525,15 +526,48 @@ function rbHTML() {
 <div class="almRow"><label><input type="checkbox" id="rbAct"${c.activo !== false ? " checked" : ""}${dis}> Activa</label>
 <span>Días: ${RB_DIAS.map(([k, l]) => `<label class="rbD"><input type="checkbox" data-rbd="${k}"${(c.dias || []).includes(k) ? " checked" : ""}${dis}>${l}</label>`).join("")}</span>
 <label>A partir de las <input type="time" id="rbHora" value="${e_(c.hora || "10:00")}"${dis}> (Madrid)</label></div>
-<div class="almRow"><label>Modelo <select id="rbMod" style="max-width:100%"${dis}>${Object.entries(RB_MOD).map(([k, n]) => `<option value="${k}"${c.modelo == k ? " selected" : ""}>${e_(n)}</option>`).join("")}</select></label></div>
+<div class="almRow"><label>Modelo <select id="rbMod" style="max-width:100%"${dis}>${Object.entries(RB_MOD).map(([k, n]) => `<option value="${k}"${c.modelo == k ? " selected" : ""}>${e_(n)}</option>`).join("")}</select></label>
+<label>Cómo <select id="rbLote" style="max-width:100%"${dis}>${RB_LOTE.map(([k, n]) => `<option value="${k}"${(c.lote !== false ? "si" : "no") == k ? " selected" : ""}>${e_(n)}</option>`).join("")}</select></label></div>
 <div class="almRow"><label>Máx. fichas por vez <input type="number" id="rbFi" min="1" max="10" value="${+c.max_fichas || 5}" style="width:60px"${dis}></label>
 <label>Máx. búsquedas web por vez <input type="number" id="rbBu" min="3" max="25" value="${+c.max_busquedas || 10}" style="width:60px"${dis}></label>
 <label>Tope al mes <input type="number" id="rbTope" min="0" step="0.5" value="${c.tope_mes ?? 8}" style="width:70px"${dis}> $ (0 = sin tope)</label></div>
 <div class="almRow"><label style="flex:1">Temas en los que fijarse (opcional) <input id="rbTemas" value="${e_(c.temas || "")}" placeholder="p. ej. novedades de la Rueda Oscura, Soontill…" style="width:100%"${dis}></label></div>
 <div class="almRow"><span class="sub" style="flex:1">Próxima búsqueda: <b>${e_(rbProxima(c, e))}</b> (puede tardar hasta 15 min) · Gastado este mes: <b>${eur(g)}</b>${c.tope_mes ? ` de ${eur(+c.tope_mes)}` : ""}</span>
 <button class="almB almP" data-a="rbSube"${tok() && !OCUP ? "" : " disabled"}>${OCUP ? "Guardando…" : "💾 Guardar parámetros"}</button></div>
-${U.length ? `<details><summary class="sub">Últimas búsquedas (${U.length})</summary><div style="overflow-x:auto"><table class="rbT"><tr><th>Día</th><th>Modelo</th><th>Búsquedas</th><th>Tokens</th><th>Fichas</th><th>Coste</th></tr>${U.slice(0, 15).map(x => `<tr><td>${e_(String(x.fecha).split("-").reverse().join("/"))} ${e_(x.hora || "")}</td><td>${e_(x.modelo || "")}</td><td>${x.busquedas ?? "—"}</td><td>${x.tin ? Math.round(x.tin / 1000) + "k + " + Math.round((x.tout || 0) / 1000) + "k" : "—"}</td><td>${x.fichas ?? 0}</td><td>${eur(x.coste || 0)}${x.nota ? ` <span class="sub">· ${e_(x.nota)}</span>` : ""}</td></tr>`).join("")}</table></div></details>` : `<p class="sub">Aún no se ha hecho ninguna búsqueda automática.</p>`}
-${tok() ? "" : `<p class="sub">Para cambiar los parámetros hace falta el token.</p>`}</div>`;
+${U.length ? `<details><summary class="sub">Últimas búsquedas (${U.length})</summary><div style="overflow-x:auto"><table class="rbT"><tr><th>Día</th><th>Modelo</th><th>Búsquedas</th><th>Tokens</th><th>Fichas</th><th>Coste</th></tr>${U.slice(0, 15).map(x => `<tr><td>${e_(String(x.fecha).split("-").reverse().join("/"))} ${e_(x.hora || "")}</td><td>${e_(x.modelo || "")}</td><td>${x.busquedas ?? "—"}</td><td>${x.tin ? Math.round(x.tin / 1000) + "k + " + Math.round((x.tout || 0) / 1000) + "k" : "—"}</td><td>${x.fichas ?? 0}${x.actualizadas ? ` + ${x.actualizadas} act.` : ""}</td><td>${eur(x.coste || 0)}${x.lote ? " 📨" : ""}${x.nota ? ` <span class="sub">· ${e_(x.nota)}</span>` : ""}</td></tr>`).join("")}</table></div></details>` : `<p class="sub">Aún no se ha hecho ninguna búsqueda automática.</p>`}
+<div class="almRow" style="margin-top:10px;border-top:1px solid #5a4020;padding-top:10px"><b>🔎 Buscar ahora</b>
+<label>con <select id="rbYaMod"${dis}>${Object.entries(RB_MOD).map(([k, n]) => `<option value="${k}"${(RB.yaMod || c.modelo) == k ? " selected" : ""}>${e_(n)}</option>`).join("")}</select></label>
+<select id="rbYaLote"${dis}>${RB_LOTE.map(([k, n]) => `<option value="${k}"${(RB.yaLote || (c.lote !== false ? "si" : "no")) == k ? " selected" : ""}>${e_(n)}</option>`).join("")}</select>
+<input id="rbYaTemas" maxlength="300" placeholder="temas solo para esta vez (opcional)" value="${e_(RB.yaTemas || "")}" style="flex:1;min-width:160px"${dis}>
+<button class="almB almP" data-a="rbYa"${!tok() || e.lote || RB.ya == "enviando" || RB.ya == "en curso" ? " disabled" : ""}>🔎 Buscar ahora</button></div>
+${e.lote ? `<div class="almMsg" style="margin:8px 0 0">⏳ Hay una búsqueda por lote en marcha desde las ${e_(new Date(e.lote.t * 1000).toLocaleTimeString("es-ES", {hour: "2-digit", minute: "2-digit"}))} (${e_(e.lote.c && e.lote.c.modelo || "")}). Se recoge sola en cuanto Anthropic la termine, normalmente en menos de 1 h; mientras tanto no se puede lanzar otra.</div>` : ""}
+${RB.ya ? `<div class="almMsg" style="margin:8px 0 0">${RB.ya == "enviando" ? "⏳ Enviando la orden a GitHub…" : RB.ya == "en curso" ? (RB.yaLote == "si" ? "⏳ Orden recibida: preparando el lote (1 minuto)…" : "⏳ Orden recibida: la IA está buscando (suele tardar 2–5 minutos). Puedes cerrar esta pantalla.") : RB.ya == "lote" ? "📨 Lote enviado. Anthropic lo hace cuando puede (normalmente en menos de 1 h) y se recoge solo; vuelve más tarde." : RB.ya == "hecho" ? "✅ Búsqueda terminada. Abajo tienes las fichas y arriba lo que ha costado." : "⚠ " + e_(RB.ya)}</div>` : ""}
+${tok() ? `<p class="sub">Una búsqueda a petición no mira el tope del mes, pero cuenta en el gasto. No cambia los días de la búsqueda automática.</p>` : `<p class="sub">Para cambiar los parámetros o buscar a petición hace falta el token (con «Actions: Read and write» en cdsn-datos, como el 📡 Parte).</p>`}</div>`;
+}
+async function rbYa() {   // v2.27: búsqueda a petición, como el SITREP ESPECIAL
+  const m = ($("#rbYaMod") || {}).value || "opus", t = (($("#rbYaTemas") || {}).value || "").trim(), l = ($("#rbYaLote") || {}).value || "si";
+  RB.yaMod = m; RB.yaTemas = t; RB.yaLote = l;
+  if (!confirm(`¿Buscar ahora en la red con ${RB_MOD[m] || m}?\n${l == "si" ? "Por lote: la mitad en tokens, pero tarda (normalmente menos de 1 h)." : "Al momento: precio normal, 2–5 minutos."}${t ? "\nTemas: " + t : ""}`)) return;
+  RB.ya = "enviando"; pinta();
+  try {
+    const antes = Date.now();
+    await ghApi("POST", `/repos/${DUENO}/cdsn-datos/actions/workflows/raxxla_red.yml/dispatches`, {ref: "main", inputs: {modo: "normal", modelo: m, temas: t, lote: l}});
+    RB.ya = "en curso"; pinta();
+    for (let i = 0; i < 70; i++) {          // vigilar hasta ~35 min
+      await new Promise(r => setTimeout(r, 30000));
+      const j = await ghApi("GET", `/repos/${DUENO}/cdsn-datos/actions/workflows/raxxla_red.yml/runs?event=workflow_dispatch&per_page=1`);
+      const r = (j.workflow_runs || [])[0];
+      if (r && new Date(r.created_at).getTime() > antes - 60000 && r.status == "completed") {
+        RB.ya = r.conclusion == "success" ? (l == "si" ? "lote" : "hecho") : "La búsqueda terminó con fallo (" + r.conclusion + "). Míralo en GitHub → Actions → raxxla_red.";
+        break;
+      }
+    }
+  } catch (x) {
+    RB.ya = x.status == 403 || x.status == 404 ? "El token no tiene permiso para lanzar la búsqueda: añádele «Actions: Read and write» en cdsn-datos." : "No se pudo: " + x.message;
+  }
+  const ya = RB.ya; await rbCarga(); RB.ya = ya;
+  if (ya == "hecho" && !cambiado("red")) await carga("red", true);
+  pinta();
 }
 async function rbSube() {
   const v = id => ($("#" + id) || {}).value, c = {...RB.c};
@@ -542,8 +576,8 @@ async function rbSube() {
   c.hora = /^\d{1,2}:\d{2}$/.test(v("rbHora") || "") ? v("rbHora") : "10:00";
   c.modelo = v("rbMod") || "opus";
   c.max_fichas = Math.max(1, Math.min(10, +v("rbFi") || 5)); c.max_busquedas = Math.max(3, Math.min(25, +v("rbBu") || 10));
-  c.tope_mes = Math.max(0, +v("rbTope") || 0); c.temas = (v("rbTemas") || "").trim();
-  if (!confirm(`¿Guardar los parámetros de la búsqueda?\n\n${c.activo ? "🟢 Activa" : "⚪ Apagada"} · ${c.dias.join(", ") || "ningún día"} desde las ${c.hora}\nModelo: ${c.modelo} · ${c.max_fichas} fichas · ${c.max_busquedas} búsquedas · tope ${c.tope_mes} $/mes${c.temas ? "\nTemas: " + c.temas : ""}`)) return;
+  c.tope_mes = Math.max(0, +v("rbTope") || 0); c.temas = (v("rbTemas") || "").trim(); c.lote = v("rbLote") != "no";
+  if (!confirm(`¿Guardar los parámetros de la búsqueda?\n\n${c.activo ? "🟢 Activa" : "⚪ Apagada"} · ${c.dias.join(", ") || "ningún día"} desde las ${c.hora}\nModelo: ${c.modelo} ${c.lote ? "por lote" : "al momento"} · ${c.max_fichas} fichas · ${c.max_busquedas} búsquedas · tope ${c.tope_mes} $/mes${c.temas ? "\nTemas: " + c.temas : ""}`)) return;
   OCUP = true; pinta();
   try { await gh("PUT", "cdsn-datos", "raxxla_red_config.json", {message: "Almirantazgo: parámetros del archivo de la red", content: b64e(JSON.stringify(c, null, 2) + "\n"), sha: RB.sha, branch: "main"});
     MSG = "✅ Parámetros guardados. Se aplican en la próxima comprobación (cada 15 min)."; }
@@ -730,6 +764,7 @@ function eventos(v) {
     if (a == "ptGo") { parteGo(); return; }
     if (a == "ajSube") { ajSube(); return; }
     if (a == "rbSube") { rbSube(); return; }
+    if (a == "rbYa") { rbYa(); return; }
     if (a == "ajDes") { AJS.cur = {...AJS.orig}; pinta(); return; }
     if (a == "ptRec") { parteInfo(); return; }
     if (a == "nfQuita") { const t = $("#almNfT"); if (t && confirm("¿Quitar la noticia fija de La Crónica?")) { t.value = ""; t.dispatchEvent(new Event("input", {bubbles: true})); } return; }
