@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.33";
+const VERSION="v2.34";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.34","21/12/2026",["🟢 Nuevo símbolo verde arriba: te lleva a «¿Dónde está RAXXLA?»","🛡 Al tocar el escudo de La Crónica vuelves a su portada"]],
  ["v2.33","21/12/2026",["📓 Las pestañas de la bitácora de MK1 EL PADRINO ya caben enteras en pantallas estrechas"]],
  ["v2.32","21/12/2026",["🛠 Almirantazgo: retoque en la pestaña 🌀 Raxxla"]],
  ["v2.31","20/12/2026",["⬇ Nuevas pestañas Descargas y 🔗 Enlaces (en el menú ☰, apartado 📦 RECURSOS): archivos y webs útiles que sube el almirante"]],
@@ -1359,7 +1360,7 @@ function pintaCro(){
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
-    h+=servBanda()+raxRojo()+padAviso()+flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()+semTop()}   // v1.30: el comunicado del almirante, justo debajo del informe
+    h+=servBanda()+raxRojo()+padAviso()+sondaAviso()+flashHTML()+parteHTML()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()+semTop()}   // v1.30: el comunicado del almirante, justo debajo del informe
   if(CS)h+=`<div class="csecA csec">Sección: <b>${(SECS.find(([k])=>k==CS)||["",CS])[1]}</b><button data-c="">✕ volver a la portada</button></div>`;   // v2.16: los temas están en el menú ☰
   const L0=CS=="bitacora"||CS=="tablon"||CS=="raxxla"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
@@ -1380,7 +1381,7 @@ function pintaCro(){
 // v2.30: el teletipo corre a velocidad fija (unos 70 px/s; antes, con 70 s fijos, iba a más de 180 px/s), sea cual sea el largo de los titulares
 function teleVel(v){v.querySelectorAll(".tele span").forEach(s=>{const w=s.scrollWidth;if(w)s.style.animationDuration=Math.max(30,w/70)+"s"})}
 let CRO_TODO=false;
-document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR"))scrollTo(0,0);return}
+document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax,.sdAv,.sdDia");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR")||b.classList.contains("sdAv")||b.classList.contains("sdDia"))scrollTo(0,0);return}
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
   const vz=e.target.closest("[data-voz]");if(vz){voz(vz.dataset.voz);return}
   const pm=e.target.closest("[data-pm]");if(pm){vozPara();PARTE_M=pm.dataset.pm;pintaCro();return}
@@ -1861,6 +1862,10 @@ function botonCro(){const b=document.getElementById("fabCro"),pt=document.getEle
   if(pt)pt.hidden=!pn}
 document.getElementById("fabCro").onclick=()=>{vista("cro");scrollTo(0,0)};
 document.getElementById("logoCro").onclick=()=>{vista("cro");scrollTo(0,0)};
+// v2.34: el escudo de la barra de La Crónica vuelve a su portada, y el símbolo verde lleva a «¿Dónde está RAXXLA?»
+const irCro=c=>{try{menuAbre(false)}catch(e){}vista("cro");CS=c;pintaCro();scrollTo(0,0)};
+document.getElementById("blLogo").onclick=()=>irCro("");
+document.querySelectorAll(".raxIco").forEach(i=>i.onclick=()=>irCro("raxxla"));
 setInterval(()=>{if(!document.hidden)cargaParte().then(botonCro)},10*60e3);setTimeout(()=>{cargaParte().then(botonCro)},4000);
 // ---------- v1.28: Parte del dia (IA, cronica_ia.json de cdsn-datos; lo escribe tools/cronica.py a las 15:00) ----------
 const PARTE_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/cronica_ia.json";
@@ -2029,6 +2034,12 @@ function sdCuerpo(p){const ng=typeof negritas=="function"?negritas:esc,n=Math.ma
     +`<div class="sdFin">— fin de la transmisión —</div>`}
 function sdCab(p){return`<div class="sdSel">EXP. RX-${String(p.n||0).padStart(3,"0")}<br>CLASIFICACIÓN: ABIERTA</div><div class="sdT">📡 PARTE SEMANAL DE LA SONDA</div>
   <div class="sdS">TRANSMISIÓN N.º ${String(p.n||0).padStart(3,"0")} · ${sdFechas(p)}</div><div class="sdFil">✦ ⋆ ✧ ⋆ ✦</div>`}
+// v2.34: el día en que sale un parte nuevo de la sonda (y solo ese día) se anuncia en la portada y al final del parte diario. Gratis: reutiliza su texto.
+const sondaHoy=()=>sondaVer()&&SONDA.length&&SONDA[0].fecha==new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})?SONDA[0]:null;
+const sdBarra=p=>{const n=Math.max(1,Math.min(5,+p.nivel||1));return`<span class="sdBar">${"▮".repeat(n)}<s>${"▮".repeat(5-n)}</s></span>`};
+function sondaAviso(){const p=sondaHoy();return p?`<div class="sdAv" data-c="raxxla">📡 <b>Nuevo parte semanal de la sonda</b> · N.º ${String(p.n||0).padStart(3,"0")} · ${sdBarra(p)} ${esc(SD_NIV[Math.max(1,Math.min(5,+p.nivel||1))])} · <u>leer la transmisión</u></div>`:""}
+function sondaDia(){const p=sondaHoy();if(!p)return"";const ng=typeof negritas=="function"?negritas:esc;
+  return`<div class="sdDia" data-c="raxxla"><span class="sdK">📡 Parte semanal de la sonda · N.º ${String(p.n||0).padStart(3,"0")} · ${sdBarra(p)}</span>${ng(p.senal||"")} <u>Leer la transmisión completa en «¿Dónde está RAXXLA?»</u></div>`}
 function sondaHTML(forzar){if(!(forzar||sondaVer())||!SONDA.length)return"";const[u,...v]=SONDA;
   return`<section class="sonda"><div class="sdP">${sdCab(u)}${sdCuerpo(u)}</div>${v.length?`<details class="sdH"><summary>🗄 Transmisiones anteriores · ${v.length}</summary>${v.map(p=>`<details class="sdO"><summary>N.º ${String(p.n||0).padStart(3,"0")} · ${sdFechas(p)} · ${"▮".repeat(Math.max(1,Math.min(5,+p.nivel||1)))}</summary><div class="sdP">${sdCab(p)}${sdCuerpo(p)}</div></details>`).join("")}</details>`:""}</section>`}
 // v2.21/v2.22: BITÁCORA DE MK1 EL PADRINO: botón con su retrato y, al abrirla, 4 secciones (dossier, sistemas, hipótesis, espectrogramas con imágenes y audios)
@@ -2146,7 +2157,7 @@ function parteHTML(){if(!PARTE)return"";const H=parteHoy();if(!H)return"";
   const ant=[...new Set(partesVisibles().map(p=>p.fecha))].sort().reverse().filter(f=>f!=H.f).slice(0,14);
   if(ant.length)h+=`<details style="margin-top:8px"><summary class="sub" style="cursor:pointer">Partes anteriores (${ant.length})</summary>${ant.map(f=>{const L=partesVisibles().filter(p=>p.fecha==f),p=L.find(x=>x.modelo==(PARTE||{}).modelo)||L[0];
     return`<div style="margin:6px 0"><span data-pa="${f}" style="cursor:pointer"><b>${esc(f.split("-").reverse().join("/"))}</b> · ${marcaSis(p.titular,p.dudosos)} ${PARTE_ANT==f?"▾":"▸"}</span>${PARTE_ANT==f?`<div style="margin:6px 0 0 8px">${parteCuerpo(p)}</div>`:""}</div>`}).join("")}</details>`;
-  return h+`</div>`}
+  return h+sondaDia()+`</div>`}
 function parteFranja(){if(!PARTE)return"";const H=parteHoy();if(!H)return"";
   return`<div class="pfr" style="cursor:pointer;border:1px solid #66cbff;border-radius:8px;padding:8px 10px;margin-bottom:10px;background:rgba(102,203,255,.07)">🧠 <b style="color:#66cbff">Parte del día:</b> ${marcaSis(H.sel.titular,[]).replace(/data-s="[^"]*"/g,"")} <span class="sub">· leer en La Crónica ➜</span></div>`}
 
