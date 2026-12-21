@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.41";
+const VERSION="v2.42";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.42","21/12/2026",["💾 El buscador se abre a pantalla completa, con los resultados en la misma pantalla azul (toca una línea para leerla entera)"]],
  ["v2.41","21/12/2026",["💾 El buscador también busca en los SITREP de la IA y en el tablón de anuncios"]],
  ["v2.40","21/12/2026",["💾 El buscador también encuentra los comunicados del almirante y las entradas de la bitácora"]],
  ["v2.39","21/12/2026",["💾 Arriba, junto al símbolo de RAXXLA, un acceso directo al buscador de La Crónica (BUSCADOR)"]],
@@ -1371,22 +1372,20 @@ function pintaCro(){
   if(CS)h+=`<div class="csecA csec">Sección: <b>${(SECS.find(([k])=>k==CS)||["",CS])[1]}</b><button data-c="">✕ volver a la portada</button></div>`;   // v2.16: los temas están en el menú ☰
   const L0=CS=="bitacora"||CS=="tablon"||CS=="raxxla"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
-  const lim=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-2);return d.getTime()/1000})(),bq=busActivo()&&L0.length,L=bq?busFiltra(L0):CRO_TODO?L0:L0.filter(n=>n[0]>=lim),viejas=bq?0:L0.length-L.length;
-  if(L0.length)h+=busHTML(L);   // v2.38: buscador retro
+  const lim=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-2);return d.getTime()/1000})(),L=CRO_TODO?L0:L0.filter(n=>n[0]>=lim),viejas=L0.length-L.length;
+  if(L0.length)h+=busLanza();   // v2.38/v2.42: buscador retro (se abre a pantalla completa)
   if(CS=="raxxla")h+=raxxlaHTML();   // v2.12
   else if(CS=="tablon")h+=tablonHTML();   // v2.08
   else if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
-  else if(!L.length)h+=bq?"":sinNovedad(CS);
+  else if(!L.length)h+=sinNovedad(CS);
   else{h+=`<div class="crol">`;let dia="";
     let nd=0;for(const n of L){const d=diaTit(n[0]);if(d!=dia){dia=d;if(++nd==2&&anuncioN(2)!=null&&ON("anuncios"))h+=anuncioHTML(null,anuncioN(2),"b");h+=`<div class="crod"><img src="icon-192.png" alt="">${esc(d.charAt(0).toUpperCase()+d.slice(1))}</div>`}
       const k_=tipoNot(n),gr=["guerra","elecciones","retirada","llega","vecindario"].includes(k_),di=gr?datosImg(n,260):"",ac=gr||k_=="resumen"?accion(n):"";
       h+=`<div class="cron s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span></div>`}
     h+=`</div>`}
-  if(bq&&BUS_Q.trim()){const S=busSit(),Tb=busTab();if(S.length)h+=`<div class="hemeT" style="margin-top:14px">SITREP · ${S.length} ${S.length==1?"parte":"partes"}</div><div class="busB">${S.map(p=>`<details class="sitam"><summary>▸ <b>${esc(String(p.fecha).split("-").reverse().join("/"))}</b> · ${marcaSis(p.titular,p.dudosos)}</summary>${parteCuerpo(p)}</details>`).join("")}</div>`;
-    if(Tb.length)h+=`<div class="busB">${tablonHTML(Tb)}</div>`;const B=busBit();if(B.length)h+=`<div class="hemeT" style="margin-top:14px">BITÁCORA · ${B.length} ${B.length==1?"entrada":"entradas"}</div><div class="bitL busB">${B.map(e=>bitPanel(e,false)).join("")}</div>`}   // v2.40
   if(viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
   h+=hemeroteca();
-  v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">${bq?"Resultados de la búsqueda · F10 o SALIR para volver":"Noticias de los 3 últimos días"} · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;teleVel(v);busMarca(v);busEnlaza(v);
+  v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;teleVel(v);
 }
 // v2.30: el teletipo corre a velocidad fija (unos 70 px/s; antes, con 70 s fijos, iba a más de 180 px/s), sea cual sea el largo de los titulares
 function teleVel(v){v.querySelectorAll(".tele span").forEach(s=>{const w=s.scrollWidth;if(w)s.style.animationDuration=Math.max(30,w/70)+"s"})}
@@ -1407,32 +1406,63 @@ function busSit(){const q=busNorm(BUS_Q.trim());if(!q||typeof partesVisibles!="f
 function busTab(){const q=busNorm(BUS_Q.trim());if(!q)return[];return tablonA().filter(x=>busTxt({...x.a,img:""}).includes(q))}
 function busBit(){const q=busNorm(BUS_Q.trim());return q?BIT.filter(e=>busNorm([e.titulo,e.texto,e.sistema,e.quien].join(" ")).includes(q)):[]}
 function busCom(){const q=busNorm(BUS_Q.trim());if(!q)return 0;return FIJA.filter(([t])=>busNorm(t).includes(q)).length+((D&&D.hemeroteca)||[]).filter(x=>busNorm(x.tit+" "+(x.txt||"")).includes(q)).length}
-function busHTML(L){const on=busActivo(),q=BUS_Q.trim(),ant=L.length?diaTit(L[L.length-1][0]):"",fn=(BUS_FK.find(f=>f[2]==BUS_F)||[])[1],nc=busCom(),nb=busBit().length,ns=busSit().length,nt=busTab().length;
-  const est=!on?`<div class="busD">Escribe un sistema, una facción o un CMDR y pulsa INTRO.</div>`
-    :`<div>Leyendo sector 300/300 ......... <b class="busOk">OK</b></div>`+(L.length||nc||nb||ns||nt?`<div><b>${L.length}</b> ${L.length==1?"noticia":"noticias"}${nc?` · <b>${nc}</b> ${nc==1?"comunicado":"comunicados"}`:""}${nb?` · <b>${nb}</b> en la bitácora`:""}${ns?` · <b>${ns}</b> SITREP`:""}${nt?` · <b>${nt}</b> en el tablón`:""}${fn?` · filtro ${esc(fn.toUpperCase())}`:""}${L.length?` · la más antigua: <b>${esc(ant.toUpperCase())}</b>`:""}</div>${(nc||nb||ns||nt)&&L.length<3?`<div class="busD">El resto sale más abajo ↓</div>`:""}`:`<div class="busNo">Archivo no encontrado${q?`: «${esc(q.toUpperCase())}»`:""}. Prueba otra palabra.</div>`);
-  return`<div class="busM"><div class="busP"><div class="busR">╔══ HEMEROTECA DE LA CRÓNICA ══╗</div><div class="busD">Amiga OS 3.1 · 2 MB CHIP RAM · NOTICIAS.NOT</div>
-  <label class="busL"><span class="busY">1.CRONICA:&gt;</span> <span class="busY">BUSCAR</span><input id="busQ" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar en las noticias de La Crónica" value="${esc(BUS_Q)}"></label>
-  ${est}${BUS_AYUDA?`<div class="busD">AYUDA: escribe una palabra (sin tildes también vale). Teclas: F3 solo hoy · F5 última semana · F7 guerras · F10 salir. Busca en las noticias (también dentro de «ver resumen»), los SITREP, el tablón, los comunicados del almirante y la bitácora. De noticias, solo las últimas 300.</div>`:""}
-  <div class="busR">╚═══════════════════════════════╝</div>
-  <div class="busK">${BUS_FK.map(([k,n,c])=>`<button type="button" data-fk="${c}" class="${BUS_F==c||(c=="ayuda"&&BUS_AYUDA)?"on":""}"><b>${k}</b>${n}</button>`).join("")}</div></div></div>`}
-function busTecla(c){if(c=="ayuda")BUS_AYUDA=!BUS_AYUDA;else if(c=="salir"){BUS_Q="";BUS_F="";BUS_AYUDA=false}else BUS_F=BUS_F==c?"":c;
-  const y=scrollY;pintaCro();scrollTo(0,y)}
-function busEnlaza(v){const i=v.querySelector("#busQ");if(!i)return;
-  i.oninput=()=>{BUS_Q=i.value;const p=i.selectionStart,y=scrollY;pintaCro();scrollTo(0,y);const j=document.getElementById("busQ");if(j){j.focus({preventScroll:true});j.setSelectionRange(p,p)}};
-  i.onkeydown=e=>{const k=BUS_FK.find(f=>f[0]==e.key);if(k){e.preventDefault();busTecla(k[2]);document.getElementById("busQ")?.focus({preventScroll:true});return}
-    if(e.key=="Enter"){e.preventDefault();const c=busNorm(i.value.trim()),m={ayuda:"ayuda",help:"ayuda",hoy:"hoy",semana:"sem",guerras:"gue",guerra:"gue",salir:"salir",cls:"salir",exit:"salir"}[c];
-      if(m){BUS_Q="";busTecla(m);return}i.blur();document.querySelector("#vCro .crol")?.scrollIntoView({behavior:"smooth",block:"start"})}
-    if(e.key=="Escape"){busTecla("salir")}}}
-function busMarca(v){const q=busNorm(BUS_Q.trim());if(!q)return;const R=[...v.querySelectorAll(".crol,.heme,.busB")];if(!R.length)return;
-  const T=[];for(const L of R){const W=document.createTreeWalker(L,NodeFilter.SHOW_TEXT);while(W.nextNode())T.push(W.currentNode)}
-  for(const t of T){const n=busNorm(t.data);let k=n.indexOf(q);if(k<0)continue;   // busNorm no cambia el largo del texto (solo quita tildes de letras ya separadas)
-    if(n.length!=t.data.normalize("NFD").replace(/[\u0300-\u036f]/g,"").length)continue;
+// v2.42: el buscador se abre A PANTALLA COMPLETA (azul «Amiga OS»), y los resultados salen en la misma pantalla, por secciones.
+// Tocar una línea la abre entera ahí mismo. F10, [X] o ESC cierran y la web queda como estaba.
+const busLanza=()=>`<div class="busM busLz" role="button" tabindex="0" aria-label="Abrir el buscador de La Crónica"><div class="busP"><span class="busY">1.CRONICA:&gt; BUSCAR</span><span class="busCur">▌</span> <span class="busD">· toca para abrir la hemeroteca</span></div></div>`;
+let BUS_R=[];   // resultados de la última búsqueda (para abrirlos al tocar)
+function busNot(){return[...(D.noticias||[]),...EXTRA].filter(n=>n[2]!="escucha"&&raxNotVale(n)).sort((a,b)=>b[0]-a[0])}
+function busMk(s){const q=busNorm(BUS_Q.trim()),t=sinMarcas(String(s||"")).replace(/\[\[|\]\]/g,"");if(!q)return esc(t);const n=busNorm(t);
+  if(n.length!=t.length)return esc(t);let o="",a=0;for(let k=n.indexOf(q);k>=0;k=n.indexOf(q,a)){o+=esc(t.slice(a,k))+`<mark class="bfMk">${esc(t.slice(k,k+q.length))}</mark>`;a=k+q.length}return o+esc(t.slice(a))}
+function busTrozo(s){const q=busNorm(BUS_Q.trim()),t=sinMarcas(String(s||"")).replace(/\[\[|\]\]/g,"").replace(/\s+/g," "),k=busNorm(t).indexOf(q);if(!q||k<0)return"";
+  const a=Math.max(0,k-45),b=Math.min(t.length,k+q.length+60);return`<div class="bfS">${a?"…":""}${busMk(t.slice(a,b))}${b<t.length?"…":""}</div>`}
+const bfF=t=>{const d=new Date(t*1000);return`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+const bfD=f=>{const[a,m,d]=String(f||"").split("-");return d?`${d}.${m}`:esc(f||"")};
+function busPinta(){const o=document.getElementById("busFS");if(!o||o.hidden)return;const q=BUS_Q.trim(),qn=busNorm(q),on=busActivo();
+  const N=busFiltra(busNot()),S=qn?busSit().filter(p=>BUS_F!="hoy"||p.fecha==new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})):[],
+    C=qn?[...FIJA.map(([t])=>({t,x:"",f:"📌"})),...((D&&D.hemeroteca)||[]).map(x=>({t:x.tit,x:x.txt||"",f:new Date(x.desde*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}).replace("/",".")}))].filter(c=>busNorm(c.t+" "+c.x).includes(qn)):[],
+    T=qn?busTab():[],B=qn?busBit():[];
+  BUS_R=[];const ln=(fch,tit,extra,det)=>{BUS_R.push(det);return`<div class="bfL" data-bk="${BUS_R.length-1}" role="button" tabindex="0"><span class="bfFe">${fch}</span><span>${tit}${extra||""}</span></div>`};
+  const sec=(nom,L)=>L.length?`<div class="bfH">── ${nom} ${"─".repeat(Math.max(2,20-nom.length))} ${L.length}</div>`+L.join(""):"";
+  const tot=N.length+S.length+C.length+T.length+B.length,fn=(BUS_FK.find(f=>f[2]==BUS_F)||[])[1];
+  document.getElementById("bfE").innerHTML=(!on?`<div class="busD">Escribe un sistema, una facción o un CMDR.</div>`
+    :`<div>Leyendo sector 300/300 ......... <b class="busOk">OK</b></div>`+(tot?`<div><b>${tot}</b> ${tot==1?"registro encontrado":"registros encontrados"}${fn?` · filtro <b>${esc(fn.toUpperCase())}</b>`:""}</div>`:`<div class="busNo">Archivo no encontrado${q?`: «${esc(q.toUpperCase())}»`:""}. Prueba otra palabra.</div>`))
+    +(BUS_AYUDA?`<div class="busD">AYUDA: escribe una palabra (sin tildes también vale). Busca en las noticias (también en «ver resumen»), los SITREP, el tablón, los comunicados del almirante y la bitácora. De noticias, las últimas 300. F3 solo hoy · F5 última semana · F7 guerras · F10 o ESC salir. Toca una línea para leerla entera.</div>`:"");
+  document.querySelectorAll("#busFS [data-fk]").forEach(b=>b.classList.toggle("on",BUS_F==b.dataset.fk||(b.dataset.fk=="ayuda"&&BUS_AYUDA)));
+  document.getElementById("bfR").innerHTML=!on?"":sec("NOTICIAS.NOT",N.map(n=>ln(bfF(n[0]),busMk(n[1]),qn&&!busNorm(n[1]).includes(qn)?busTrozo(n[5]):"",{k:"n",n})))
+    +sec("SITREP.LOG",S.map(p=>ln(bfD(p.fecha),busMk(p.titular),qn&&!busTxt(p.titular).includes(qn)?busTrozo([p.entradilla,...(p.puntos||[]).map(x=>x.titulo+": "+x.texto),p.hacer,p.oportunidad].flat().join(" · ")):"",{k:"s",p})))
+    +sec("COMUNICA.TXT",C.map(c=>ln(c.f,busMk(c.t),qn&&!busNorm(c.t).includes(qn)?busTrozo(c.x):"",{k:"c",c})))
+    +sec("TABLON.DAT",T.map(x=>ln("🗒",busMk(x.a.t),"",{k:"t",i:x.i})))
+    +sec("BITACORA.LOG",B.map(e=>ln(bfD(e.fecha),busMk(e.titulo||e.texto.slice(0,80)),"",{k:"b",e})))
+    +(tot?`<div class="busD" style="margin:10px 0">Toca una línea para leerla entera.</div>`:"")}
+function busDet(r){const ng=negritas;if(r.k=="n")return`<div>${ng(r.n[1])}</div>${r.n[5]?`<div class="bfT2">${ng(r.n[5]).replace(/\n/g,"<br>")}</div>`:""}`;
+  if(r.k=="s")return parteCuerpo(r.p);if(r.k=="c")return`<div><b>${ng(r.c.t)}</b></div>${r.c.x?`<div class="bfT2">${ng(r.c.x).replace(/\n/g,"<br>")}</div>`:""}`;
+  if(r.k=="t")return anuncioHTML([{...ANUN[r.i],img:""}],0);if(r.k=="b")return`<div><b>${ng(r.e.titulo||"")}</b>${r.e.sistema?` · ${esc(r.e.sistema)}`:""}</div><div class="bfT2">${ng(r.e.texto||"").replace(/\n/g,"<br>")}</div>`;return""}
+function busTecla(c){if(c=="salir")return busCierra();if(c=="ayuda")BUS_AYUDA=!BUS_AYUDA;else BUS_F=BUS_F==c?"":c;busPinta();document.getElementById("busQ")?.focus({preventScroll:true})}
+function busAbre(){let o=document.getElementById("busFS");
+  if(!o){o=document.createElement("div");o.id="busFS";o.setAttribute("role","dialog");o.setAttribute("aria-label","Buscador de La Crónica");
+    o.innerHTML=`<div class="bfTop"><span>HEMEROTECA DE LA CRÓNICA</span><button type="button" class="bfX" aria-label="Cerrar el buscador">[X]</button></div>
+<div class="bfC"><div class="busD">Amiga OS 3.1 · 2 MB CHIP RAM · NOTICIAS.NOT</div><label class="busL"><span class="busY">1.CRONICA:&gt;</span> <span class="busY">BUSCAR</span><input id="busQ" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar en La Crónica"></label><div id="bfE"></div></div>
+<div id="bfR"></div><div class="busK bfK">${BUS_FK.map(([k,n,c])=>`<button type="button" data-fk="${c}"><b>${k}</b>${n}</button>`).join("")}</div>`;
+    document.body.appendChild(o);const i=o.querySelector("#busQ");
+    i.oninput=()=>{BUS_Q=i.value;busPinta()};
+    i.onkeydown=e=>{const k=BUS_FK.find(f=>f[0]==e.key);if(k){e.preventDefault();busTecla(k[2]);return}
+      if(e.key=="Enter"){e.preventDefault();const m={ayuda:"ayuda",help:"ayuda",hoy:"hoy",semana:"sem",guerras:"gue",guerra:"gue",salir:"salir",cls:"salir",exit:"salir"}[busNorm(i.value.trim())];
+        if(m){i.value="";BUS_Q="";busTecla(m);return}i.blur()}};
+    o.onclick=e=>{if(e.target.closest(".bfX"))return busCierra();const f=e.target.closest("[data-fk]");if(f)return busTecla(f.dataset.fk);
+      const l=e.target.closest(".bfL");if(l){const s=l.nextElementSibling;if(s&&s.classList.contains("bfDet")){s.remove();l.classList.remove("ab");return}
+        const d=document.createElement("div");d.className="bfDet";d.innerHTML=busDet(BUS_R[+l.dataset.bk]||{});busMarca(d);l.after(d);l.classList.add("ab")}};
+    o.onkeydown=e=>{if(e.key=="Escape"){e.preventDefault();busCierra()}else if(e.key=="Enter"&&e.target.classList.contains("bfL")){e.preventDefault();e.target.click()}}}
+  o.hidden=false;document.body.classList.add("busOn");const i=o.querySelector("#busQ");i.value=BUS_Q;busPinta();setTimeout(()=>i.focus({preventScroll:true}),30)}
+function busCierra(){const o=document.getElementById("busFS");if(o)o.hidden=true;document.body.classList.remove("busOn");BUS_Q="";BUS_F="";BUS_AYUDA=false}
+function busMarca(v){const q=busNorm(BUS_Q.trim());if(!q)return;
+  const W=document.createTreeWalker(v,NodeFilter.SHOW_TEXT),T=[];while(W.nextNode())T.push(W.currentNode);
+  for(const t of T){const n=busNorm(t.data);let k=n.indexOf(q);if(k<0||n.length!=t.data.length)continue;
     const f=document.createDocumentFragment(),s=t.data;let a=0;
-    for(;k>=0;k=n.indexOf(q,k+q.length)){f.append(s.slice(a,k));const m=document.createElement("mark");m.className="busMk";m.textContent=s.slice(k,k+q.length);f.append(m);a=k+q.length}
-    f.append(s.slice(a));const d=t.parentNode.closest("details");if(d)d.open=true;t.replaceWith(f)}}
+    for(;k>=0;k=n.indexOf(q,k+q.length)){f.append(s.slice(a,k));const m=document.createElement("mark");m.className="bfMk";m.textContent=s.slice(k,k+q.length);f.append(m);a=k+q.length}
+    f.append(s.slice(a));t.replaceWith(f)}}
 document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax,.sdAv,.sdDia,.sdMas");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR")||b.classList.contains("sdAv")||b.classList.contains("sdDia")||b.classList.contains("sdMas"))scrollTo(0,0);return}
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
-  const fk=e.target.closest("[data-fk]");if(fk){busTecla(fk.dataset.fk);return}
+  if(e.target.closest(".busLz")){busAbre();return}   // v2.42
   const vz=e.target.closest("[data-voz]");if(vz){voz(vz.dataset.voz);return}
   const pm=e.target.closest("[data-pm]");if(pm){vozPara();PARTE_M=pm.dataset.pm;pintaCro();return}
   const pa=e.target.closest("[data-pa]");if(pa){PARTE_ANT=PARTE_ANT==pa.dataset.pa?"":pa.dataset.pa;pintaCro();return}
@@ -1512,10 +1542,8 @@ function hemeroteca(){
   const f=t=>new Date(t*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"2-digit"}),H=D.hemeroteca||[];
   let h=`<div class="heme"><div class="hemeT">HEMEROTECA · Comunicados del Almirante</div>`;
   const desde=(D.fija||{}).desde;
-  const q=busNorm(BUS_Q.trim()),va=x=>!q||busNorm(x).includes(q);   // v2.40: con el buscador, solo los comunicados que lo mencionan
-  if(q&&!FIJA.some(([t])=>va(t))&&!H.some(x=>va(x.tit+" "+(x.txt||""))))return"";
-  for(const[t]of FIJA.slice().reverse())if(va(t))h+=`<div class="hemeI"><span class="hemeF">📌 AHORA${desde?"<br>desde "+f(desde):""}</span><span><b>${negritas(t)}</b></span></div>`;
-  for(const x of H)if(va(x.tit+" "+(x.txt||"")))h+=`<div class="hemeI"><span class="hemeF">${f(x.desde)}<br>– ${f(x.hasta)}</span><details><summary><b>${negritas(x.tit)}</b> <span class="sub">▸ leer</span></summary><div class="porE" style="margin-top:4px">${negritas(x.txt||"").replace(/\n/g,"<br>")||"<i>(sin texto)</i>"}</div></details></div>`;
+  for(const[t]of FIJA.slice().reverse())h+=`<div class="hemeI"><span class="hemeF">📌 AHORA${desde?"<br>desde "+f(desde):""}</span><span><b>${negritas(t)}</b></span></div>`;
+  for(const x of H)h+=`<div class="hemeI"><span class="hemeF">${f(x.desde)}<br>– ${f(x.hasta)}</span><details><summary><b>${negritas(x.tit)}</b> <span class="sub">▸ leer</span></summary><div class="porE" style="margin-top:4px">${negritas(x.txt||"").replace(/\n/g,"<br>")||"<i>(sin texto)</i>"}</div></details></div>`;
   if(!FIJA.length&&!H.length)h+=`<p class="sub">Aún no hay comunicados guardados${D.hemeroteca?"":" (la hemeroteca la guarda el escucha v11.7)"}.</p>`;
   return h+`</div>`}
 
@@ -1919,7 +1947,7 @@ const irCro=c=>{try{menuAbre(false)}catch(e){}vista("cro");CS=c;pintaCro();scrol
 document.getElementById("blLogo").onclick=()=>irCro("");
 document.querySelectorAll(".raxIco").forEach(i=>i.onclick=()=>irCro("raxxla"));
 // v2.39: enlace fijo al buscador: escribe «BUSCADOR» letra a letra, 5 s con el cursor parpadeando, se borra y vuelta a empezar
-document.querySelectorAll(".busIco").forEach(b=>b.onclick=()=>{irCro("");const i=document.getElementById("busQ");if(i){i.scrollIntoView({block:"center"});i.focus({preventScroll:true})}});
+document.querySelectorAll(".busIco").forEach(b=>b.onclick=()=>busAbre());   // v2.42: pantalla completa
 (function busAnima(){const P="BUSCADOR",T=[...document.querySelectorAll(".busIco")],pon=(t,c)=>T.forEach(b=>{b.querySelector("b").textContent=t;b.querySelector("i").classList.toggle("off",!c)});
   if(!T.length)return;if(matchMedia("(prefers-reduced-motion:reduce)").matches){pon(P,true);return}
   let n=0,paso=0;const ciclo=()=>{if(n<P.length){n++;pon(P.slice(0,n),true);return setTimeout(ciclo,170)}
