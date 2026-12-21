@@ -1,4 +1,4 @@
-// alm.js v12 (v2.31: ⬇ Descargas y 🔗 Enlaces, con 📎 subir archivo) · v11 (v2.28: 🧾 qué contestó la IA en cada búsqueda) · v10 (v2.27: fichas actualizadas y marcas 🆕/🔄, 🔎 buscar ahora, por lote) · v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v13 (v2.33: 📡 parte semanal de la sonda: interruptor y vista previa) · v12 (v2.31: ⬇ Descargas y 🔗 Enlaces, con 📎 subir archivo) · v11 (v2.28: 🧾 qué contestó la IA en cada búsqueda) · v10 (v2.27: fichas actualizadas y marcas 🆕/🔄, 🔎 buscar ahora, por lote) · v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -413,7 +413,8 @@ function pintaBit() {
 const AJUSTES = {nom: "⚙ Ajustes", tipo: "aj", ayuda: "Interruptores generales: apagar un apartado entero sin tocar su contenido. Nada cambia hasta «Guardar ajustes»."};
 const AJL = [["anuncios", "📢 Anuncios en el informe de la IA"], ["bitacora", "📖 Bitácora en La Crónica"], ["llamada", "📜 Cartel LLAMADA A FILAS"],
   ["comunicados", "📌 Comunicados del almirante (bandos)"], ["operaciones", "🛡 Operaciones propias (si se apaga, ninguna se aplica)"],
-  ["flash", "🚨 SITREP FLASH automático de la IA"], ["nueva_version", "🛰 Aviso de nueva versión (satélite)"], ["discord_parte", "💬 Publicar el parte de la IA en Discord"], ["raxxla_red", "🛰 Archivo de la red en «¿Dónde está RAXXLA?» (🔒 secreto: apagado = solo en el Almirantazgo)"]];
+  ["flash", "🚨 SITREP FLASH automático de la IA"], ["nueva_version", "🛰 Aviso de nueva versión (satélite)"], ["discord_parte", "💬 Publicar el parte de la IA en Discord"], ["raxxla_red", "🛰 Archivo de la red en «¿Dónde está RAXXLA?» (🔒 secreto: apagado = solo en el Almirantazgo)"],
+  ["parte_sonda", "📡 Parte semanal de la sonda en «¿Dónde está RAXXLA?» (público; apagado = solo en el Almirantazgo)"]];
 let AJS = null;
 // v1.83: espacio en GitHub (solo lectura, sin tokens de IA)
 let GHE = null;
@@ -556,6 +557,7 @@ ${U.length ? `<details><summary class="sub">Últimas búsquedas (${U.length})</s
 ${e.lote ? `<div class="almMsg" style="margin:8px 0 0">⏳ Hay una búsqueda por lote en marcha desde las ${e_(new Date(e.lote.t * 1000).toLocaleTimeString("es-ES", {hour: "2-digit", minute: "2-digit"}))} (${e_(e.lote.c && e.lote.c.modelo || "")}). Se recoge sola en cuanto Anthropic la termine, normalmente en menos de 1 h; mientras tanto no se puede lanzar otra.</div>` : ""}
 ${RB.ya ? `<div class="almMsg" style="margin:8px 0 0">${RB.ya == "enviando" ? "⏳ Enviando la orden a GitHub…" : RB.ya == "en curso" ? (RB.yaLote == "si" ? "⏳ Orden recibida: preparando el lote (1 minuto)…" : "⏳ Orden recibida: la IA está buscando (suele tardar 2–5 minutos). Puedes cerrar esta pantalla.") : RB.ya == "lote" ? "📨 Lote enviado. Anthropic lo hace cuando puede (normalmente en menos de 1 h) y se recoge solo; vuelve más tarde." : RB.ya == "hecho" ? "✅ Búsqueda terminada. Abajo tienes las fichas y arriba lo que ha costado." : "⚠ " + e_(RB.ya)}</div>` : ""}
 ${rbDetHTML()}
+${typeof sondaHTML == "function" && SONDA.length ? `<details class="rbDet"><summary>📡 <b>Parte semanal de la sonda</b> · así se ve en la web ${AJ.parte_sonda === true ? "(🟢 publicado)" : "(🔒 apagado en ⚙ Ajustes: solo lo ves tú)"}</summary><div style="padding:8px 0">${sondaHTML(true)}</div></details>` : ""}
 ${tok() ? `<p class="sub">Una búsqueda a petición no mira el tope del mes, pero cuenta en el gasto. No cambia los días de la búsqueda automática.</p>` : `<p class="sub">Para cambiar los parámetros o buscar a petición hace falta el token (con «Actions: Read and write» en cdsn-datos, como el 📡 Parte).</p>`}</div>`;
 }
 function rbDetHTML() {   // v2.28: qué contestó la IA en cada búsqueda

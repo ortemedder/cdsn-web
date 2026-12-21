@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.32";
+const VERSION="v2.33";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.33","21/12/2026",["📓 Las pestañas de la bitácora de MK1 EL PADRINO ya caben enteras en pantallas estrechas"]],
  ["v2.32","21/12/2026",["🛠 Almirantazgo: retoque en la pestaña 🌀 Raxxla"]],
  ["v2.31","20/12/2026",["⬇ Nuevas pestañas Descargas y 🔗 Enlaces (en el menú ☰, apartado 📦 RECURSOS): archivos y webs útiles que sube el almirante"]],
  ["v2.30","20/12/2026",["🐢 El teletipo de la portada corre más despacio, para que se lean bien los titulares"]],
@@ -531,6 +532,7 @@ async function carga2(){
       cargaParte().catch(()=>{}),  // v1.28: parte del dia (IA)
       T(RAXEX_URL,t=>{RAXEX=t.split("\n").map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")).map(l=>new RegExp("^"+l.replace(/[.+?^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*")+"$","i"))}),
       T("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/raxxla_red.txt",t=>{RED=redLee(t)}),   // v2.25
+      J("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/raxxla_parte.json",j=>{SONDA=(j&&j.partes)||[]}),   // v2.33
       ...PAD_SEC.map(([k,,f])=>T("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/"+f,t=>{PADRINO[k]=padLee(t)})),
       T(FIJA_URL,t=>{   // las lineas con # no salen; --- separa noticias
         FIJA=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
@@ -1981,7 +1983,7 @@ function raxRojo(){const L=(((D&&D.raxxla)||{}).lista||[]).filter(raxVale),R=L.f
 function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).sort((a,b)=>(b.t||0)-(a.t||0));
   let h=`<div class="rax"><div class="raxT">🌀 ¿DÓNDE ESTÁ RAXXLA?</div><div class="raxD">${AV("MK1 EL PADRINO",44)}<i>Sección en honor a <b>CMDR MK1 EL PADRINO</b> y su búsqueda de la verdad.</i></div>${padBoton()}
   <div class="raxQ"><b>¿Existe de verdad?</b> Raxxla es la leyenda más antigua de la galaxia. Desde la novela <i>The Dark Wheel</i> (1984), los pilotos la buscan: un mundo oculto, la entrada a algo más grande, quizá ligado a la Rueda Oscura. Frontier nunca ha dicho si existe. Nadie la ha encontrado… o nadie lo ha contado.</div>
-  <div class="raxQ">Nuestro escucha atiende día y noche la red de datos de la galaxia. Cuando algo pronuncia su nombre —o el de la <b>Rueda Oscura</b>, <b>Omphalos</b> o <b>Soontill</b>—, lo anotamos aquí. Son <b>descodificaciones</b>: nombres de portanaves, señales o lugares que contienen esas palabras.</div>`;
+  <div class="raxQ">Nuestro escucha atiende día y noche la red de datos de la galaxia. Cuando algo pronuncia su nombre —o el de la <b>Rueda Oscura</b>, <b>Omphalos</b> o <b>Soontill</b>—, lo anotamos aquí. Son <b>descodificaciones</b>: nombres de portanaves, señales o lugares que contienen esas palabras.</div>${sondaHTML()}`;
   if(!L.length)return h+`<div class="raxV">📡 Sin interceptaciones todavía. Seguimos escuchando.</div>${raxPie()}</div>`;
   const t7=now()-7*86400,S7=L.filter(x=>(x.t||0)>t7&&x.pos);
   h+=`<div class="raxK">📓 CUADERNO DE INTERCEPTACIONES · ${R.n??L.length} desde que escuchamos · ${R.sem??L.filter(x=>(x.t||0)>t7).length} esta semana</div>`;
@@ -2006,6 +2008,29 @@ function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).
   if(S7.length){const c=[0,1,2].map(k=>S7.reduce((a,x)=>a+x.pos[k],0)/S7.length),m=raxCerca(c);
     h+=`<div class="raxK">🧭 TRIANGULACIÓN DE LA SEMANA</div><div class="raxQ">Centro de los ecos: a ${c1(Math.hypot(...c))} al de Sol${m?`, a ${c1(m.d)} al de ${esc(m.s.sys)}`:""}. Calculado con ${S7.length} ${S7.length==1?"interceptación":"interceptaciones"}.<br><i>Conclusión del Almirantazgo: Raxxla sigue sin aparecer. Seguimos escuchando.</i></div>`}
   return h+redHTML()+raxPie()+`</div>`}
+// v2.33: 📡 PARTE SEMANAL DE LA SONDA (público con «parte_sonda» en ⚙ Ajustes): lo escribe la IA tras cada búsqueda en la red
+// (raxxla_parte.json en cdsn-datos). Sin costes ni nada técnico. El último, abierto; los anteriores, plegados.
+let SONDA=[];
+const sondaVer=()=>AJ.parte_sonda===true;   // estricto, como el archivo de la red
+const SD_NIV=["","Silencio en todas las frecuencias","Eco débil","Señal intermitente","Señal fuerte","¡Contacto!"];
+const SD_MES=["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
+function sdFechas(p){const f=s=>{const[a,m,d]=String(s||"").split("-").map(Number);return a?{a:a+1286,m:SD_MES[m-1],d}:null},A=f(p.desde),B=f(p.hasta);
+  if(!B)return"";if(!A)return`${B.d} ${B.m} ${B.a}`;return A.m==B.m&&A.a==B.a?`DEL ${A.d} AL ${B.d} ${B.m} ${B.a}`:`DEL ${A.d} ${A.m} AL ${B.d} ${B.m} ${B.a}`}
+function sdCuerpo(p){const ng=typeof negritas=="function"?negritas:esc,n=Math.max(1,Math.min(5,+p.nivel||1)),li=(L,i)=>L.map(x=>`<li>${ng(x)}</li>`).join("");
+  const fila=(ico,tit,cuerpo)=>cuerpo?`<div class="sdL"><span class="sdI">${ico}</span><div><div class="sdK">${tit}</div>${cuerpo}</div></div>`:"";
+  const ex=[...(p.nuevas||[]).map(t=>`<li>🆕 ${ng(t)}</li>`),...(p.actualizadas||[]).map(t=>`<li>🔄 ${ng(t)}</li>`)].join("");
+  return fila("🛰️","Frecuencias barridas",(p.frecuencias||[]).length?`<div class="sdFr">${p.frecuencias.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:"")
+    +fila("🔭","Señal principal",p.senal?`<p>${ng(p.senal)}</p>`:"")
+    +fila("🧭","Pistas abiertas",(p.abiertas||[]).length?`<ul>${li(p.abiertas)}</ul>`:"")
+    +fila("🗝️","Pistas cerradas",(p.cerradas||[]).length?`<ul>${li(p.cerradas)}</ul>`:"")
+    +fila("📜","Expedientes del archivo",ex?`<ul class="sdEx">${ex}</ul>`:"")
+    +(p.frase?`<div class="sdPa">${AV("MK1 EL PADRINO",38)}<div><i>«${esc(p.frase)}»</i><span>— MK1 EL PADRINO</span></div></div>`:"")
+    +`<div class="sdNv"><span class="sdK">Nivel de señal</span><span class="sdBar" title="${n} de 5">${"▮".repeat(n)}<s>${"▮".repeat(5-n)}</s></span><span>${SD_NIV[n]}</span></div>`
+    +`<div class="sdFin">— fin de la transmisión —</div>`}
+function sdCab(p){return`<div class="sdSel">EXP. RX-${String(p.n||0).padStart(3,"0")}<br>CLASIFICACIÓN: ABIERTA</div><div class="sdT">📡 PARTE SEMANAL DE LA SONDA</div>
+  <div class="sdS">TRANSMISIÓN N.º ${String(p.n||0).padStart(3,"0")} · ${sdFechas(p)}</div><div class="sdFil">✦ ⋆ ✧ ⋆ ✦</div>`}
+function sondaHTML(forzar){if(!(forzar||sondaVer())||!SONDA.length)return"";const[u,...v]=SONDA;
+  return`<section class="sonda"><div class="sdP">${sdCab(u)}${sdCuerpo(u)}</div>${v.length?`<details class="sdH"><summary>🗄 Transmisiones anteriores · ${v.length}</summary>${v.map(p=>`<details class="sdO"><summary>N.º ${String(p.n||0).padStart(3,"0")} · ${sdFechas(p)} · ${"▮".repeat(Math.max(1,Math.min(5,+p.nivel||1)))}</summary><div class="sdP">${sdCab(p)}${sdCuerpo(p)}</div></details>`).join("")}</details>`:""}</section>`}
 // v2.21/v2.22: BITÁCORA DE MK1 EL PADRINO: botón con su retrato y, al abrirla, 4 secciones (dossier, sistemas, hipótesis, espectrogramas con imágenes y audios)
 const PAD_MEDIA="";
 // v2.25: 🛰 ARCHIVO DE LA RED (🔒 secreto, en preparación): lo que Claude encuentra en la red sobre Raxxla (raxxla_red.txt en cdsn-datos).
