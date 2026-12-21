@@ -370,6 +370,15 @@ mark.bfMk{background:#ffff55!important;color:#0000aa!important;text-shadow:none}
 .bfK{padding:6px 10px 10px;background:#000088;margin:0;flex:none}
 body.busOn{overflow:hidden}
 .busLz{cursor:pointer}
+#bfV{flex:1;overflow:auto;padding:0 10px 12px;-webkit-overflow-scrolling:touch}
+#bfR[hidden],#bfV[hidden]{display:none}
+.bfBar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.bfBar button{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 10px;font:700 13px 'Courier New',ui-monospace,monospace;color:#0000aa;text-shadow:none;background:#ffff55}
+.bfBar .bfVer{background:#55ffff}
+.bfBar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.busVisto{outline:3px solid #ffd60a;outline-offset:3px;border-radius:6px;animation:busVi .9s ease-in-out 3}
+@keyframes busVi{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.busVisto{animation:none}}
 .busCur{animation:busParp 1s steps(1) infinite}
 @keyframes busParp{50%{opacity:0}}
 .sdMas{margin-top:10px;text-align:center;font:13px system-ui,sans-serif;color:#7a3a10;text-decoration:underline;cursor:pointer}

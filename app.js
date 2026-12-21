@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.42";
+const VERSION="v2.43";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.43","21/12/2026",["◄ En el buscador, al abrir un resultado: «Volver a la lista» (también ESC y atrás) y «Ver en La Crónica», que te lleva a esa noticia en su sitio"]],
  ["v2.42","21/12/2026",["💾 El buscador se abre a pantalla completa, con los resultados en la misma pantalla azul (toca una línea para leerla entera)"]],
  ["v2.41","21/12/2026",["💾 El buscador también busca en los SITREP de la IA y en el tablón de anuncios"]],
  ["v2.40","21/12/2026",["💾 El buscador también encuentra los comunicados del almirante y las entradas de la bitácora"]],
@@ -1410,6 +1411,32 @@ function busCom(){const q=busNorm(BUS_Q.trim());if(!q)return 0;return FIJA.filte
 // Tocar una línea la abre entera ahí mismo. F10, [X] o ESC cierran y la web queda como estaba.
 const busLanza=()=>`<div class="busM busLz" role="button" tabindex="0" aria-label="Abrir el buscador de La Crónica"><div class="busP"><span class="busY">1.CRONICA:&gt; BUSCAR</span><span class="busCur">▌</span> <span class="busD">· toca para abrir la hemeroteca</span></div></div>`;
 let BUS_R=[];   // resultados de la última búsqueda (para abrirlos al tocar)
+// v2.43: al tocar una línea se ve SOLO esa, con «◄ VOLVER A LA LISTA» (también ESC y el botón atrás del móvil)
+// y «▤ VER EN LA CRÓNICA», que cierra el azul y lleva a esa noticia en su sitio de la web, marcada un momento.
+let BUS_V=null;
+const BUS_ARCH={n:"NOTICIAS.NOT",s:"SITREP.LOG",c:"COMUNICA.TXT",t:"TABLON.DAT",b:"BITACORA.LOG"};
+const bfBar=`<div class="bfBar"><button type="button" class="bfVol">◄ VOLVER A LA LISTA</button><button type="button" class="bfVer">▤ VER EN LA CRÓNICA</button></div>`;
+function busVer(i){const r=BUS_R[i];if(!r)return;const R=document.getElementById("bfR"),V=document.getElementById("bfV");
+  BUS_V={i,sc:R.scrollTop};V.innerHTML=bfBar+`<div class="bfDet">${busDet(r)}</div>`+bfBar;busMarca(V.querySelector(".bfDet"));
+  R.hidden=true;V.hidden=false;V.scrollTop=0;document.querySelector("#busFS .bfTop span").textContent=`HEMEROTECA › ${BUS_ARCH[r.k]||""}${/\d/.test(r.f||"")?" › "+r.f:""}`;
+  try{history.pushState({bfV:1},"")}catch(e){}V.querySelector(".bfVol").focus({preventScroll:true})}
+function busVolver(){if(!BUS_V)return;const R=document.getElementById("bfR"),V=document.getElementById("bfV"),i=BUS_V.i;
+  V.hidden=true;V.innerHTML="";R.hidden=false;R.scrollTop=BUS_V.sc;BUS_V=null;document.querySelector("#busFS .bfTop span").textContent="HEMEROTECA DE LA CRÓNICA";
+  R.querySelector(`.bfL[data-bk="${i}"]`)?.focus({preventScroll:true})}
+const busAtras=()=>{if(history.state&&history.state.bfV)history.back();else busVolver()};
+addEventListener("popstate",()=>{if(BUS_V)busVolver()});
+function busIr(r){const tx=s=>busNorm(sinMarcas(String(s||"")).replace(/\[\[|\]\]/g,"").replace(/\s+/g," ").trim()).slice(0,40);
+  const busca=(sel,t)=>{const n=tx(t);return n?[...document.querySelectorAll(sel)].find(e=>busNorm(e.textContent.replace(/\s+/g," ")).includes(n)):null};
+  let el=null;busCierra();
+  if(r.k=="n"){CRO_TODO=true;irCro(SECS.some(s=>s[0]==r.n[2])?r.n[2]:"");el=busca("#vCro .cron",r.n[1])}
+  else if(r.k=="s"){irCro("");const H=parteHoy();
+    if(H&&H.f==r.p.fecha)el=busca("#vCro .fija.intel, #vCro .sitam",r.p.titular)||document.querySelector("#vCro .fija.intel");
+    if(!el){const d=document.createElement("div");d.className="fija intel";d.innerHTML=`<div class="intelK"><span>🗄 SITREP DE ARCHIVO · ${esc(bfD(r.p.fecha))}</span></div>`+parteCuerpo(r.p);
+      const a=document.querySelector("#vCro .fija.intel");a?a.before(d):document.getElementById("vCro").prepend(d);el=d}}
+  else if(r.k=="c"){irCro("");el=busca("#vCro .bando, #vCro .hemeI",r.c.t);el?.querySelector("details")?.setAttribute("open","")}
+  else if(r.k=="t"){irCro("tablon");el=busca("#vCro .anunc, #vCro .tabH, #vCro [data-an]",(ANUN[r.i]||{}).t)}
+  else if(r.k=="b"){irCro("bitacora");el=busca("#vCro .bz",r.e.titulo||r.e.texto)}
+  if(!el)return;setTimeout(()=>{el.style.scrollMarginTop="70px";el.scrollIntoView({block:el.offsetHeight>innerHeight*.7?"start":"center"});el.classList.remove("busVisto");void el.offsetWidth;el.classList.add("busVisto");setTimeout(()=>el.classList.remove("busVisto"),3500)},60)}
 function busNot(){return[...(D.noticias||[]),...EXTRA].filter(n=>n[2]!="escucha"&&raxNotVale(n)).sort((a,b)=>b[0]-a[0])}
 function busMk(s){const q=busNorm(BUS_Q.trim()),t=sinMarcas(String(s||"")).replace(/\[\[|\]\]/g,"");if(!q)return esc(t);const n=busNorm(t);
   if(n.length!=t.length)return esc(t);let o="",a=0;for(let k=n.indexOf(q);k>=0;k=n.indexOf(q,a)){o+=esc(t.slice(a,k))+`<mark class="bfMk">${esc(t.slice(k,k+q.length))}</mark>`;a=k+q.length}return o+esc(t.slice(a))}
@@ -1421,7 +1448,7 @@ function busPinta(){const o=document.getElementById("busFS");if(!o||o.hidden)ret
   const N=busFiltra(busNot()),S=qn?busSit().filter(p=>BUS_F!="hoy"||p.fecha==new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})):[],
     C=qn?[...FIJA.map(([t])=>({t,x:"",f:"📌"})),...((D&&D.hemeroteca)||[]).map(x=>({t:x.tit,x:x.txt||"",f:new Date(x.desde*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}).replace("/",".")}))].filter(c=>busNorm(c.t+" "+c.x).includes(qn)):[],
     T=qn?busTab():[],B=qn?busBit():[];
-  BUS_R=[];const ln=(fch,tit,extra,det)=>{BUS_R.push(det);return`<div class="bfL" data-bk="${BUS_R.length-1}" role="button" tabindex="0"><span class="bfFe">${fch}</span><span>${tit}${extra||""}</span></div>`};
+  BUS_R=[];const ln=(fch,tit,extra,det)=>{det.f=String(fch).replace(/<[^>]*>/g,"").split(" ")[0];BUS_R.push(det);return`<div class="bfL" data-bk="${BUS_R.length-1}" role="button" tabindex="0"><span class="bfFe">${fch}</span><span>${tit}${extra||""}</span></div>`};
   const sec=(nom,L)=>L.length?`<div class="bfH">── ${nom} ${"─".repeat(Math.max(2,20-nom.length))} ${L.length}</div>`+L.join(""):"";
   const tot=N.length+S.length+C.length+T.length+B.length,fn=(BUS_FK.find(f=>f[2]==BUS_F)||[])[1];
   document.getElementById("bfE").innerHTML=(!on?`<div class="busD">Escribe un sistema, una facción o un CMDR.</div>`
@@ -1437,23 +1464,23 @@ function busPinta(){const o=document.getElementById("busFS");if(!o||o.hidden)ret
 function busDet(r){const ng=negritas;if(r.k=="n")return`<div>${ng(r.n[1])}</div>${r.n[5]?`<div class="bfT2">${ng(r.n[5]).replace(/\n/g,"<br>")}</div>`:""}`;
   if(r.k=="s")return parteCuerpo(r.p);if(r.k=="c")return`<div><b>${ng(r.c.t)}</b></div>${r.c.x?`<div class="bfT2">${ng(r.c.x).replace(/\n/g,"<br>")}</div>`:""}`;
   if(r.k=="t")return anuncioHTML([{...ANUN[r.i],img:""}],0);if(r.k=="b")return`<div><b>${ng(r.e.titulo||"")}</b>${r.e.sistema?` · ${esc(r.e.sistema)}`:""}</div><div class="bfT2">${ng(r.e.texto||"").replace(/\n/g,"<br>")}</div>`;return""}
-function busTecla(c){if(c=="salir")return busCierra();if(c=="ayuda")BUS_AYUDA=!BUS_AYUDA;else BUS_F=BUS_F==c?"":c;busPinta();document.getElementById("busQ")?.focus({preventScroll:true})}
+function busTecla(c){if(c=="salir")return busCierra();if(BUS_V)busAtras();if(c=="ayuda")BUS_AYUDA=!BUS_AYUDA;else BUS_F=BUS_F==c?"":c;busPinta();document.getElementById("busQ")?.focus({preventScroll:true})}
 function busAbre(){let o=document.getElementById("busFS");
   if(!o){o=document.createElement("div");o.id="busFS";o.setAttribute("role","dialog");o.setAttribute("aria-label","Buscador de La Crónica");
     o.innerHTML=`<div class="bfTop"><span>HEMEROTECA DE LA CRÓNICA</span><button type="button" class="bfX" aria-label="Cerrar el buscador">[X]</button></div>
 <div class="bfC"><div class="busD">Amiga OS 3.1 · 2 MB CHIP RAM · NOTICIAS.NOT</div><label class="busL"><span class="busY">1.CRONICA:&gt;</span> <span class="busY">BUSCAR</span><input id="busQ" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar en La Crónica"></label><div id="bfE"></div></div>
-<div id="bfR"></div><div class="busK bfK">${BUS_FK.map(([k,n,c])=>`<button type="button" data-fk="${c}"><b>${k}</b>${n}</button>`).join("")}</div>`;
+<div id="bfR"></div><div id="bfV" hidden></div><div class="busK bfK">${BUS_FK.map(([k,n,c])=>`<button type="button" data-fk="${c}"><b>${k}</b>${n}</button>`).join("")}</div>`;
     document.body.appendChild(o);const i=o.querySelector("#busQ");
-    i.oninput=()=>{BUS_Q=i.value;busPinta()};
+    i.oninput=()=>{if(BUS_V)busAtras();BUS_Q=i.value;busPinta()};
     i.onkeydown=e=>{const k=BUS_FK.find(f=>f[0]==e.key);if(k){e.preventDefault();busTecla(k[2]);return}
       if(e.key=="Enter"){e.preventDefault();const m={ayuda:"ayuda",help:"ayuda",hoy:"hoy",semana:"sem",guerras:"gue",guerra:"gue",salir:"salir",cls:"salir",exit:"salir"}[busNorm(i.value.trim())];
         if(m){i.value="";BUS_Q="";busTecla(m);return}i.blur()}};
     o.onclick=e=>{if(e.target.closest(".bfX"))return busCierra();const f=e.target.closest("[data-fk]");if(f)return busTecla(f.dataset.fk);
-      const l=e.target.closest(".bfL");if(l){const s=l.nextElementSibling;if(s&&s.classList.contains("bfDet")){s.remove();l.classList.remove("ab");return}
-        const d=document.createElement("div");d.className="bfDet";d.innerHTML=busDet(BUS_R[+l.dataset.bk]||{});busMarca(d);l.after(d);l.classList.add("ab")}};
-    o.onkeydown=e=>{if(e.key=="Escape"){e.preventDefault();busCierra()}else if(e.key=="Enter"&&e.target.classList.contains("bfL")){e.preventDefault();e.target.click()}}}
+      if(e.target.closest(".bfVol"))return busAtras();if(e.target.closest(".bfVer")){const r=BUS_V&&BUS_R[BUS_V.i];if(r)busIr(r);return}
+      const l=e.target.closest(".bfL");if(l)busVer(+l.dataset.bk)};
+    o.onkeydown=e=>{if(e.key=="Escape"){e.preventDefault();BUS_V?busAtras():busCierra()}else if(e.key=="Enter"&&e.target.classList.contains("bfL")){e.preventDefault();e.target.click()}}}
   o.hidden=false;document.body.classList.add("busOn");const i=o.querySelector("#busQ");i.value=BUS_Q;busPinta();setTimeout(()=>i.focus({preventScroll:true}),30)}
-function busCierra(){const o=document.getElementById("busFS");if(o)o.hidden=true;document.body.classList.remove("busOn");BUS_Q="";BUS_F="";BUS_AYUDA=false}
+function busCierra(){if(BUS_V){const v=history.state&&history.state.bfV;busVolver();if(v)history.back()}const o=document.getElementById("busFS");if(o)o.hidden=true;document.body.classList.remove("busOn");BUS_Q="";BUS_F="";BUS_AYUDA=false}
 function busMarca(v){const q=busNorm(BUS_Q.trim());if(!q)return;
   const W=document.createTreeWalker(v,NodeFilter.SHOW_TEXT),T=[];while(W.nextNode())T.push(W.currentNode);
   for(const t of T){const n=busNorm(t.data);let k=n.indexOf(q);if(k<0||n.length!=t.data.length)continue;
