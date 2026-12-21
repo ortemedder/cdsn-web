@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.38";
+const VERSION="v2.39";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.39","21/12/2026",["💾 Arriba, junto al símbolo de RAXXLA, un acceso directo al buscador de La Crónica (BUSCADOR)"]],
  ["v2.38","21/12/2026",["💾 Buscador retro en La Crónica: pantalla azul «Amiga OS» para buscar en las noticias (sistemas, facciones, CMDR) con la palabra resaltada"]],
  ["v2.37","21/12/2026",["📡 El último parte semanal de la sonda sale cada día en la portada, después del SITREP"]],
  ["v2.36","21/12/2026",["🛠 La barra de ◆ Bastiones ya no se monta sobre el anuncio de la columna"]],
@@ -1902,6 +1903,14 @@ document.getElementById("logoCro").onclick=()=>{vista("cro");scrollTo(0,0)};
 const irCro=c=>{try{menuAbre(false)}catch(e){}vista("cro");CS=c;pintaCro();scrollTo(0,0)};
 document.getElementById("blLogo").onclick=()=>irCro("");
 document.querySelectorAll(".raxIco").forEach(i=>i.onclick=()=>irCro("raxxla"));
+// v2.39: enlace fijo al buscador: escribe «BUSCADOR» letra a letra, 5 s con el cursor parpadeando, se borra y vuelta a empezar
+document.querySelectorAll(".busIco").forEach(b=>b.onclick=()=>{irCro("");const i=document.getElementById("busQ");if(i){i.scrollIntoView({block:"center"});i.focus({preventScroll:true})}});
+(function busAnima(){const P="BUSCADOR",T=[...document.querySelectorAll(".busIco")],pon=(t,c)=>T.forEach(b=>{b.querySelector("b").textContent=t;b.querySelector("i").classList.toggle("off",!c)});
+  if(!T.length)return;if(matchMedia("(prefers-reduced-motion:reduce)").matches){pon(P,true);return}
+  let n=0,paso=0;const ciclo=()=>{if(n<P.length){n++;pon(P.slice(0,n),true);return setTimeout(ciclo,170)}
+    if(paso<10){pon(P,paso%2==1);paso++;return setTimeout(ciclo,500)}
+    n=0;paso=0;pon("",true);setTimeout(()=>{pon("",false);setTimeout(ciclo,500)},500)};
+  pon("",true);setTimeout(ciclo,800)})();
 setInterval(()=>{if(!document.hidden)cargaParte().then(botonCro)},10*60e3);setTimeout(()=>{cargaParte().then(botonCro)},4000);
 // ---------- v1.28: Parte del dia (IA, cronica_ia.json de cdsn-datos; lo escribe tools/cronica.py a las 15:00) ----------
 const PARTE_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/cronica_ia.json";
