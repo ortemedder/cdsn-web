@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.35";
+const VERSION="v2.36";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.36","21/12/2026",["🛠 La barra de ◆ Bastiones ya no se monta sobre el anuncio de la columna"]],
  ["v2.35","21/12/2026",["🧹 La cinta de la portada ya no repite falsas anomalías de RAXXLA (los cuerpos del sistema Soontill)"]],
  ["v2.34","21/12/2026",["🟢 Nuevo símbolo verde arriba: te lleva a «¿Dónde está RAXXLA?»","🛡 Al tocar el escudo de La Crónica vuelves a su portada"]],
  ["v2.33","21/12/2026",["📓 Las pestañas de la bitácora de MK1 EL PADRINO ya caben enteras en pantallas estrechas"]],
