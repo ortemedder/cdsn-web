@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.33";
+const VERSION="v2.34";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.34","21/12/2026",["🛠 La barra de ◆ Bastiones ya no se monta sobre el anuncio de la columna"]],
  ["v2.33","21/12/2026",["📓 Las pestañas de la bitácora de MK1 EL PADRINO ya caben enteras en pantallas estrechas"]],
  ["v2.32","21/12/2026",["🛠 Almirantazgo: retoque en la pestaña 🌀 Raxxla"]],
  ["v2.31","20/12/2026",["⬇ Nuevas pestañas Descargas y 🔗 Enlaces (en el menú ☰, apartado 📦 RECURSOS): archivos y webs útiles que sube el almirante"]],
