@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.39";
+const VERSION="v2.40";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.40","21/12/2026",["💾 El buscador también encuentra los comunicados del almirante y las entradas de la bitácora"]],
  ["v2.39","21/12/2026",["💾 Arriba, junto al símbolo de RAXXLA, un acceso directo al buscador de La Crónica (BUSCADOR)"]],
  ["v2.38","21/12/2026",["💾 Buscador retro en La Crónica: pantalla azul «Amiga OS» para buscar en las noticias (sistemas, facciones, CMDR) con la palabra resaltada"]],
  ["v2.37","21/12/2026",["📡 El último parte semanal de la sonda sale cada día en la portada, después del SITREP"]],
@@ -1380,6 +1381,7 @@ function pintaCro(){
       const k_=tipoNot(n),gr=["guerra","elecciones","retirada","llega","vecindario"].includes(k_),di=gr?datosImg(n,260):"",ac=gr||k_=="resumen"?accion(n):"";
       h+=`<div class="cron s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span></div>`}
     h+=`</div>`}
+  if(bq&&BUS_Q.trim()){const B=busBit();if(B.length)h+=`<div class="hemeT" style="margin-top:14px">BITÁCORA · ${B.length} ${B.length==1?"entrada":"entradas"}</div><div class="bitL busB">${B.map(e=>bitPanel(e,false)).join("")}</div>`}   // v2.40
   if(viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
   h+=hemeroteca();
   v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">${bq?"Resultados de la búsqueda · F10 o SALIR para volver":"Noticias de los 3 últimos días"} · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;teleVel(v);busMarca(v);busEnlaza(v);
@@ -1394,12 +1396,15 @@ const busNorm=s=>String(s||"").replace(/\*\*/g,"").normalize("NFD").replace(/[\u
 const busActivo=()=>!!(BUS_Q.trim()||BUS_F);
 function busFiltra(L){const q=busNorm(BUS_Q.trim()),hoy=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),t7=now()-7*86400;
   return L.filter(n=>(!q||busNorm(n[1]+" "+(n[5]||"")).includes(q))&&(BUS_F!="hoy"||new Date(n[0]*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})==hoy)&&(BUS_F!="sem"||n[0]>=t7)&&(BUS_F!="gue"||n[2]=="conflictos"))}
-function busHTML(L){const on=busActivo(),q=BUS_Q.trim(),ant=L.length?diaTit(L[L.length-1][0]):"",fn=(BUS_FK.find(f=>f[2]==BUS_F)||[])[1];
+// v2.40: también busca en los comunicados del almirante (fijados y hemeroteca) y en la bitácora, no solo en las noticias
+function busBit(){const q=busNorm(BUS_Q.trim());return q?BIT.filter(e=>busNorm([e.titulo,e.texto,e.sistema,e.quien].join(" ")).includes(q)):[]}
+function busCom(){const q=busNorm(BUS_Q.trim());if(!q)return 0;return FIJA.filter(([t])=>busNorm(t).includes(q)).length+((D&&D.hemeroteca)||[]).filter(x=>busNorm(x.tit+" "+(x.txt||"")).includes(q)).length}
+function busHTML(L){const on=busActivo(),q=BUS_Q.trim(),ant=L.length?diaTit(L[L.length-1][0]):"",fn=(BUS_FK.find(f=>f[2]==BUS_F)||[])[1],nc=busCom(),nb=busBit().length;
   const est=!on?`<div class="busD">Escribe un sistema, una facción o un CMDR y pulsa INTRO.</div>`
-    :`<div>Leyendo sector 300/300 ......... <b class="busOk">OK</b></div>`+(L.length?`<div><b>${L.length}</b> ${L.length==1?"registro":"registros"}${fn?` · filtro ${esc(fn.toUpperCase())}`:""} · el más antiguo: <b>${esc(ant.toUpperCase())}</b></div>`:`<div class="busNo">Archivo no encontrado${q?`: «${esc(q.toUpperCase())}»`:""}. Prueba otra palabra.</div>`);
+    :`<div>Leyendo sector 300/300 ......... <b class="busOk">OK</b></div>`+(L.length||nc||nb?`<div><b>${L.length}</b> ${L.length==1?"noticia":"noticias"}${nc?` · <b>${nc}</b> ${nc==1?"comunicado":"comunicados"}`:""}${nb?` · <b>${nb}</b> en la bitácora`:""}${fn?` · filtro ${esc(fn.toUpperCase())}`:""}${L.length?` · la más antigua: <b>${esc(ant.toUpperCase())}</b>`:""}</div>${(nc||nb)&&L.length<3?`<div class="busD">Los comunicados y la bitácora salen más abajo ↓</div>`:""}`:`<div class="busNo">Archivo no encontrado${q?`: «${esc(q.toUpperCase())}»`:""}. Prueba otra palabra.</div>`);
   return`<div class="busM"><div class="busP"><div class="busR">╔══ HEMEROTECA DE LA CRÓNICA ══╗</div><div class="busD">Amiga OS 3.1 · 2 MB CHIP RAM · NOTICIAS.NOT</div>
   <label class="busL"><span class="busY">1.CRONICA:&gt;</span> <span class="busY">BUSCAR</span><input id="busQ" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar en las noticias de La Crónica" value="${esc(BUS_Q)}"></label>
-  ${est}${BUS_AYUDA?`<div class="busD">AYUDA: escribe una palabra (sin tildes también vale). Teclas: F3 solo hoy · F5 última semana · F7 guerras · F10 salir. Busca también dentro de «ver resumen». Solo las últimas 300 noticias.</div>`:""}
+  ${est}${BUS_AYUDA?`<div class="busD">AYUDA: escribe una palabra (sin tildes también vale). Teclas: F3 solo hoy · F5 última semana · F7 guerras · F10 salir. Busca en las noticias (también dentro de «ver resumen»), en los comunicados del almirante y en la bitácora. De noticias, solo las últimas 300.</div>`:""}
   <div class="busR">╚═══════════════════════════════╝</div>
   <div class="busK">${BUS_FK.map(([k,n,c])=>`<button type="button" data-fk="${c}" class="${BUS_F==c||(c=="ayuda"&&BUS_AYUDA)?"on":""}"><b>${k}</b>${n}</button>`).join("")}</div></div></div>`}
 function busTecla(c){if(c=="ayuda")BUS_AYUDA=!BUS_AYUDA;else if(c=="salir"){BUS_Q="";BUS_F="";BUS_AYUDA=false}else BUS_F=BUS_F==c?"":c;
@@ -1410,8 +1415,8 @@ function busEnlaza(v){const i=v.querySelector("#busQ");if(!i)return;
     if(e.key=="Enter"){e.preventDefault();const c=busNorm(i.value.trim()),m={ayuda:"ayuda",help:"ayuda",hoy:"hoy",semana:"sem",guerras:"gue",guerra:"gue",salir:"salir",cls:"salir",exit:"salir"}[c];
       if(m){BUS_Q="";busTecla(m);return}i.blur();document.querySelector("#vCro .crol")?.scrollIntoView({behavior:"smooth",block:"start"})}
     if(e.key=="Escape"){busTecla("salir")}}}
-function busMarca(v){const q=busNorm(BUS_Q.trim());if(!q)return;const L=v.querySelector(".crol");if(!L)return;
-  const W=document.createTreeWalker(L,NodeFilter.SHOW_TEXT),T=[];while(W.nextNode())T.push(W.currentNode);
+function busMarca(v){const q=busNorm(BUS_Q.trim());if(!q)return;const R=[...v.querySelectorAll(".crol,.heme,.busB")];if(!R.length)return;
+  const T=[];for(const L of R){const W=document.createTreeWalker(L,NodeFilter.SHOW_TEXT);while(W.nextNode())T.push(W.currentNode)}
   for(const t of T){const n=busNorm(t.data);let k=n.indexOf(q);if(k<0)continue;   // busNorm no cambia el largo del texto (solo quita tildes de letras ya separadas)
     if(n.length!=t.data.normalize("NFD").replace(/[\u0300-\u036f]/g,"").length)continue;
     const f=document.createDocumentFragment(),s=t.data;let a=0;
@@ -1499,8 +1504,10 @@ function hemeroteca(){
   const f=t=>new Date(t*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"2-digit"}),H=D.hemeroteca||[];
   let h=`<div class="heme"><div class="hemeT">HEMEROTECA · Comunicados del Almirante</div>`;
   const desde=(D.fija||{}).desde;
-  for(const[t]of FIJA.slice().reverse())h+=`<div class="hemeI"><span class="hemeF">📌 AHORA${desde?"<br>desde "+f(desde):""}</span><span><b>${negritas(t)}</b></span></div>`;
-  for(const x of H)h+=`<div class="hemeI"><span class="hemeF">${f(x.desde)}<br>– ${f(x.hasta)}</span><details><summary><b>${negritas(x.tit)}</b> <span class="sub">▸ leer</span></summary><div class="porE" style="margin-top:4px">${negritas(x.txt||"").replace(/\n/g,"<br>")||"<i>(sin texto)</i>"}</div></details></div>`;
+  const q=busNorm(BUS_Q.trim()),va=x=>!q||busNorm(x).includes(q);   // v2.40: con el buscador, solo los comunicados que lo mencionan
+  if(q&&!FIJA.some(([t])=>va(t))&&!H.some(x=>va(x.tit+" "+(x.txt||""))))return"";
+  for(const[t]of FIJA.slice().reverse())if(va(t))h+=`<div class="hemeI"><span class="hemeF">📌 AHORA${desde?"<br>desde "+f(desde):""}</span><span><b>${negritas(t)}</b></span></div>`;
+  for(const x of H)if(va(x.tit+" "+(x.txt||"")))h+=`<div class="hemeI"><span class="hemeF">${f(x.desde)}<br>– ${f(x.hasta)}</span><details><summary><b>${negritas(x.tit)}</b> <span class="sub">▸ leer</span></summary><div class="porE" style="margin-top:4px">${negritas(x.txt||"").replace(/\n/g,"<br>")||"<i>(sin texto)</i>"}</div></details></div>`;
   if(!FIJA.length&&!H.length)h+=`<p class="sub">Aún no hay comunicados guardados${D.hemeroteca?"":" (la hemeroteca la guarda el escucha v11.7)"}.</p>`;
   return h+`</div>`}
 
