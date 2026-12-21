@@ -570,7 +570,7 @@ ${(b.lecturas || []).length ? `<p><b>Leyó:</b> ${b.lecturas.map(u => `<a href="
 ${P.map(p => `<div class="rbP" style="border-left:3px solid ${dst(p.destino)}"><b>${e_(p.titular)}</b> <span class="sub">· ${e_(p.como == "actualiza" ? "propuesta para actualizar" : "propuesta nueva")}${p.tipo ? " · " + e_(p.tipo) : ""}</span><br>
 <span style="color:${dst(p.destino)}">→ ${e_(p.destino)}</span>${p.motivo ? ` <span class="sub">(${e_(p.motivo)})</span>` : ""}
 ${p.resumen ? `<div class="sub" style="white-space:pre-wrap;margin-top:3px">${e_(p.resumen)}</div>` : ""}${(p.fuentes || []).length ? `<div class="sub">${p.fuentes.map(u => `<a href="${e_(u)}" target="_blank" rel="noopener">${e_(u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</a>`).join(" · ")}</div>` : ""}</div>`).join("")}
-${!P.length && b.texto ? `<p class="sub"><b>Respuesta:</b></p><div class="sub" style="white-space:pre-wrap;max-height:240px;overflow:auto">${e_(b.texto)}</div>` : ""}</details>`; }).join("")}</div>`;
+${b.texto ? `<p class="sub"><b>Informe de la IA:</b></p><div class="sub" style="white-space:pre-wrap;max-height:240px;overflow:auto">${e_(b.texto)}</div>` : ""}</details>`; }).join("")}</div>`;
 }
 async function rbYa() {   // v2.27: búsqueda a petición, como el SITREP ESPECIAL
   const m = ($("#rbYaMod") || {}).value || "opus", t = (($("#rbYaTemas") || {}).value || "").trim(), l = ($("#rbYaLote") || {}).value || "si";

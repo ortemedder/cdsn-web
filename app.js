@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.31";
+const VERSION="v2.32";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.32","21/12/2026",["🛠 Almirantazgo: retoque en la pestaña 🌀 Raxxla"]],
  ["v2.31","20/12/2026",["⬇ Nuevas pestañas Descargas y 🔗 Enlaces (en el menú ☰, apartado 📦 RECURSOS): archivos y webs útiles que sube el almirante"]],
  ["v2.30","20/12/2026",["🐢 El teletipo de la portada corre más despacio, para que se lean bien los titulares"]],
  ["v2.29","20/12/2026",["📢 Los anuncios pueden llevar enlaces a secciones de La Crónica: el del Padrino lleva directo a su bitácora en 🌀 ¿Dónde está RAXXLA?"]],
