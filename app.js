@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.34";
+const VERSION="v2.35";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.35","21/12/2026",["🧹 La cinta de la portada ya no repite falsas anomalías de RAXXLA (los cuerpos del sistema Soontill)"]],
  ["v2.34","21/12/2026",["🟢 Nuevo símbolo verde arriba: te lleva a «¿Dónde está RAXXLA?»","🛡 Al tocar el escudo de La Crónica vuelves a su portada"]],
  ["v2.33","21/12/2026",["📓 Las pestañas de la bitácora de MK1 EL PADRINO ya caben enteras en pantallas estrechas"]],
  ["v2.32","21/12/2026",["🛠 Almirantazgo: retoque en la pestaña 🌀 Raxxla"]],
@@ -1344,7 +1345,7 @@ function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{
   return out.sort((a,b)=>a[0]-b[0])}
 function pintaCro(){
   if(!D)return;const v=document.getElementById("vCro");
-  const N=agrupaNot([...(D.noticias||[]),...EXTRA].filter(n=>n[2]!="escucha").map(n=>n[2]=="expansion"&&String(n[1]).startsWith("🛸")?[n[0],n[1],"vecindario",0,n[4],n[5]]:n)).reverse();   // la mas nueva primero; v1.20: 🛸 de otras facciones = vecindario
+  const N=agrupaNot([...(D.noticias||[]),...EXTRA].filter(n=>n[2]!="escucha"&&raxNotVale(n)).map(n=>n[2]=="expansion"&&String(n[1]).startsWith("🛸")?[n[0],n[1],"vecindario",0,n[4],n[5]]:n)).reverse();   // la mas nueva primero; v1.20: 🛸 de otras facciones = vecindario
   // v1.29: cabecera con emblemas y banda HUD (AÑO · N.º · noticias de hoy), teletipo, ultima hora compacta, informe
   const hoyMad=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),diaMad=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"});
   const nHoy=N.filter(n=>diaMad(n[0])==hoyMad).length,ed=edicion(),tk=(t_=>t_?Math.max(0,Math.round((t_-now())/3600)):null)(tickProx());
@@ -1354,7 +1355,7 @@ function pintaCro(){
   let h=`<div class="cro deco"><div class="cab">${emb("i")}${emb("d")}
     <div class="cab1">LA CRÓNICA DE SION</div><div class="cab2">Diario del BGS de Caballeros de Sion</div>
     <div class="hud${(t_=>t_&&t_-now()>0&&t_-now()<=1800)(tickProx())?" hudTk":""}"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span>${servHud()}${tk!=null?`<span id="hudTick">${tickTxt()}</span>`:""}</div>${dpH.panel}</div>`;
-  const TT=N.slice(0,12).map(n=>sinMarcas(n[1]).split(" · ")[0]);
+  const TT=N.filter(n=>n[2]!="raxxla").slice(0,12).map(n=>sinMarcas(n[1]).split(" · ")[0]);
   if(TT.length)h+=`<div class="tele"><span>${TT.map(esc).join("<i>◆</i>")}</span></div>`;
   if(!D.noticias){v.innerHTML=h+(CS?"":parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+pieCro()+`</div>`;teleVel(v);return}
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
@@ -1983,6 +1984,10 @@ function raxCerca(pos){if(!pos)return null;let m=null;for(const s of Object.valu
 function raxVale(x){const n=(x.nombre||"").trim(),s=(x.sys||"").trim(),t=(x.tipo||"").toLowerCase();
   if(RAXEX.some(r=>r.test(n)||r.test(s+" · "+n)))return false;
   if(t=="cuerpo"&&s&&n.toLowerCase().startsWith(s.toLowerCase()))return false;return true}
+// v2.35: las noticias de RAXXLA del escucha pasan por la misma lista de exclusión (antes solo se aplicaba en la sección)
+function raxNotVale(n){if(n[2]!="raxxla")return true;const m=String(n[1]).match(/anomalía en \*\*(.+?)\*\*: (\S+) \*\*(.+?)\*\*/);
+  if(!m)return true;const t={"cuerpo":"cuerpo","estación":"estacion","asentamiento":"asentamiento","portanaves":"portanaves","señal":"señal"}[m[2].toLowerCase()]||m[2].toLowerCase();
+  return raxVale({sys:m[1],tipo:t,nombre:m[3]})}
 function raxRojo(){const L=(((D&&D.raxxla)||{}).lista||[]).filter(raxVale),R=L.filter(x=>raxCred(x)[0]=="🔴"&&now()-(x.t||0)<7*86400);if(!R.length)return"";const x=R[0];
   return`<div class="raxR" data-c="raxxla">🔴 <b>RAXXLA: ANOMALÍA DETECTADA</b> · ${esc(raxTipo[x.tipo]||x.tipo)} «${esc(x.nombre)}» en ${esc(x.sys||"?")}${R.length>1?` y ${R.length-1} más`:""} · <u>abrir el cuaderno</u></div>`}
 function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).sort((a,b)=>(b.t||0)-(a.t||0));
