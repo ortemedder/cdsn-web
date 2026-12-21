@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.40";
+const VERSION="v2.41";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.41","21/12/2026",["💾 El buscador también busca en los SITREP de la IA y en el tablón de anuncios"]],
  ["v2.40","21/12/2026",["💾 El buscador también encuentra los comunicados del almirante y las entradas de la bitácora"]],
  ["v2.39","21/12/2026",["💾 Arriba, junto al símbolo de RAXXLA, un acceso directo al buscador de La Crónica (BUSCADOR)"]],
  ["v2.38","21/12/2026",["💾 Buscador retro en La Crónica: pantalla azul «Amiga OS» para buscar en las noticias (sistemas, facciones, CMDR) con la palabra resaltada"]],
@@ -1381,7 +1382,8 @@ function pintaCro(){
       const k_=tipoNot(n),gr=["guerra","elecciones","retirada","llega","vecindario"].includes(k_),di=gr?datosImg(n,260):"",ac=gr||k_=="resumen"?accion(n):"";
       h+=`<div class="cron s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span></div>`}
     h+=`</div>`}
-  if(bq&&BUS_Q.trim()){const B=busBit();if(B.length)h+=`<div class="hemeT" style="margin-top:14px">BITÁCORA · ${B.length} ${B.length==1?"entrada":"entradas"}</div><div class="bitL busB">${B.map(e=>bitPanel(e,false)).join("")}</div>`}   // v2.40
+  if(bq&&BUS_Q.trim()){const S=busSit(),Tb=busTab();if(S.length)h+=`<div class="hemeT" style="margin-top:14px">SITREP · ${S.length} ${S.length==1?"parte":"partes"}</div><div class="busB">${S.map(p=>`<details class="sitam"><summary>▸ <b>${esc(String(p.fecha).split("-").reverse().join("/"))}</b> · ${marcaSis(p.titular,p.dudosos)}</summary>${parteCuerpo(p)}</details>`).join("")}</div>`;
+    if(Tb.length)h+=`<div class="busB">${tablonHTML(Tb)}</div>`;const B=busBit();if(B.length)h+=`<div class="hemeT" style="margin-top:14px">BITÁCORA · ${B.length} ${B.length==1?"entrada":"entradas"}</div><div class="bitL busB">${B.map(e=>bitPanel(e,false)).join("")}</div>`}   // v2.40
   if(viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
   h+=hemeroteca();
   v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">${bq?"Resultados de la búsqueda · F10 o SALIR para volver":"Noticias de los 3 últimos días"} · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;teleVel(v);busMarca(v);busEnlaza(v);
@@ -1397,14 +1399,20 @@ const busActivo=()=>!!(BUS_Q.trim()||BUS_F);
 function busFiltra(L){const q=busNorm(BUS_Q.trim()),hoy=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),t7=now()-7*86400;
   return L.filter(n=>(!q||busNorm(n[1]+" "+(n[5]||"")).includes(q))&&(BUS_F!="hoy"||new Date(n[0]*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})==hoy)&&(BUS_F!="sem"||n[0]>=t7)&&(BUS_F!="gue"||n[2]=="conflictos"))}
 // v2.40: también busca en los comunicados del almirante (fijados y hemeroteca) y en la bitácora, no solo en las noticias
+// v2.41: también en los SITREP (un parte por día) y en el tablón de anuncios
+const busTxt=o=>busNorm(JSON.stringify(o||"").replace(/\[\[|\]\]/g,""));
+function busSit(){const q=busNorm(BUS_Q.trim());if(!q||typeof partesVisibles!="function")return[];const P=partesVisibles(),out=[];
+  for(const f of [...new Set(P.map(p=>p.fecha))].sort().reverse()){const L=P.filter(p=>p.fecha==f),p=L.find(x=>x.modelo==(PARTE||{}).modelo)||L[0];
+    if(p&&!p.perdido&&busTxt([p.titular,p.entradilla,p.puntos,p.hacer,p.oportunidad,p.raxxla]).includes(q))out.push(p)}return out}
+function busTab(){const q=busNorm(BUS_Q.trim());if(!q)return[];return tablonA().filter(x=>busTxt({...x.a,img:""}).includes(q))}
 function busBit(){const q=busNorm(BUS_Q.trim());return q?BIT.filter(e=>busNorm([e.titulo,e.texto,e.sistema,e.quien].join(" ")).includes(q)):[]}
 function busCom(){const q=busNorm(BUS_Q.trim());if(!q)return 0;return FIJA.filter(([t])=>busNorm(t).includes(q)).length+((D&&D.hemeroteca)||[]).filter(x=>busNorm(x.tit+" "+(x.txt||"")).includes(q)).length}
-function busHTML(L){const on=busActivo(),q=BUS_Q.trim(),ant=L.length?diaTit(L[L.length-1][0]):"",fn=(BUS_FK.find(f=>f[2]==BUS_F)||[])[1],nc=busCom(),nb=busBit().length;
+function busHTML(L){const on=busActivo(),q=BUS_Q.trim(),ant=L.length?diaTit(L[L.length-1][0]):"",fn=(BUS_FK.find(f=>f[2]==BUS_F)||[])[1],nc=busCom(),nb=busBit().length,ns=busSit().length,nt=busTab().length;
   const est=!on?`<div class="busD">Escribe un sistema, una facción o un CMDR y pulsa INTRO.</div>`
-    :`<div>Leyendo sector 300/300 ......... <b class="busOk">OK</b></div>`+(L.length||nc||nb?`<div><b>${L.length}</b> ${L.length==1?"noticia":"noticias"}${nc?` · <b>${nc}</b> ${nc==1?"comunicado":"comunicados"}`:""}${nb?` · <b>${nb}</b> en la bitácora`:""}${fn?` · filtro ${esc(fn.toUpperCase())}`:""}${L.length?` · la más antigua: <b>${esc(ant.toUpperCase())}</b>`:""}</div>${(nc||nb)&&L.length<3?`<div class="busD">Los comunicados y la bitácora salen más abajo ↓</div>`:""}`:`<div class="busNo">Archivo no encontrado${q?`: «${esc(q.toUpperCase())}»`:""}. Prueba otra palabra.</div>`);
+    :`<div>Leyendo sector 300/300 ......... <b class="busOk">OK</b></div>`+(L.length||nc||nb||ns||nt?`<div><b>${L.length}</b> ${L.length==1?"noticia":"noticias"}${nc?` · <b>${nc}</b> ${nc==1?"comunicado":"comunicados"}`:""}${nb?` · <b>${nb}</b> en la bitácora`:""}${ns?` · <b>${ns}</b> SITREP`:""}${nt?` · <b>${nt}</b> en el tablón`:""}${fn?` · filtro ${esc(fn.toUpperCase())}`:""}${L.length?` · la más antigua: <b>${esc(ant.toUpperCase())}</b>`:""}</div>${(nc||nb||ns||nt)&&L.length<3?`<div class="busD">El resto sale más abajo ↓</div>`:""}`:`<div class="busNo">Archivo no encontrado${q?`: «${esc(q.toUpperCase())}»`:""}. Prueba otra palabra.</div>`);
   return`<div class="busM"><div class="busP"><div class="busR">╔══ HEMEROTECA DE LA CRÓNICA ══╗</div><div class="busD">Amiga OS 3.1 · 2 MB CHIP RAM · NOTICIAS.NOT</div>
   <label class="busL"><span class="busY">1.CRONICA:&gt;</span> <span class="busY">BUSCAR</span><input id="busQ" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar en las noticias de La Crónica" value="${esc(BUS_Q)}"></label>
-  ${est}${BUS_AYUDA?`<div class="busD">AYUDA: escribe una palabra (sin tildes también vale). Teclas: F3 solo hoy · F5 última semana · F7 guerras · F10 salir. Busca en las noticias (también dentro de «ver resumen»), en los comunicados del almirante y en la bitácora. De noticias, solo las últimas 300.</div>`:""}
+  ${est}${BUS_AYUDA?`<div class="busD">AYUDA: escribe una palabra (sin tildes también vale). Teclas: F3 solo hoy · F5 última semana · F7 guerras · F10 salir. Busca en las noticias (también dentro de «ver resumen»), los SITREP, el tablón, los comunicados del almirante y la bitácora. De noticias, solo las últimas 300.</div>`:""}
   <div class="busR">╚═══════════════════════════════╝</div>
   <div class="busK">${BUS_FK.map(([k,n,c])=>`<button type="button" data-fk="${c}" class="${BUS_F==c||(c=="ayuda"&&BUS_AYUDA)?"on":""}"><b>${k}</b>${n}</button>`).join("")}</div></div></div>`}
 function busTecla(c){if(c=="ayuda")BUS_AYUDA=!BUS_AYUDA;else if(c=="salir"){BUS_Q="";BUS_F="";BUS_AYUDA=false}else BUS_F=BUS_F==c?"":c;
@@ -2156,7 +2164,7 @@ function raxMapa(L,S7){const P=L.filter(x=>x.pos);if(!P.length)return"";const W=
   g+=`<text x="${C}" y="${C+4}" class="rmS">Sol</text></svg>`;
   return`<div class="raxK">🗺 MAPA DE LOS ECOS</div><div class="raxMw">${g}<div class="rmL"><span><i style="background:#d9a441"></i>Nuestros sistemas</span><span><i style="background:#5adc78"></i>Portanaves</span><span><i style="background:#ffd228"></i>Estaciones y señales</span><span><i style="background:#ff4632"></i>Anomalías</span><span><i class="rmLc">✚</i>Triangulación</span></div><div class="sub">Vista desde arriba de la galaxia. La escala se aprieta hacia fuera para que quepan nuestra burbuja y los ecos más lejanos.</div></div>`}
 function raxPie(){return`<div class="raxP">🟢 broma de piloto: nombres que pone un comandante · 🟡 curioso: señales con palabras de la leyenda · 🔴 ANÓMALO: la palabra la pone el propio juego (códice o cuerpo celeste). Las estaciones cuentan como 🟡 porque las puede bautizar quien coloniza el sistema.<br>Ninguna interceptación demuestra nada: son nombres que contienen la palabra. Si un día sale un 🔴, irá a portada.</div>`}
-function tablonHTML(){const T=tablonA();if(!T.length)return sinNovedad("tablon");
+function tablonHTML(F){const T=F||tablonA();if(!T.length)return sinNovedad("tablon");
   const g=i=>((i*37)%7-3)*.6;   // inclinación de cada hoja, siempre la misma
   return`<div class="tabl"><div class="tablK">🗒 TABLÓN DE ANUNCIOS · LOS COMANDANTES DE CDSN EN LA PRENSA</div>${T.map((x,j)=>`<div class="tabH" data-tbl="${x.i}" style="transform:rotate(${g(j)}deg)"><span class="tabC">📌</span>${x.a.img?`<img src="${esc(x.a.img)}" alt="${esc(sinMarcas(x.a.t))}" loading="lazy">`:""}<b>${negritas(x.a.t)}</b>${x.a.s?`<i>${negritas(x.a.s)}</i>`:""}<span class="tabN">${x.c.map(n=>`<span class="tabP">${esc(n)}</span>`).join("")}</span></div>`).join("")}</div>`}
 // v2.08: al tocar un anuncio del tablón, sale el original: el dibujo a tamaño completo (…-hd.jpg si existe) y el anuncio entero
