@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.46";
+const VERSION="v2.47";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.47","22/12/2026",["⚔ Conflictos terminados: si el resultado no se vio en el juego, lo dice: «(deducido)» por el salto de influencia o «(sin confirmar)» por el marcador"]],
  ["v2.46","22/12/2026",["🛟 Si GitHub falla, la web sigue con la última copia buena en vez de quedarse vacía","📱 El botón de menú ☰ ya no se sale en los móviles estrechos","⚠ Alertas: con datos viejos ya no salta la alarma (pide visitar el sistema), salen las guerras terminadas y VENTAJA BAJA avisa por debajo de 7 puntos","⌨ Buscador: «Ver en La Crónica» encuentra también las noticias agrupadas, F2 enseña todos los sistemas y las teclas ya no se anulan entre sí","📊 Los conflictos de resultado desconocido ya no cuentan como empates ni derrotas"]],
  ["v2.45","22/12/2026",["⌨ Buscador: F2 Sistemas (con el expediente de cada uno), F4 todos los SITREP, F6 Comunicados, F8 Anuncios del tablón y F9 RAXXLA (cuaderno del Padrino y partes de la sonda)","⌨ Órdenes nuevas: «CMDR nombre» y una fecha como 21-12"]],
  ["v2.44","21/12/2026",["📰 La Crónica, más corta: arriba el titular y «Qué hacer hoy», con el análisis completo plegado debajo","📡 El parte de la sonda sale entero solo el día en que llega; el resto de la semana, una línea que lleva a él","📊 Un solo cuadro con el balance de la semana y los que más suben y bajan","🗞 A la vista, las noticias de hoy; las de los días anteriores, plegadas","🛠 La alerta grande y la portada dan ya la misma hora del próximo tick, y la barra de servidores cabe entera en el móvil"]],
@@ -301,6 +302,10 @@ function finConf(c){const g=c.ganados||0,p=c.perdidos||0,t=(c.tipo||"").toLowerC
   const q=[c.en_juego?(r=="P"?"perdemos ":"conservamos ")+c.en_juego:"",r=="G"&&c.en_juego_rival?"ganamos "+c.en_juego_rival:""].filter(Boolean).join(" · ");
   return{r,g,p,tit:r=="G"?"VICTORIA ✓":r=="P"?"DERROTA":"EMPATE",tono:r=="G"?"fa":r=="P"?"gr":"av",niv:r=="P"?2:1,ico:t=="election"?"✉":"⚔",
     txt:`${TIPO[t]||"Conflicto"} contra ${c.contra} · terminada ${g}-${p}${q?" · "+q:""}`}}
+// v2.47: cómo sabe el escucha (v12.19) el resultado de un conflicto terminado: campo «como» de conflictos_hist
+const COMO={salto:["deducido","deducidos"],marcador:["sin confirmar","sin confirmar"]};   // «visto» o sin campo: no se añade nada
+const comoTxt=c=>COMO[c.como]?` <span class="sub">(${COMO[c.como][0]})</span>`:"";
+const comoCuenta=L=>Object.entries(COMO).map(([k,[u,v]])=>[L.filter(c=>c.como==k).length,u,v]).filter(([n])=>n).map(([n,u,v])=>` · ${n} ${n==1?u:v}`).join("");
 // ---------- v2.46: antigüedad del dato (mismas reglas que tools/alertas.py a1.8) ----------
 const FRESCO=2,VIEJO=7;   // días: más viejo que FRESCO no es «desde ayer»; más viejo que VIEJO, una alerta grave pasa a aviso y pide visitar
 const edadD=s=>Math.max(0,(now()-(s.t||now()))/86400);
@@ -1249,7 +1254,7 @@ function pintaGra(){
   // 6) conflictos terminados
   const CH=(D.conflictos_hist||[]).filter(c=>!GS||c.sys==GS);
   h+="§con§";if(D.conflictos_hist){const R=[["ganado","Ganados","#5adc78"],["perdido","Perdidos","#ff4632"],["empate","Empate","#c9a36a"],["desconocido","No se sabe","#6b4a1c"]];
-    h+=`<div>${barras(R.map(([k,l,c])=>({l,v:CH.filter(x=>x.res==k).length,c,tip:`${l}: ${CH.filter(x=>x.res==k).length}`})),`Conflictos terminados (${CH.length})`,{todas:1,alto:130,vacio:"Ningún conflicto terminado todavía.",
+    h+=`<div>${barras(R.map(([k,l,c])=>({l,v:CH.filter(x=>x.res==k).length,c,tip:`${l}: ${CH.filter(x=>x.res==k).length}${comoCuenta(CH.filter(x=>x.res==k))}`})),`Conflictos terminados (${CH.length})`,{todas:1,alto:130,vacio:"Ningún conflicto terminado todavía.",
       pie:(()=>{const Q={};for(const c of CH)if(c.res=="ganado"||c.res=="perdido")(Q[c.contra]??=[0,0])[c.res=="ganado"?0:1]++;const L=Object.entries(Q).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).slice(0,5);
         return L.length?"Rivales más repetidos: "+L.map(([n,[g,p]])=>`${esc(n)} <span class=up>${g}</span>-<span class=dn>${p}</span>`).join(" · "):""})()})}</div>`}
   // ---------- ACTIVIDAD ----------
@@ -1973,8 +1978,8 @@ function balanceSemana(){if(!D)return"";   // v1.90: todos los días, los 7 día
   if(r1)h+=`<div>🛡 Controlamos <b>${r1.c}</b> sistemas (${sg(dc)}) · presentes en <b>${r1.s}</b> (${sg(dsis)})</div>`;
   h+=`<div>◆ Bastiones: <b style="color:#5adc78">${sub.length} suben</b> · <b style="color:#ff6a50">${baj.length} bajan</b> · ${B.length-sub.length-baj.length} estables</div>`;
   h+=C.length?`<div>⚔ Conflictos terminados: <b>${C.length}</b> · 🏆 ${gan.length} ganados · 💀 ${per.length} perdidos${emp.length?` · ➖ ${emp.length} empate${emp.length==1?"":"s"}`:""}${des?` · ❔ ${des} sin saber el resultado`:""}</div>`+
-    (gan.length?`<div class="sub2">🏆 ${gan.slice(0,4).map(c=>ss(c.sys)+(c.en_juego_rival?` (ganamos ${esc(c.en_juego_rival)})`:"")).join(" · ")}</div>`:"")+
-    (per.length?`<div class="sub2">💀 ${per.slice(0,4).map(c=>ss(c.sys)+(c.en_juego?` (perdimos ${esc(c.en_juego)})`:"")).join(" · ")}</div>`:""):`<div>⚔ Ningún conflicto terminado esta semana</div>`;
+    (gan.length?`<div class="sub2">🏆 ${gan.slice(0,4).map(c=>ss(c.sys)+comoTxt(c)+(c.en_juego_rival?` (ganamos ${esc(c.en_juego_rival)})`:"")).join(" · ")}</div>`:"")+
+    (per.length?`<div class="sub2">💀 ${per.slice(0,4).map(c=>ss(c.sys)+comoTxt(c)+(c.en_juego?` (perdimos ${esc(c.en_juego)})`:"")).join(" · ")}</div>`:""):`<div>⚔ Ningún conflicto terminado esta semana</div>`;
   if(ob||nob)h+=`<div>🏗️ Obras: <b>${ob}</b> terminada${ob==1?"":"s"} · ${nob} nueva${nob==1?"":"s"} en marcha</div>`;
   if(sube.length)h+=`<div style="margin-top:4px"><b style="color:#5adc78">📈 Los que más suben</b></div>`+sube.map(dl).join("");
   if(baja.length)h+=`<div style="margin-top:4px"><b style="color:#ff6a50">📉 Los que más bajan</b></div>`+baja.map(dl).join("");
