@@ -1,4 +1,4 @@
-// alm.js v13 (v2.33: 📡 parte semanal de la sonda: interruptor y vista previa) · v12 (v2.31: ⬇ Descargas y 🔗 Enlaces, con 📎 subir archivo) · v11 (v2.28: 🧾 qué contestó la IA en cada búsqueda) · v10 (v2.27: fichas actualizadas y marcas 🆕/🔄, 🔎 buscar ahora, por lote) · v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v14 (v2.47: 📖 victorias con el texto nuevo del escucha v12.19) · v13 (v2.33: 📡 parte semanal de la sonda: interruptor y vista previa) · v12 (v2.31: ⬇ Descargas y 🔗 Enlaces, con 📎 subir archivo) · v11 (v2.28: 🧾 qué contestó la IA en cada búsqueda) · v10 (v2.27: fichas actualizadas y marcas 🆕/🔄, 🔎 buscar ahora, por lote) · v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -382,7 +382,8 @@ function bitPropuestas(M) {
       P.push({id: `trafico-${s.sys}-${b[0]}`, fecha: b[0], icono: "🏆", titulo: `Récord de tráfico · ${b[1]} pilotos`, sistema: s.sys, quien: "",
         texto: `${b[1]} pilotos pasaron por ${s.sys} en un solo día: el récord de tráfico del sistema.`}); }
     for (const n of [...(D.noticias || []), ...ex]) { const t = String(n[1]).replace(/\*\*/g, "");
-      let m = t.match(/^🏁 (.+?): terminó el conflicto contra (.+?) \((\d+)-(\d+) días, GANADO\)/);
+      let m = t.match(/^🏁 (.+?): terminó el conflicto contra (.+?) \((\d+)-(\d+) días, GANADO\)/)
+        || t.match(/^🏁 (.+?): termin(?:ó|aron) .+? contra (.+?) · (\d+)-(\d+) · VICTORIA/);   // v2.47: escucha v12.19
       if (m) P.push({id: `victoria-${m[1]}-${diaIso(n[0])}`, fecha: diaIso(n[0]), icono: "⚔", titulo: `Victoria en ${m[1]}`, sistema: m[1], quien: "",
         texto: `CDSN ganó el conflicto contra ${m[2]} (${m[3]}-${m[4]} días).`});
       m = t.match(/^🎉 (.+?): nuevo sistema para Caballeros de Sion · arquitecto (.+?) \(CDSN\)/);
