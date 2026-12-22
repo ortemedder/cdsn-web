@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.48";
+const VERSION="v2.49";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.49","23/12/2026",["📌 Un comunicado del almirante se puede marcar para que salga siempre arriba del todo en La Crónica. En el Almirantazgo, 📌 Noticia fija: botón «Fijar arriba»"]],
  ["v2.48","23/12/2026",["🖼 Los comunicados del almirante pueden llevar dibujo (también en la hemeroteca y el buscador). En el Almirantazgo, 📌 Noticia fija tiene el botón «Subir imagen»"]],
  ["v2.47","22/12/2026",["⚔ Conflictos terminados: si el resultado no se vio en el juego, lo dice: «(deducido)» por el salto de influencia o «(sin confirmar)» por el marcador","📖 Almirantazgo: vuelve a proponer las victorias para la Bitácora"]],
  ["v2.46","22/12/2026",["🛟 Si GitHub falla, la web sigue con la última copia buena en vez de quedarse vacía","📱 El botón de menú ☰ ya no se sale en los móviles estrechos","⚠ Alertas: con datos viejos ya no salta la alarma (pide visitar el sistema), salen las guerras terminadas y VENTAJA BAJA avisa por debajo de 7 puntos","⌨ Buscador: «Ver en La Crónica» encuentra también las noticias agrupadas, F2 enseña todos los sistemas y las teclas ya no se anulan entre sí","📊 Los conflictos de resultado desconocido ya no cuentan como empates ni derrotas"]],
@@ -205,9 +206,10 @@ const padLee=t=>t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map
   for(const l of r){const m=l.match(/^\s*(img|imagen|audio)\s*:\s*(\S.*)$/i);if(m)M.push([/^a/i.test(m[1])?"audio":"img",m[2].trim()]);else X.push(l)}return{t:a.trim(),x:X.join("\n").trim(),m:M}});
 const FIJA_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/noticia_fija.txt";   // noticia fija de La Crónica (se edita a mano en GitHub)
 // v2.48: líneas «img: archivo.jpg» de un comunicado (como en los anuncios): [texto sin ellas, imágenes]
-function fijSep(t){const I=[],L=String(t||"").split("\n").filter(l=>{const m=l.trim().match(/^img:\s*([\w./-]+\.(?:jpe?g|png|webp|gif))$/i);if(!m||m[1].includes(".."))return true;I.push(m[1]);return false});return[L.join("\n").trim(),I]}
+function fijSep(t){let fijo=false;const I=[],L=String(t||"").split("\n").filter(l=>{if(/^\s*\[fijo\]\s*$/i.test(l)){fijo=true;return false}const m=l.trim().match(/^img:\s*([\w./-]+\.(?:jpe?g|png|webp|gif))$/i);if(!m||m[1].includes(".."))return true;I.push(m[1]);return false});return[L.join("\n").trim(),I,fijo]}   // v2.49: [fijo] = siempre arriba del todo
+function hemLee(){const Y=new Set(FIJA.map(f=>f[0]));return((D&&D.hemeroteca)||[]).map(x=>{const[tx,I]=fijSep((x.tit||"")+"\n"+(x.txt||"")),[a,...r]=tx.split("\n");return{...x,tit:a.trim(),txt:r.join("\n").trim(),I}}).filter(x=>!Y.has(x.tit))}   // v2.49: el escucha toma la 1.ª línea como titular aunque sea img: o [fijo]; lo que sigue puesto no se repite
 const fijImg=I=>(I||[]).map(f=>`<a class="fijI" href="${esc(f)}" target="_blank" rel="noopener" title="Ver el dibujo en grande"><img src="${esc(f)}" alt="Dibujo del comunicado" loading="lazy"></a>`).join("");
-let FIJA=[];   // [[titular, texto], ...]   // los sube el escucha de la Orange Pi
+let FIJA=[];   // [[titular, texto, imágenes, siempre arriba], ...]   // los sube el escucha de la Orange Pi
 const ES={Expansion:"Expansión",Retreat:"Retirada",War:"Guerra",CivilWar:"Guerra civil",Election:"Elecciones",Boom:"Auge",Bust:"Crisis",
 CivilUnrest:"Disturbios",CivilLiberty:"Libertad civil",Famine:"Hambruna",Outbreak:"Epidemia",Lockdown:"Confinamiento",PirateAttack:"Ataque pirata",
 InfrastructureFailure:"Fallo infraestr.",NaturalDisaster:"Desastre",PublicHoliday:"Festivo",Investment:"Inversión",Drought:"Sequía",Blight:"Plaga",
@@ -570,7 +572,7 @@ async function carga2(){
       ...PAD_SEC.map(([k,,f])=>T("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/"+f,t=>{PADRINO[k]=padLee(t)})),
       T(FIJA_URL,t=>{   // las lineas con # no salen; --- separa noticias
         FIJA=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
-          .map(b=>{const[tx,I]=fijSep(b),[a,...r]=tx.split("\n");return[a.trim(),r.join("\n").trim(),I]}).filter(x=>x[0]||x[2].length)}),
+          .map(b=>{const[tx,I,fj]=fijSep(b),[a,...r]=tx.split("\n");return[a.trim(),r.join("\n").trim(),I,fj]}).filter(x=>x[0]||x[2].length)}),
       fresco(AJ_URL).then(r=>r.ok?r.json():{}).then(j=>{AJ=j||{}}).catch(()=>{}),   // v1.71
       T(ANUN_URL,t=>{ANUN=leeAnuncios(t)}),   // v1.68
       ...["des","enl"].map(k=>T(REC_URL[k],t=>{REC[k]=recLee(t);if(VACT==k)pintaRec(k)})),   // v2.31
@@ -1395,7 +1397,8 @@ function pintaCro(){
     <div class="hud${(t_=>t_&&t_-now()>0&&t_-now()<=1800)(tickProx())?" hudTk":""}"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span>${servHud()}${tk!=null?`<span id="hudTick">${tickTxt()}</span>`:""}</div>${dpH.panel}</div>`;
   const TT=N.filter(n=>n[2]!="raxxla").slice(0,12).map(n=>sinMarcas(n[1]).split(" · ")[0]);
   if(TT.length)h+=`<div class="tele"><span>${TT.map(esc).join("<i>◆</i>")}</span></div>`;
-  if(!D.noticias){v.innerHTML=h+(CS?"":parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+pieCro()+`</div>`;teleVel(v);return}
+  if(!D.noticias){v.innerHTML=h+(CS?"":fijas(true)+parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+pieCro()+`</div>`;teleVel(v);return}
+  if(!CS)h+=fijas(true);   // v2.49: el comunicado marcado, arriba del todo
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
@@ -1446,7 +1449,7 @@ function busSit(){const q=busNorm(BUS_Q.trim());if(!q||typeof partesVisibles!="f
     if(p&&!p.perdido&&busTxt([p.titular,p.entradilla,p.puntos,p.hacer,p.oportunidad,p.raxxla]).includes(q))out.push(p)}return out}
 function busTab(){const q=busNorm(BUS_Q.trim());if(!q)return[];return tablonA().filter(x=>busTxt({...x.a,img:""}).includes(q))}
 function busBit(){const q=busNorm(BUS_Q.trim());return q?BIT.filter(e=>busNorm([e.titulo,e.texto,e.sistema,e.quien].join(" ")).includes(q)):[]}
-function busCom(){const q=busNorm(BUS_Q.trim());if(!q)return 0;return FIJA.filter(([t])=>busNorm(t).includes(q)).length+((D&&D.hemeroteca)||[]).filter(x=>busNorm(x.tit+" "+(x.txt||"")).includes(q)).length}
+function busCom(){const q=busNorm(BUS_Q.trim());if(!q)return 0;return FIJA.filter(([t])=>busNorm(t).includes(q)).length+hemLee().filter(x=>busNorm(x.tit+" "+(x.txt||"")).includes(q)).length}
 // v2.42: el buscador se abre A PANTALLA COMPLETA (azul «Amiga OS»), y los resultados salen en la misma pantalla, por secciones.
 // Tocar una línea la abre entera ahí mismo. F10, [X] o ESC cierran y la web queda como estaba.
 const busLanza=()=>`<div class="busM busLz" role="button" tabindex="0" aria-label="Abrir el buscador de La Crónica"><div class="busP"><span class="busY">1.CRONICA:&gt; BUSCAR</span><span class="busCur">▌</span> <span class="busD">· toca para abrir la hemeroteca</span></div></div>`;
@@ -1502,7 +1505,7 @@ function busPinta(){const o=document.getElementById("busFS");if(!o||o.hidden)ret
   const okF=d=>!d||((BUS_F!="hoy"||d==hoy)&&(BUS_F!="sem"||d>=busDia(t7))&&(!dia||d==dia));
   const N=ve("n")&&M!="sis"&&(qn||BUS_F||dia)?busNot().filter(n=>(!qn||busNorm(n[1]+" "+(n[5]||"")).includes(qn))&&okF(busDia(n[0]))&&(BUS_F!="gue"||n[2]=="conflictos")):[];
   const S=ve("s")&&(qn||todo("s"))&&BUS_F!="gue"?busSitTodos().filter(p=>(!qn||busTxt([p.titular,p.entradilla,p.puntos,p.hacer,p.oportunidad,p.raxxla]).includes(qn))&&okF(p.fecha)):[];
-  const C=ve("c")&&(qn||todo("c"))&&BUS_F!="gue"?[...FIJA.map(([t,,I])=>({t,x:"",I,f:"📌",d:""})),...((D&&D.hemeroteca)||[]).map(x=>[x,fijSep(x.txt)]).map(([x,[tx,I]])=>({t:x.tit,x:tx,I,d:busDia(x.desde),f:new Date(x.desde*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}).replace("/",".")}))]
+  const C=ve("c")&&(qn||todo("c"))&&BUS_F!="gue"?[...FIJA.map(([t,,I])=>({t,x:"",I,f:"📌",d:""})),...hemLee().map(x=>({t:x.tit,x:x.txt,I:x.I,d:busDia(x.desde),f:new Date(x.desde*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}).replace("/",".")}))]
       .filter(c=>(!qn||busNorm(c.t+" "+c.x).includes(qn))&&(c.d?okF(c.d):!dia&&BUS_F!="gue")):[];
   const T=ve("t")&&(qn||M=="anu")&&!dia&&!BUS_F?tablonA().filter(x=>!qn||busTxt({...x.a,img:""}).includes(qn)):[];
   const B=ve("b")&&!BUS_MODOS.includes(M)&&(qn||dia)&&BUS_F!="gue"?BIT.filter(e=>(!qn||busNorm([e.titulo,e.texto,e.sistema,e.quien].join(" ")).includes(qn))&&okF(e.fecha)):[];
@@ -1648,11 +1651,11 @@ function revisaFija(){const b=document.getElementById("fijaBar");if(!b)return;
   b.innerHTML=`📌 <b>${esc(FIJA[0][0])}</b>${FIJA.length>1?` y ${FIJA.length-1} más`:""} · toca para leer`;b.hidden=false}
 document.getElementById("fijaBar").onclick=()=>{vista("cro");scrollTo({top:document.getElementById("vCro").offsetTop-10,behavior:"smooth"})};
 function hemeroteca(){
-  const f=t=>new Date(t*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"2-digit"}),H=D.hemeroteca||[];
+  const f=t=>new Date(t*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"2-digit"}),H=hemLee();
   let h=`<div class="heme"><div class="hemeT">HEMEROTECA · Comunicados del Almirante</div>`;
   const desde=(D.fija||{}).desde;
   for(const[t]of FIJA.slice().reverse())h+=`<div class="hemeI"><span class="hemeF">📌 AHORA${desde?"<br>desde "+f(desde):""}</span><span><b>${negritas(t)}</b></span></div>`;
-  for(const x of H){const[tx,I]=fijSep(x.txt);h+=`<div class="hemeI"><span class="hemeF">${f(x.desde)}<br>– ${f(x.hasta)}</span><details><summary><b>${negritas(x.tit)}</b> <span class="sub">▸ leer</span></summary><div class="porE" style="margin-top:4px">${fijImg(I)}${negritas(tx).replace(/\n/g,"<br>")||(I.length?"":"<i>(sin texto)</i>")}</div></details></div>`}
+  for(const x of H){const tx=x.txt,I=x.I;h+=`<div class="hemeI"><span class="hemeF">${f(x.desde)}<br>– ${f(x.hasta)}</span><details><summary><b>${negritas(x.tit)}</b> <span class="sub">▸ leer</span></summary><div class="porE" style="margin-top:4px">${fijImg(I)}${negritas(tx).replace(/\n/g,"<br>")||(I.length?"":"<i>(sin texto)</i>")}</div></details></div>`}
   if(!FIJA.length&&!H.length)h+=`<p class="sub">Aún no hay comunicados guardados${D.hemeroteca?"":" (la hemeroteca la guarda el escucha v11.7)"}.</p>`;
   return h+`</div>`}
 
@@ -2388,10 +2391,11 @@ function estampa(txt){let h=2166136261;for(const c of String(txt))h=Math.imul(h^
   const m=`url('data:image/svg+xml,${encodeURIComponent(svg)}')`;   // comillas simples: va dentro de style="..."
   return{sello:`transform:translate(${dx}px,${dy}px) rotate(${rot.toFixed(1)}deg);opacity:${op};filter:brightness(${br});-webkit-mask-image:${m};mask-image:${m};-webkit-mask-size:100% 100%;mask-size:100% 100%`,
     firma:`transform:rotate(${(-5+R()*4).toFixed(1)}deg);opacity:${(.86+R()*.12).toFixed(2)}`}}
-function fijas(){if(!FIJA.length||!ON("comunicados"))return"";const F=FIJA.slice().reverse();   // v1.58: el último escrito, arriba; recortado; los demás plegados
+function fijas(arriba){if(!FIJA.length||!ON("comunicados"))return"";const F=FIJA.filter(f=>!!f[3]==!!arriba).reverse();if(arriba&&!F.length)return"";   // v1.58: el último escrito, arriba; recortado; los demás plegados
   // v1.61: bando clavado (papel usado y rasgado, chincheta y sello del almirante)
   const ROT=[-1.2,.9,-.6,1.3,-1],uno=([t,x,I],corta,i,pq)=>{const E=estampa(t);return`<div class="bandoW${pq?" pq":""}" style="transform:rotate(${ROT[i%ROT.length]}deg)"><i class="chin"></i><div class="fija bando"><div class="porK">📌 COMUNICADO DEL ALMIRANTE · OFICIAL</div><div class="porT">${negritas(t)}</div>${fijImg(I)}${x?`<div class="porE${corta?" fijC":""}">${negritas(x).replace(/\n/g,"<br>")}</div>${corta?'<span class="fijL">▸ leer completo</span>':""}`:""}<div class="firmaA" style="${E.firma}"><img src="firma.png" alt="Firma: Ortem Ed Der">${pq?'<div class="firmaC">ALMIRANTE · CDSN</div>':'<img class="pieF" src="pie-firma.png" alt="Almirante — Caballeros de Sión · Veritas est vita">'}</div><img class="selloA" src="sello-tinta.png" alt="Sello del almirante Ortem Ed Der" title="Almirante Ortem Ed Der" style="${E.sello}"></div></div>`};
-  let h=uno(F[0],F[0][1]&&(F[0][1].length>220||F[0][1].split("\n").length>2),0,false);
+  const larga=f=>f[1]&&(f[1].length>220||f[1].split("\n").length>2);if(arriba)return F.map((f,i)=>uno(f,larga(f),i,false)).join("");
+  let h=F.length?uno(F[0],larga(F[0]),0,false):"";
   h+=`<div class="fijM">${F.length>1?`<details><summary>📌 Más comunicados (${F.length-1})</summary>${F.slice(1).map((f,i)=>uno(f,false,i+1,true)).join("")}</details>`:""}<a href="#" class="fijH">📜 Hemeroteca</a></div>`;
   return h}
 document.addEventListener("click",e=>{const d=e.target.closest&&e.target.closest("[data-dp]");if(!d)return;   // v2.00: novedades de la cabecera
