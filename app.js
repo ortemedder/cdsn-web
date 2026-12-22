@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.44";
+const VERSION="v2.45";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.45","22/12/2026",["⌨ Buscador: F2 Sistemas (con el expediente de cada uno), F4 todos los SITREP, F6 Comunicados, F8 Anuncios del tablón y F9 RAXXLA (cuaderno del Padrino y partes de la sonda)","⌨ Órdenes nuevas: «CMDR nombre» y una fecha como 21-12"]],
  ["v2.44","21/12/2026",["📰 La Crónica, más corta: arriba el titular y «Qué hacer hoy», con el análisis completo plegado debajo","📡 El parte de la sonda sale entero solo el día en que llega; el resto de la semana, una línea que lleva a él","📊 Un solo cuadro con el balance de la semana y los que más suben y bajan","🗞 A la vista, las noticias de hoy; las de los días anteriores, plegadas","🛠 La alerta grande y la portada dan ya la misma hora del próximo tick, y la barra de servidores cabe entera en el móvil"]],
  ["v2.43","21/12/2026",["◄ En el buscador, al abrir un resultado: «Volver a la lista» (también ESC y atrás) y «Ver en La Crónica», que te lleva a esa noticia en su sitio"]],
  ["v2.42","21/12/2026",["💾 El buscador se abre a pantalla completa, con los resultados en la misma pantalla azul (toca una línea para leerla entera)"]],
@@ -1404,9 +1405,14 @@ function teleVel(v){v.querySelectorAll(".tele span").forEach(s=>{const w=s.scrol
 let CRO_TODO=false;
 // ---------- v2.38: BUSCADOR RETRO de La Crónica (pantalla azul «Amiga OS»): filtra las noticias y resalta la palabra ----------
 let BUS_Q="",BUS_F="",BUS_AYUDA=false;
-const BUS_FK=[["F1","Ayuda","ayuda"],["F3","Hoy","hoy"],["F5","Semana","sem"],["F7","Guerras","gue"],["F10","Salir","salir"]];
+// v2.45: teclas de LISTADO (sacan todo lo que hay de una cosa, y la palabra escrita lo filtra):
+// F2 Sistemas (eliges uno y sale su expediente), F4 SITREP, F6 Comunicados, F8 Anuncios (tablón), F9 RAXXLA (cuaderno del Padrino y partes de la sonda).
+// Órdenes: «CMDR nombre» = expediente de un comandante; «21-12» (o 21/12, 21-12-2026) = todo lo de ese día.
+let BUS_M="",BUS_X="";   // modo de listado y su dato (sistema, CMDR o día AAAA-MM-DD)
+const BUS_FK=[["F1","Ayuda","ayuda"],["F2","Sistemas","sis"],["F3","Hoy","hoy"],["F4","SITREP","sit"],["F5","Semana","sem"],["F6","Comunicados","com"],["F7","Guerras","gue"],["F8","Anuncios","anu"],["F9","RAXXLA","rax"],["F10","Salir","salir"]];
+const BUS_MODOS=["sis","sit","com","anu","rax"];
 const busNorm=s=>String(s||"").replace(/\*\*/g,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const busActivo=()=>!!(BUS_Q.trim()||BUS_F);
+const busActivo=()=>!!(BUS_Q.trim()||BUS_F||BUS_M);
 function busFiltra(L){const q=busNorm(BUS_Q.trim()),hoy=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),t7=now()-7*86400;
   return L.filter(n=>(!q||busNorm(n[1]+" "+(n[5]||"")).includes(q))&&(BUS_F!="hoy"||new Date(n[0]*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})==hoy)&&(BUS_F!="sem"||n[0]>=t7)&&(BUS_F!="gue"||n[2]=="conflictos"))}
 // v2.40: también busca en los comunicados del almirante (fijados y hemeroteca) y en la bitácora, no solo en las noticias
@@ -1447,6 +1453,8 @@ function busIr(r){const tx=s=>busNorm(sinMarcas(String(s||"")).replace(/\[\[|\]\
   else if(r.k=="c"){irCro("");el=busca("#vCro .bando, #vCro .hemeI",r.c.t);el?.querySelector("details")?.setAttribute("open","")}
   else if(r.k=="t"){irCro("tablon");el=busca("#vCro .anunc, #vCro .tabH, #vCro [data-an]",(ANUN[r.i]||{}).t)}
   else if(r.k=="b"){irCro("bitacora");el=busca("#vCro .bz",r.e.titulo||r.e.texto)}
+  else if(r.k=="p"){irCro("raxxla");PAD_TAB=r.sk;padAbre();el=busca("#padLB article",r.e.t)}
+  else if(r.k=="r"){irCro("raxxla");el=busca("#vCro .sonda .sdP",sdFechas(r.p));let d=el&&el.closest("details");while(d){d.open=true;d=d.parentElement&&d.parentElement.closest("details")}}
   if(!el)return;if(r.k=="s")el.querySelector(".anaP")?.setAttribute("open","");el.closest(".diasP")?.setAttribute("open","");
   setTimeout(()=>{el.style.scrollMarginTop="70px";el.scrollIntoView({block:el.offsetHeight>innerHeight*.7?"start":"center"});el.classList.remove("busVisto");void el.offsetWidth;el.classList.add("busVisto");setTimeout(()=>el.classList.remove("busVisto"),3500)},60)}
 function busNot(){return[...(D.noticias||[]),...EXTRA].filter(n=>n[2]!="escucha"&&raxNotVale(n)).sort((a,b)=>b[0]-a[0])}
@@ -1456,43 +1464,76 @@ function busTrozo(s){const q=busNorm(BUS_Q.trim()),t=sinMarcas(String(s||"")).re
   const a=Math.max(0,k-45),b=Math.min(t.length,k+q.length+60);return`<div class="bfS">${a?"…":""}${busMk(t.slice(a,b))}${b<t.length?"…":""}</div>`}
 const bfF=t=>{const d=new Date(t*1000);return`${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
 const bfD=f=>{const[a,m,d]=String(f||"").split("-");return d?`${d}.${m}`:esc(f||"")};
-function busPinta(){const o=document.getElementById("busFS");if(!o||o.hidden)return;const q=BUS_Q.trim(),qn=busNorm(q),on=busActivo();
-  const N=busFiltra(busNot()),S=qn?busSit().filter(p=>BUS_F!="hoy"||p.fecha==new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})):[],
-    C=qn?[...FIJA.map(([t])=>({t,x:"",f:"📌"})),...((D&&D.hemeroteca)||[]).map(x=>({t:x.tit,x:x.txt||"",f:new Date(x.desde*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}).replace("/",".")}))].filter(c=>busNorm(c.t+" "+c.x).includes(qn)):[],
-    T=qn?busTab():[],B=qn?busBit():[];
+const busDia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"});
+function busFecha(v){const m=String(v||"").trim().match(/^(\d{1,2})[-\/.](\d{1,2})(?:[-\/.](\d{2,4}))?$/);if(!m)return"";const d=+m[1],me=+m[2];if(!d||d>31||!me||me>12)return"";
+  const h=new Date(),a=m[3]?(m[3].length==2?2000+ +m[3]:+m[3]):h.getFullYear()-(me>h.getMonth()+1?1:0);return`${a}-${String(me).padStart(2,"0")}-${String(d).padStart(2,"0")}`}
+function busSitTodos(){if(typeof partesVisibles!="function")return[];const P=partesVisibles(),out=[];
+  for(const f of [...new Set(P.map(p=>p.fecha))].sort().reverse()){const L=P.filter(p=>p.fecha==f),p=L.find(x=>x.modelo==(PARTE||{}).modelo)||L[0];if(p&&!p.perdido)out.push(p)}return out}
+function busPinta(){const o=document.getElementById("busFS");if(!o||o.hidden)return;
+  const M=BUS_M,q=M=="sis"||M=="dia"?"":BUS_Q.trim(),qn=busNorm(q),on=busActivo(),hoy=busDia(now()),t7=now()-7*86400,dia=M=="dia"?BUS_X:"";
+  const ve=k=>!BUS_MODOS.includes(M)||M=={s:"sit",c:"com",t:"anu",r:"rax"}[k];   // en un listado solo sale lo suyo
+  const todo=k=>!!dia||M=={s:"sit",c:"com",t:"anu",r:"rax"}[k];                  // listado: sale todo aunque no haya palabra
+  const okF=d=>!d||((BUS_F!="hoy"||d==hoy)&&(BUS_F!="sem"||d>=busDia(t7))&&(!dia||d==dia));
+  const N=ve("n")&&M!="sis"&&(qn||BUS_F||dia)?busNot().filter(n=>(!qn||busNorm(n[1]+" "+(n[5]||"")).includes(qn))&&okF(busDia(n[0]))&&(BUS_F!="gue"||n[2]=="conflictos")):[];
+  const S=ve("s")&&(qn||todo("s"))&&BUS_F!="gue"?busSitTodos().filter(p=>(!qn||busTxt([p.titular,p.entradilla,p.puntos,p.hacer,p.oportunidad,p.raxxla]).includes(qn))&&okF(p.fecha)):[];
+  const C=ve("c")&&(qn||todo("c"))&&BUS_F!="gue"?[...FIJA.map(([t])=>({t,x:"",f:"📌",d:""})),...((D&&D.hemeroteca)||[]).map(x=>({t:x.tit,x:x.txt||"",d:busDia(x.desde),f:new Date(x.desde*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}).replace("/",".")}))]
+      .filter(c=>(!qn||busNorm(c.t+" "+c.x).includes(qn))&&(c.d?okF(c.d):!dia&&!BUS_F)):[];
+  const T=ve("t")&&(qn||M=="anu")&&!dia&&!BUS_F?tablonA().filter(x=>!qn||busTxt({...x.a,img:""}).includes(qn)):[];
+  const B=ve("b")&&!BUS_MODOS.includes(M)&&(qn||dia)&&BUS_F!="gue"?BIT.filter(e=>(!qn||busNorm([e.titulo,e.texto,e.sistema,e.quien].join(" ")).includes(qn))&&okF(e.fecha)):[];
+  const P=ve("r")&&(qn||M=="rax")&&!dia&&!BUS_F?PAD_SEC.flatMap(([k,nom])=>(PADRINO[k]||[]).map(e=>({e,k,nom}))).filter(x=>!qn||busNorm(x.e.t+" "+x.e.x).includes(qn)):[];
+  const R=ve("r")&&(qn||todo("r"))&&sondaVer()&&BUS_F!="gue"?SONDA.filter(p=>(!qn||busTxt([p.senal,p.abiertas,p.cerradas,p.nuevas,p.actualizadas,p.frase,p.frecuencias]).includes(qn))&&okF(p.fecha)):[];
   BUS_R=[];const ln=(fch,tit,extra,det)=>{det.f=String(fch).replace(/<[^>]*>/g,"").split(" ")[0];BUS_R.push(det);return`<div class="bfL" data-bk="${BUS_R.length-1}" role="button" tabindex="0"><span class="bfFe">${fch}</span><span>${tit}${extra||""}</span></div>`};
   const sec=(nom,L)=>L.length?`<div class="bfH">── ${nom} ${"─".repeat(Math.max(2,20-nom.length))} ${L.length}</div>`+L.join(""):"";
-  const tot=N.length+S.length+C.length+T.length+B.length,fn=(BUS_FK.find(f=>f[2]==BUS_F)||[])[1];
-  document.getElementById("bfE").innerHTML=(!on?`<div class="busD">Escribe un sistema, una facción o un CMDR.</div>`
-    :`<div>Leyendo sector 300/300 ......... <b class="busOk">OK</b></div>`+(tot?`<div><b>${tot}</b> ${tot==1?"registro encontrado":"registros encontrados"}${fn?` · filtro <b>${esc(fn.toUpperCase())}</b>`:""}</div>`:`<div class="busNo">Archivo no encontrado${q?`: «${esc(q.toUpperCase())}»`:""}. Prueba otra palabra.</div>`))
-    +(BUS_AYUDA?`<div class="busD">AYUDA: escribe una palabra (sin tildes también vale). Busca en las noticias (también en «ver resumen»), los SITREP, el tablón, los comunicados del almirante y la bitácora. De noticias, las últimas 300. F3 solo hoy · F5 última semana · F7 guerras · F10 o ESC salir. Toca una línea para leerla entera.</div>`:"");
-  document.querySelectorAll("#busFS [data-fk]").forEach(b=>b.classList.toggle("on",BUS_F==b.dataset.fk||(b.dataset.fk=="ayuda"&&BUS_AYUDA)));
-  document.getElementById("bfR").innerHTML=!on?"":sec("NOTICIAS.NOT",N.map(n=>ln(bfF(n[0]),busMk(n[1]),qn&&!busNorm(n[1]).includes(qn)?busTrozo(n[5]):"",{k:"n",n})))
+  // F2: lista de sistemas (nuestros y los que salen en las noticias); al tocar uno, su expediente
+  let cab="",lista="";
+  if(M=="sis"){const w=busNorm(BUS_Q.trim()),txt=[...busNot().map(n=>busNorm(n[1]+" "+(n[5]||""))),...busSitTodos().map(p=>busTxt([p.titular,p.entradilla,p.puntos,p.hacer,p.oportunidad])),...BIT.map(e=>busNorm([e.titulo,e.texto,e.sistema].join(" ")))];
+    const Ls=Object.values((D&&D.sistemas)||{}).filter(x=>!x.fuera&&x.inf!=null&&(!w||busNorm(x.sys).includes(w))).map(x=>({x,c:txt.filter(t=>t.includes(busNorm(x.sys))).length}))
+      .sort((a,b)=>b.c-a.c||a.x.sys.localeCompare(b.x.sys)).slice(0,120);
+    lista=Ls.length?`<div class="bfH">── SISTEMAS.DIR ─────── ${Ls.length}</div>`+Ls.map(({x,c})=>`<div class="bfL bfSis" data-sis="${esc(x.sys)}" role="button" tabindex="0"><span class="bfFe">${(x.inf*1).toFixed(1).padStart(5," ")}%</span><span>${busMk(x.sys)}${x.ctrl?" ★":""} <span class="bfS" style="display:inline">· ${c} ${c==1?"registro":"registros"}${x.estado&&x.estado!="None"?" · "+esc(ES[x.estado]||x.estado):""}</span></span></div>`).join("")
+      :`<div class="busNo">No hay ningún sistema con «${esc(BUS_Q.trim().toUpperCase())}».</div>`}
+  if(M=="exp"){const x=(D&&D.sistemas||{})[BUS_X];cab=`<div class="bfExp"><div class="busY">EXPEDIENTE · ${esc(BUS_X.toUpperCase())}</div>${x&&x.inf!=null?`<div>Influencia <b>${pct(x.inf/100)}</b>${x.ctrl?" · ★ lo controlamos":""}${x.estado&&x.estado!="None"?" · "+esc(ES[x.estado]||x.estado):""}${x.segunda?` · 2.ª ${esc(x.segunda)} ${pct((x.segunda_inf||0)/100)}`:""}</div>`:""}</div>`}
+  if(M=="cmdr")cab=`<div class="bfExp"><div class="busY">EXPEDIENTE CMDR · ${esc(BUS_X.toUpperCase())}</div>${esMiem(BUS_X)?`<div>${AV(MIEM.get(BUS_X.toLowerCase().trim()),26)} 🛡 Miembro de Caballeros de Sion</div>`:`<div class="busD">No figura en la lista de miembros.</div>`}</div>`;
+  if(dia)cab=`<div class="bfExp"><div class="busY">DÍA ${esc(bfD(dia))}.${dia.slice(0,4)}</div></div>`;
+  const tot=N.length+S.length+C.length+T.length+B.length+P.length+R.length,fn=[(BUS_FK.find(f=>f[2]==BUS_F)||[])[1],(BUS_FK.find(f=>f[2]==M)||[])[1]].filter(Boolean).join(" + ");
+  document.getElementById("bfE").innerHTML=(!on?`<div class="busD">Escribe un sistema, una facción o un CMDR. Prueba también F2, F4, F6, F8 o F9, «CMDR nombre» o una fecha como 21-12.</div>`
+    :`<div>Leyendo sector 300/300 ......... <b class="busOk">OK</b></div>`+(M=="sis"?`<div>Elige un sistema para ver su expediente.</div>`:tot?`<div><b>${tot}</b> ${tot==1?"registro encontrado":"registros encontrados"}${fn?` · <b>${esc(fn.toUpperCase())}</b>`:""}</div>`:`<div class="busNo">Archivo no encontrado${q?`: «${esc(q.toUpperCase())}»`:""}. Prueba otra palabra.</div>`))
+    +(BUS_AYUDA?`<div class="busD">AYUDA: escribe una palabra (sin tildes también vale). Busca en las noticias (también en «ver resumen»), los SITREP, el tablón, los comunicados, la bitácora, el cuaderno del Padrino y los partes de la sonda. De noticias, las últimas 300.<br>F2 sistemas y su expediente · F3 solo hoy · F4 todos los SITREP · F5 última semana · F6 comunicados · F7 guerras · F8 anuncios del tablón · F9 RAXXLA · F10 o ESC salir.<br>Órdenes (escribe y pulsa INTRO): CMDR nombre · una fecha (21-12) · HOY · SEMANA · SALIR. Toca una línea para leerla entera.</div>`:"");
+  document.querySelectorAll("#busFS [data-fk]").forEach(b=>b.classList.toggle("on",BUS_F==b.dataset.fk||BUS_M==b.dataset.fk||(b.dataset.fk=="sis"&&M=="exp")||(b.dataset.fk=="ayuda"&&BUS_AYUDA)));
+  const lbl=document.querySelector("#busFS .busL .busY:last-of-type");if(lbl)lbl.textContent=M=="sis"?"SISTEMA":M=="exp"?"EXPEDIENTE":M=="cmdr"?"CMDR":M=="dia"?"FECHA":"BUSCAR";
+  document.getElementById("bfR").innerHTML=!on?"":cab+lista+sec("NOTICIAS.NOT",N.map(n=>ln(bfF(n[0]),busMk(n[1]),qn&&!busNorm(n[1]).includes(qn)?busTrozo(n[5]):"",{k:"n",n})))
     +sec("SITREP.LOG",S.map(p=>ln(bfD(p.fecha),busMk(p.titular),qn&&!busTxt(p.titular).includes(qn)?busTrozo([p.entradilla,...(p.puntos||[]).map(x=>x.titulo+": "+x.texto),p.hacer,p.oportunidad].flat().join(" · ")):"",{k:"s",p})))
     +sec("COMUNICA.TXT",C.map(c=>ln(c.f,busMk(c.t),qn&&!busNorm(c.t).includes(qn)?busTrozo(c.x):"",{k:"c",c})))
     +sec("TABLON.DAT",T.map(x=>ln("🗒",busMk(x.a.t),"",{k:"t",i:x.i})))
     +sec("BITACORA.LOG",B.map(e=>ln(bfD(e.fecha),busMk(e.titulo||e.texto.slice(0,80)),"",{k:"b",e})))
+    +sec("PADRINO.PAD",P.map(x=>ln("📓",busMk(x.e.t),qn&&!busNorm(x.e.t).includes(qn)?busTrozo(x.e.x):`<span class="bfS">${esc(x.nom)}</span>`,{k:"p",sk:x.k,e:x.e,nom:x.nom})))
+    +sec("SONDA.LOG",R.map(p=>ln(bfD(p.fecha),`📡 Transmisión N.º ${String(p.n||0).padStart(3,"0")}`,p.senal?`<span class="bfS">${busMk(String(p.senal).slice(0,110))}${String(p.senal).length>110?"…":""}</span>`:"",{k:"r",p})))
     +(tot?`<div class="busD" style="margin:10px 0">Toca una línea para leerla entera.</div>`:"")}
 function busDet(r){const ng=negritas;if(r.k=="n")return`<div>${ng(r.n[1])}</div>${r.n[5]?`<div class="bfT2">${ng(r.n[5]).replace(/\n/g,"<br>")}</div>`:""}`;
   if(r.k=="s")return parteCuerpo(r.p);if(r.k=="c")return`<div><b>${ng(r.c.t)}</b></div>${r.c.x?`<div class="bfT2">${ng(r.c.x).replace(/\n/g,"<br>")}</div>`:""}`;
-  if(r.k=="t")return anuncioHTML([{...ANUN[r.i],img:""}],0);if(r.k=="b")return`<div><b>${ng(r.e.titulo||"")}</b>${r.e.sistema?` · ${esc(r.e.sistema)}`:""}</div><div class="bfT2">${ng(r.e.texto||"").replace(/\n/g,"<br>")}</div>`;return""}
-function busTecla(c){if(c=="salir")return busCierra();if(BUS_V)busAtras();if(c=="ayuda")BUS_AYUDA=!BUS_AYUDA;else BUS_F=BUS_F==c?"":c;busPinta();document.getElementById("busQ")?.focus({preventScroll:true})}
+  if(r.k=="t")return anuncioHTML([{...ANUN[r.i],img:""}],0);if(r.k=="p")return`<div class="bfT2">📓 ${esc(r.nom)}</div><div><b>${negritas(r.e.t)}</b></div><div>${padTexto(r.e.x)}</div>`;if(r.k=="r")return`<section class="sonda"><div class="sdP">${sdCab(r.p)}${sdCuerpo(r.p)}</div></section>`;if(r.k=="b")return`<div><b>${ng(r.e.titulo||"")}</b>${r.e.sistema?` · ${esc(r.e.sistema)}`:""}</div><div class="bfT2">${ng(r.e.texto||"").replace(/\n/g,"<br>")}</div>`;return""}
+function busTecla(c){if(c=="salir")return busCierra();if(BUS_V)busAtras();if(c=="ayuda")BUS_AYUDA=!BUS_AYUDA;
+  else if(BUS_MODOS.includes(c)){const sal=BUS_M==c||(c=="sis"&&BUS_M=="exp");if(BUS_M=="exp"||BUS_M=="cmdr"||BUS_M=="dia"||c=="sis"){BUS_Q="";const i=document.getElementById("busQ");if(i)i.value=""}BUS_M=sal?"":c;BUS_X=""}
+  else BUS_F=BUS_F==c?"":c;document.getElementById("bfR")&&(document.getElementById("bfR").scrollTop=0);busPinta();document.getElementById("busQ")?.focus({preventScroll:true})}
 function busAbre(){let o=document.getElementById("busFS");
   if(!o){o=document.createElement("div");o.id="busFS";o.setAttribute("role","dialog");o.setAttribute("aria-label","Buscador de La Crónica");
     o.innerHTML=`<div class="bfTop"><span>HEMEROTECA DE LA CRÓNICA</span><button type="button" class="bfX" aria-label="Cerrar el buscador">[X]</button></div>
 <div class="bfC"><div class="busD">Amiga OS 3.1 · 2 MB CHIP RAM · NOTICIAS.NOT</div><label class="busL"><span class="busY">1.CRONICA:&gt;</span> <span class="busY">BUSCAR</span><input id="busQ" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar en La Crónica"></label><div id="bfE"></div></div>
 <div id="bfR"></div><div id="bfV" hidden></div><div class="busK bfK">${BUS_FK.map(([k,n,c])=>`<button type="button" data-fk="${c}"><b>${k}</b>${n}</button>`).join("")}</div>`;
     document.body.appendChild(o);const i=o.querySelector("#busQ");
-    i.oninput=()=>{if(BUS_V)busAtras();BUS_Q=i.value;busPinta()};
-    i.onkeydown=e=>{const k=BUS_FK.find(f=>f[0]==e.key);if(k){e.preventDefault();busTecla(k[2]);return}
-      if(e.key=="Enter"){e.preventDefault();const m={ayuda:"ayuda",help:"ayuda",hoy:"hoy",semana:"sem",guerras:"gue",guerra:"gue",salir:"salir",cls:"salir",exit:"salir"}[busNorm(i.value.trim())];
-        if(m){i.value="";BUS_Q="";busTecla(m);return}i.blur()}};
+    i.oninput=()=>{if(BUS_V)busAtras();BUS_Q=i.value;if(BUS_M=="exp"||BUS_M=="cmdr"||BUS_M=="dia"){BUS_M="";BUS_X=""}busPinta()};
+    i.onkeydown=e=>{
+      if(e.key=="Enter"){e.preventDefault();const v=i.value.trim(),m={ayuda:"ayuda",help:"ayuda",hoy:"hoy",semana:"sem",guerras:"gue",guerra:"gue",salir:"salir",cls:"salir",exit:"salir",sistemas:"sis",sitrep:"sit",comunicados:"com",anuncios:"anu",tablon:"anu",raxxla:"rax"}[busNorm(v)];
+        if(m){i.value="";BUS_Q="";busTecla(m);return}
+        const c=v.match(/^cmdr\s+(.+)$/i);if(c){BUS_M="cmdr";BUS_X=c[1].trim();BUS_Q=BUS_X;i.value=BUS_X;busPinta();i.blur();return}
+        const f=busFecha(v);if(f){BUS_M="dia";BUS_X=f;BUS_Q="";busPinta();i.blur();return}
+        if(BUS_M=="sis"){const L=document.querySelectorAll("#bfR .bfSis");if(L.length==1){L[0].click();return}}i.blur()}};
     o.onclick=e=>{if(e.target.closest(".bfX"))return busCierra();const f=e.target.closest("[data-fk]");if(f)return busTecla(f.dataset.fk);
       if(e.target.closest(".bfVol"))return busAtras();if(e.target.closest(".bfVer")){const r=BUS_V&&BUS_R[BUS_V.i];if(r)busIr(r);return}
+      const sy=e.target.closest(".bfSis");if(sy){BUS_M="exp";BUS_X=sy.dataset.sis;BUS_Q=BUS_X;i.value=BUS_X;document.getElementById("bfR").scrollTop=0;busPinta();i.focus({preventScroll:true});return}
       const l=e.target.closest(".bfL");if(l)busVer(+l.dataset.bk)};
-    o.onkeydown=e=>{if(e.key=="Escape"){e.preventDefault();BUS_V?busAtras():busCierra()}else if(e.key=="Enter"&&e.target.classList.contains("bfL")){e.preventDefault();e.target.click()}}}
+    o.onkeydown=e=>{const fk=BUS_FK.find(f=>f[0]==e.key);if(fk){e.preventDefault();busTecla(fk[2]);return}if(e.key=="Escape"){e.preventDefault();BUS_V?busAtras():busCierra()}else if(e.key=="Enter"&&e.target.classList.contains("bfL")){e.preventDefault();e.target.click()}}}
   o.hidden=false;document.body.classList.add("busOn");const i=o.querySelector("#busQ");i.value=BUS_Q;busPinta();setTimeout(()=>i.focus({preventScroll:true}),30)}
-function busCierra(){if(BUS_V){const v=history.state&&history.state.bfV;busVolver();if(v)history.back()}const o=document.getElementById("busFS");if(o)o.hidden=true;document.body.classList.remove("busOn");BUS_Q="";BUS_F="";BUS_AYUDA=false}
+function busCierra(){if(BUS_V){const v=history.state&&history.state.bfV;busVolver();if(v)history.back()}const o=document.getElementById("busFS");if(o)o.hidden=true;document.body.classList.remove("busOn");BUS_Q="";BUS_F="";BUS_M="";BUS_X="";BUS_AYUDA=false}
 function busMarca(v){const q=busNorm(BUS_Q.trim());if(!q)return;
   const W=document.createTreeWalker(v,NodeFilter.SHOW_TEXT),T=[];while(W.nextNode())T.push(W.currentNode);
   for(const t of T){const n=busNorm(t.data);let k=n.indexOf(q);if(k<0||n.length!=t.data.length)continue;
