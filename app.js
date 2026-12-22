@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.45";
+const VERSION="v2.46";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.46","22/12/2026",["🛟 Si GitHub falla, la web sigue con la última copia buena en vez de quedarse vacía","📱 El botón de menú ☰ ya no se sale en los móviles estrechos","⚠ Alertas: con datos viejos ya no salta la alarma (pide visitar el sistema), salen las guerras terminadas y VENTAJA BAJA avisa por debajo de 7 puntos","⌨ Buscador: «Ver en La Crónica» encuentra también las noticias agrupadas, F2 enseña todos los sistemas y las teclas ya no se anulan entre sí","📊 Los conflictos de resultado desconocido ya no cuentan como empates ni derrotas"]],
  ["v2.45","22/12/2026",["⌨ Buscador: F2 Sistemas (con el expediente de cada uno), F4 todos los SITREP, F6 Comunicados, F8 Anuncios del tablón y F9 RAXXLA (cuaderno del Padrino y partes de la sonda)","⌨ Órdenes nuevas: «CMDR nombre» y una fecha como 21-12"]],
  ["v2.44","21/12/2026",["📰 La Crónica, más corta: arriba el titular y «Qué hacer hoy», con el análisis completo plegado debajo","📡 El parte de la sonda sale entero solo el día en que llega; el resto de la semana, una línea que lleva a él","📊 Un solo cuadro con el balance de la semana y los que más suben y bajan","🗞 A la vista, las noticias de hoy; las de los días anteriores, plegadas","🛠 La alerta grande y la portada dan ya la misma hora del próximo tick, y la barra de servidores cabe entera en el móvil"]],
  ["v2.43","21/12/2026",["◄ En el buscador, al abrir un resultado: «Volver a la lista» (también ESC y atrás) y «Ver en La Crónica», que te lleva a esa noticia en su sitio"]],
@@ -183,7 +184,8 @@ const arqDe=n=>{const a=ARQ[(n||"").toLowerCase()];return a&&!/^heredad/i.test(a
 let MIEM=new Map();   // miembros.txt (lista del juego): minusculas -> nombre
 const slugM=n=>(n||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"x";
 const esMiem=n=>MIEM.has((n||"").toLowerCase().trim());
-const AV=(n,px)=>`<img src="miembros/${slugM(n)}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'" style="width:${px}px;height:${px}px;border-radius:6px;vertical-align:middle;object-fit:cover">`;
+addEventListener("error",e=>{const i=e.target;if(i&&i.tagName=="IMG"&&/^miembros\//.test(i.getAttribute("src")||""))i.style.visibility="hidden"},true);   // v2.46: miembro sin foto (la seguridad de la web no deja usar onerror en el HTML)
+const AV=(n,px)=>`<img src="miembros/${slugM(n)}.jpg" alt="" loading="lazy" style="width:${px}px;height:${px}px;border-radius:6px;vertical-align:middle;object-fit:cover">`;
 const arqOc=n=>/^coloniza/i.test(ARQ[(n||"").toLowerCase()]||"");   // colonizado, arquitecto oculto en Inara
 const arqOk=n=>/^heredad\w*\s*\*/i.test(ARQ[(n||"").toLowerCase()]||"");   // "heredado *" = comprobado que es heredado de origen
 const arqTxt=n=>arqOc(n)?"colonizado <span class='sub'>· arquitecto oculto</span>":arqDe(n)?(esMiem(arqDe(n))?AV(arqDe(n),22)+" ":"")+"<b style='color:#c9a36a'>"+esc(arqDe(n))+"</b>"+(esMiem(arqDe(n))?" <span title='Miembro de CDSN'>🛡</span>":""):arqOk(n)?"heredado <span style='color:#5adc78'>✓ comprobado</span>":"heredado <span class='sub'>(sin comprobar)</span>";
@@ -299,6 +301,13 @@ function finConf(c){const g=c.ganados||0,p=c.perdidos||0,t=(c.tipo||"").toLowerC
   const q=[c.en_juego?(r=="P"?"perdemos ":"conservamos ")+c.en_juego:"",r=="G"&&c.en_juego_rival?"ganamos "+c.en_juego_rival:""].filter(Boolean).join(" · ");
   return{r,g,p,tit:r=="G"?"VICTORIA ✓":r=="P"?"DERROTA":"EMPATE",tono:r=="G"?"fa":r=="P"?"gr":"av",niv:r=="P"?2:1,ico:t=="election"?"✉":"⚔",
     txt:`${TIPO[t]||"Conflicto"} contra ${c.contra} · terminada ${g}-${p}${q?" · "+q:""}`}}
+// ---------- v2.46: antigüedad del dato (mismas reglas que tools/alertas.py a1.8) ----------
+const FRESCO=2,VIEJO=7;   // días: más viejo que FRESCO no es «desde ayer»; más viejo que VIEJO, una alerta grave pasa a aviso y pide visitar
+const edadD=s=>Math.max(0,(now()-(s.t||now()))/86400);
+const haceDias=s=>{const d=Math.max(1,Math.floor(edadD(s)));return`dato de hace ${d} día${d==1?"":"s"}`};
+const confViejo=(s,c)=>c.estado=="active"?edadD(s)>DIAS_CONF+1-conflicto(c).dia:c.estado=="pending"&&edadD(s)>DIAS_CONF+1;   // ya tuvo que acabar
+const txtVent=(v,s)=>v<0?`por detrás de ${s.segunda} por ${c1(-v)} puntos`:`solo ${c1(v)} sobre ${s.segunda}`;
+const conEdad=(s,a)=>a[0]!=2||edadD(s)<=VIEJO||/^EXPANSIÓN ENEMIGA|SIN CONFIRMAR|^ESTACIÓN/.test(a[1]||"")?a:[1,a[1],`${a[2]} · ${haceDias(s)}: hay que visitarlo`,"av",a[4]||"",false,false];
 // ---------- datos del escucha v11 ----------
 const FEL={1:["😄","eufórica"],2:["🙂","contenta"],3:["😐","descontenta"],4:["☹️","infeliz"],5:["😫","desesperada"]};
 const felTxt=n=>FEL[n]?FEL[n][0]+" "+FEL[n][1]:"—";
@@ -361,7 +370,7 @@ function opDe(n){if(!ON("operaciones"))return null;const o=((ALR||{}).ops||[]).f
 function opPropia(s,a){const o=opDe(s.sys);if(!o||!(a[0]==0||OVR.test(a[1]||"")))return a;
   return[1,"OPERACIÓN PROPIA",o.txt+(a[1]?` · (${a[1].toLowerCase()})`:""),"av","🛡",0,0]}
 // v1.54: FLASH sin IA: alerta crítica en un bastión (nivel 1 o 2) con dato de menos de 6 h y sin operación propia
-const CRITF=/DECISIVO|DERROTA|RETIRADA INMINENTE|^RETIRADA$|POSIBLE ATAQUE|^HUECO/;
+const CRITF=/DECISIVO|EN DERROTA|RETIRADA INMINENTE|^RETIRADA$|POSIBLE ATAQUE|^HUECO/;
 function flashes(){if(!D)return[];return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&nivImp(s.sys)&&now()-(s.t||0)<6*3600&&!opDe(s.sys))
   .map(s=>[s,alerta(s)]).filter(([s,a])=>a[0]==2&&CRITF.test(a[1]||"")).sort((x,y)=>nivImp(x[0].sys)-nivImp(y[0].sys))}
 // v1.54: sello SIN NOVEDAD en las secciones vacías de La Crónica (verde donde no tener noticias es buena noticia)
@@ -374,41 +383,43 @@ const SINNOV={"":["SIN NOVEDAD","Nada que contar por ahora. Buena señal."],tabl
 function sinNovedad(k){const x=SINNOV[k]||SINNOV[""];return`<div class="sinnov"><div class="snS${x[2]?" ok":""}">${esc(x[0])}</div><div class="snF">${esc(x[1])}</div></div>`}
 function flashHTML(){const F=flashes();if(!F.length)return"";
   return`<div class="flash"><div class="flT">🚨 FLASH · ${F.length==1?"SITUACIÓN GRAVE EN UN BASTIÓN":F.length+" BASTIONES EN PELIGRO"}</div>`+F.map(([s,a])=>`<div class="flL" data-s="${esc(s.sys)}"><b>${esc(s.sys)}</b> ${nivImp(s.sys)==1?"◆":"◇"} · <b>${esc(a[1])}</b> · ${esc(a[2])}</div>`).join("")+`<div class="flP">Toca un sistema para ver su ficha y qué hacer.</div></div>`}
-function alertaLocal(s){const a=alerta0(s),nv=nivImp(s.sys);
+const alertaLocal=s=>conEdad(s,alertaNiv(s));
+function alertaNiv(s){const a=alerta0(s),nv=nivImp(s.sys);
   if(nv==2){if(a[0]==2)return a;   // v1.33: nivel 2 = no perder presencia
     if(s.inf>0&&s.inf<10)return[2,"PRESENCIA EN PELIGRO",`${c1(s.inf)} % (por debajo del 10 %) · ◇ bastión`,"gr"];
-    if(s.prev!=null&&s.prev-s.inf>=1.5)return[2,"BAJADA",`${c1(s.inf-s.prev)} desde ayer · ◇ bastión`,"gr"];
+    if(s.prev!=null&&s.prev-s.inf>=1.5&&edadD(s)<=FRESCO)return[2,"BAJADA",`${c1(s.inf-s.prev)} desde ayer · ◇ bastión`,"gr"];
     if(a[1]=="EXPANSIÓN ENEMIGA"||a[1]=="BAJADA"||a[1]=="ACTIVIDAD INUSUAL")return[2,a[1],a[2]+" · ◇ bastión","gr",a[4],a[5],a[6]];
     return a}
   if(nv!=1)return a;   // v1.31: un bastión se vigila con mas cuidado
   if(a[0]==1&&["BAJADA","ACTIVIDAD INUSUAL","PROBABLE POWERPLAY"].includes(a[1]))return[2,a[1],a[2]+" · ◆ bastión","gr",a[4],a[5],a[6]];
   if(a[0])return a;
   const vent=s.inf-(s.segunda_inf||0);
-  if(s.ctrl&&vent<10)return[2,"VENTAJA BAJA",`solo ${c1(vent)} sobre ${s.segunda} · ◆ bastión`,"gr"];
-  if(s.prev!=null&&s.prev-s.inf>=1.5)return[2,"BAJADA",`${c1(s.inf-s.prev)} desde ayer · ◆ bastión`,"gr"];
+  if(s.ctrl&&vent<10)return[2,"VENTAJA BAJA",txtVent(vent,s)+" · ◆ bastión","gr"];
+  if(s.prev!=null&&s.prev-s.inf>=1.5&&edadD(s)<=FRESCO)return[2,"BAJADA",`${c1(s.inf-s.prev)} desde ayer · ◆ bastión`,"gr"];
   return a}
 function alerta0(s){
   for(const c of s.conflictos||[]){const t=TIPO[(c.tipo||"").toLowerCase()]||"Conflicto",ico=(c.tipo||"").toLowerCase()=="election"?"✉":"⚔";
+    if(confViejo(s,c))return[1,"CONFLICTO SIN CONFIRMAR",`${t} contra ${c.contra} · ${haceDias(s)}: ya debió terminar, hay que visitarlo`,"av",ico,false,false];
     if(c.estado=="active"){const k=conflicto(c);
       return[2,k.tit,`${t} contra ${c.contra} · ${k.diaTxt} · ${k.g}-${k.p}${k.fase=="sin_remedio"?" (sin remedio)":""}${k.juego?" · "+k.juego:""}`,k.tono,k.ico,k.parp,k.alarma]}
     if(c.estado=="pending")return[2,t.toUpperCase()+" PEND.",`contra ${c.contra} · empieza en el próximo tick`,"pu",ico,false,false];
-    if(terminado(c)){const f=finConf(c);return[f.niv,f.tit,f.txt,f.tono,f.ico,false,false]}}
+    if(terminado(c)&&edadD(s)<=VIEJO){const f=finConf(c);return[f.niv,f.tit,f.txt,f.tono,f.ico,false,false]}}
   if((s.activos||[]).includes("Retreat")||(s.pendientes||[]).includes("Retreat"))return[2,"RETIRADA",`influencia ${c1(s.inf)} %`,"gr"];
   if(s.inf>0&&s.inf<2.5)return[2,"RETIRADA INMINENTE",`${c1(s.inf)} % · ${dBajo(s)} por debajo del 2,5 % (se va a los 5–6)`,"gr","",true,true];
   const vent=s.inf-(s.segunda_inf||0);
-  if(s.ctrl&&vent<7)return[2,"VENTAJA BAJA",`solo ${c1(vent)} sobre ${s.segunda}`,"gr"];
+  if(s.ctrl&&vent<7)return[2,"VENTAJA BAJA",txtVent(vent,s),"gr"];
   const at=ataque(s);if(at&&at.baja){const pw=ppProb(s),r=resist(s);   // v1.27: explicacion probable y resistencia
     if(pw)return[1,"PROBABLE POWERPLAY",`${at.txt} · ${pw} · resistencia ${r.niv}`,"av","⚡"];
     if(r.niv=="alta"&&s.prev-s.inf<3)return[1,"ACTIVIDAD INUSUAL",`${at.txt} · resistencia alta: poco preocupante`,"av"];
     return[2,"POSIBLE ATAQUE",`${at.txt} · resistencia ${r.niv}`,"gr","",false,true]}
   const hu=hueco(s);if(hu)return[hu.grave?2:1,hu.tit,hu.txt,hu.grave?"gr":"av","⚠"];
-  if(s.prev!=null&&s.prev-s.inf>=3)return[1,"BAJADA",`${c1(s.inf-s.prev)} desde ayer`,"av"];
+  if(s.prev!=null&&s.prev-s.inf>=3&&edadD(s)<=FRESCO)return[1,"BAJADA",`${c1(s.inf-s.prev)} desde ayer`,"av"];
   if(at&&!at.sube)return[1,"ACTIVIDAD INUSUAL",at.txt,"av"];
   if(at)return[1,"ACTIVIDAD A FAVOR",at.txt+" (gente propia o ayuda externa)","fa"];
   const em=estMal(s);if(em.length)return[1,estTit(em[0][1]),`${em[0][0]} ${EST_ES[em[0][1].estado]}${em.length>1?` y ${em.length-1} más`:""}`,"av"];
   const am=AMZ[s.sys];if(am)return[1,"EXPANSIÓN ENEMIGA",`${am[0].n} desde ${am[0].desde} (${c1(am[0].ly)} al)${am.length>1?` y ${am.length-1} más`:""}`,"av","🛸"];
   const sb=segBaja(s);if(sb)return[1,"SEGURIDAD BAJADA",`de ${sb.de} a ${sb.a}`,"av"];
-  if((s.pendientes||[]).includes("Expansion"))return[1,"EXPANSIÓN PEND.","","av"];
+  if((s.pendientes||[]).includes("Expansion")&&edadD(s)<=VIEJO)return[1,"EXPANSIÓN PEND.","","av"];
   return[0,"","","no"];
 }
 const COLS=[["sys","Sistema"],["inf","Infl."],["d","Ayer"],["sem","7 días"],["vent","Ventaja"],["est","Estados"],["conf","Conflicto / alerta"],["traf","Visitas hoy"],["pob","Población"],["pp","Powerplay"],["t","Dato"],["tick","Próx. tick"]];
@@ -691,7 +702,7 @@ function franjaExp(){   // la expansion es de toda la faccion: una sola franja; 
   f.innerHTML=`⬆ EXPANSIÓN PENDIENTE · toda la facción <span class="sub">· ${R_.verExp?"toca para ocultar":"toca para ver"} ${n} sistemas</span>`;f.classList.toggle("on",R_.verExp)}
 document.getElementById("rexp").onclick=()=>{R_.verExp=!R_.verExp;for(const o of R_.S)if(o.exp)o.niv=R_.verExp?o.al[0]:0;pintaAlertas()};
 function pintaAlertas(){franjaExp();
-  const CR=/DECISIVO|DERROTA|RETIRADA INMINENTE|^RETIRADA$|POSIBLE ATAQUE|^HUECO/;
+  const CR=/DECISIVO|EN DERROTA|RETIRADA INMINENTE|^RETIRADA$|POSIBLE ATAQUE|^HUECO/;
   const A=R_.S.filter(o=>o.niv).sort((a,b)=>CR.test(b.al[1])-CR.test(a.al[1])||prImp(a.s.sys)-prImp(b.s.sys)||b.niv-a.niv||a.s.inf-b.s.inf);
   document.getElementById("ral").innerHTML=A.map(o=>`<button data-s="${esc(o.s.sys)}">${TAG(o.al)} ${esc(o.s.sys)}</button>`).join("");
   document.getElementById("rInfo").textContent=`${R_.S.length} sistemas · ${A.length} alertas`;
@@ -782,10 +793,11 @@ function tareas(){
     const v=s.inf-(s.segunda_inf||0),act=s.activos||[],pen=s.pendientes||[],add=(p,tag,k,por,acc,ico,parp)=>L.push({s,p:p+(FAV.has(s.sys)?5:0),tag,k,por,acc,ico,parp});
     let hecho=false;const SUB=subir(s);
     for(const c of s.conflictos||[]){const t=(c.tipo||"").toLowerCase(),nom=TIPO[t]||"Conflicto";
-      if(c.estado=="active"){const k=conflicto(c),pr={decisivo:104,sin_remedio:103,derrota:102,igualado:100,disputado:99,defensa:97,a_un_dia:96,victoria:60}[k.fase];
+      if(confViejo(s,c)){add(54,"CONFLICTO SIN CONFIRMAR","av",`${nom} contra ${c.contra} · ${haceDias(s)}: ya debió terminar`,"Saltar al sistema con EDMC encendido para saber cómo acabó");hecho=true}
+      else if(c.estado=="active"){const k=conflicto(c),pr={decisivo:104,sin_remedio:103,derrota:102,igualado:100,disputado:99,defensa:97,a_un_dia:96,victoria:60}[k.fase];
         add(pr,k.tit,k.tono,`${nom} contra ${c.contra} · ${k.diaTxt} · ${k.g}-${k.p} (gana quien llegue a 4)`+(k.juego?` · ${k.juego}`:"")+(c.en_juego?` · en juego: ${c.en_juego}`:""),ACC[t]||SUBIR,k.ico,k.parp);hecho=true}
       else if(c.estado=="pending"){add(90,nom.toUpperCase()+" PEND.","pu",`contra ${c.contra} · empieza en el próximo tick`,"Prepararse: "+(ACC[t]||SUBIR).toLowerCase());hecho=true}
-      else if(terminado(c)){const f=finConf(c);add(f.r=="P"?95:f.r=="E"?55:35,f.tit,f.tono,f.txt,f.r=="G"?"Ya ha terminado: no hace falta combatir ahí. Mantener la influencia alta":f.r=="P"?SUB:"Ya ha terminado: "+SUB.toLowerCase(),f.ico);hecho=true}}
+      else if(terminado(c)&&edadD(s)<=VIEJO){const f=finConf(c);add(f.r=="P"?95:f.r=="E"?55:35,f.tit,f.tono,f.txt,f.r=="G"?"Ya ha terminado: no hace falta combatir ahí. Mantener la influencia alta":f.r=="P"?SUB:"Ya ha terminado: "+SUB.toLowerCase(),f.ico);hecho=true}}
     if(hecho)continue;
     if(act.includes("Retreat")||pen.includes("Retreat"))add(95,"RETIRADA","gr",`influencia ${c1(s.inf)} %, CDSN puede salir del sistema`,SUB);
     else if(s.inf>0&&s.inf<2.5)add(99,"RETIRADA INMINENTE","gr",`${c1(s.inf)} %, ${dBajo(s)} por debajo del 2,5 %: si sigue así 5–6 días, CDSN sale del sistema`,SUB,"",true);
@@ -793,8 +805,8 @@ function tareas(){
     else if(ataque(s)?.baja&&alerta(s)[1]=="PROBABLE POWERPLAY")add(58,"PROBABLE POWERPLAY","av",alerta(s)[2],"Seguramente son pilotos de Powerplay y no un ataque al BGS. Vigilar la influencia en el próximo tick; si sigue bajando, "+SUB.toLowerCase());
     else if(ataque(s)?.baja&&alerta(s)[1]=="POSIBLE ATAQUE")add(88,"POSIBLE ATAQUE","gr",alerta(s)[2]+": puede que alguien esté trabajando contra CDSN",SUB);
     else if(ataque(s)?.baja&&alerta(s)[1]=="ACTIVIDAD INUSUAL")add(52,"ACTIVIDAD INUSUAL","av",alerta(s)[2],"Vigilar la influencia en el próximo tick");
-    else if(s.ctrl&&v<7)add(80,"VENTAJA BAJA","gr",`solo ${c1(v)} puntos sobre ${s.segunda}: puede haber conflicto por el control`,SUB);
-    else if(s.prev!=null&&s.prev-s.inf>=3)add(60,"BAJADA","av",`${c1(s.inf-s.prev)} puntos desde ayer`,SUB);
+    else if(s.ctrl&&v<7)add(80,"VENTAJA BAJA","gr",`${v<0?txtVent(v,s):`solo ${c1(v)} puntos sobre ${s.segunda}`}: puede haber conflicto por el control`,SUB);
+    else if(s.prev!=null&&s.prev-s.inf>=3&&edadD(s)<=FRESCO)add(60,"BAJADA","av",`${c1(s.inf-s.prev)} puntos desde ayer`,SUB);
     else if(ataque(s)?.sube&&!opDe(s.sys))add(45,"ACTIVIDAD A FAVOR","fa",ataque(s).txt+": alguien trabaja a favor de CDSN (gente propia o ayuda externa)","Seguir así; si no es nuestra gente, averiguar quién nos ayuda");
     else if(ataque(s)&&!opDe(s.sys))add(55,"ACTIVIDAD INUSUAL","av",ataque(s).txt+": vigilar la influencia en el próximo tick","Pasar por el sistema y ver qué misiones se están haciendo; si baja la influencia, "+SUB.toLowerCase());
     else if(estMal(s).length){const[n,e]=estMal(s)[0];add(57,estTit(e),"av",`${n} está ${EST_ES[e.estado]}${e.f==FAC?" (es nuestra)":""}`,e.estado=="UnderAttack"?"Defender la estación: misiones y combate contra los atacantes":"Ayudar a repararla: misiones de reparación y entregar materiales en la estación")}
@@ -807,10 +819,11 @@ function tareas(){
   }
   // v1.36: primero la gravedad (la de la alerta del sistema, que ya sube a los bastiones), luego el nivel y luego la urgencia
   // gravedad por niveles: 4 se pierde ya · 3 grave · 2 conflicto en marcha · 1 aviso · 0 buenas noticias
-  const CRIT=/DECISIVO|DERROTA|RETIRADA INMINENTE|^RETIRADA$|POSIBLE ATAQUE|^HUECO/,CONF=/DISPUTADO|PEND\.|DEFENSA|UN DÍA DE GANAR|IGUALADO/;
+  const CRIT=/DECISIVO|EN DERROTA|RETIRADA INMINENTE|^RETIRADA$|POSIBLE ATAQUE|^HUECO/,CONF=/DISPUTADO|PEND\.|DEFENSA|UN DÍA DE GANAR|IGUALADO/;
+  for(const t of L)if(t.k=="gr"&&edadD(t.s)>VIEJO){t.k="av";t.parp=false;t.p=Math.min(t.p,59);t.viejo=1;t.por+=` · ${haceDias(t.s)}: hay que visitarlo`}   // v2.46
   for(const t of L){const a=alerta(t.s);
     if(a[0]==2&&t.k!="gr"&&!CONF.test(t.tag)){t.tag=a[1];t.k="gr";t.por=a[2];t.ico=a[4]||t.ico}   // la alerta del sistema (p. ej. un hueco en un bastión) manda
-    t.sev=CRIT.test(t.tag)?4:CONF.test(t.tag)?2:t.k=="gr"?3:t.k=="fa"?0:1}
+    t.sev=t.viejo&&t.k!="gr"?1:CRIT.test(t.tag)?4:CONF.test(t.tag)?2:t.k=="gr"?3:t.k=="fa"?0:1}
   for(const t of L){const c=cmdrDe(t.s.sys);if(c&&!String(t.por).includes("👤"))t.por+=` · 👤 ${c} · avísale`}
   return L.sort((a,b)=>(b.sev==4)-(a.sev==4)||prImp(a.s.sys)-prImp(b.s.sys)||b.sev-a.sev||b.p-a.p||a.s.inf-b.s.inf);
 }
@@ -1072,7 +1085,7 @@ function pintaAtaque(){
   if(!ATK.length)return;if(atkI>=ATK.length)atkI=0;
   const{s,a,al}=ATK[atkI],v=s.inf-(s.segunda_inf||0),c=(s.conflictos||[]).find(x=>x.estado=="active"),k=c&&conflicto(c);
   const tk=tickProx()||proxTick(s);   // v2.44: la misma hora que la portada
-  const falta=tk?Math.max(0,tk-now()):0,fx=Math.floor(falta/3600)+" h "+String(Math.round(falta%3600/60)).padStart(2,"0");
+  const falta=tk?Math.max(0,tk-now()):0,fx=Math.floor(falta/3600)+" h "+String(Math.floor(falta%3600/60)).padStart(2,"0");
   const cuad=k?"<span class=up>■</span>".repeat(k.g)+"<span class=dn>■</span>".repeat(k.p):"";
   document.getElementById("atkc").innerHTML=`<div class="atkt">${al[4]?al[4]+" ":""}${esc(al[1])}</div><div style="padding:12px 14px">
    <div style="text-align:center;font-size:21px;font-weight:700">${esc(s.sys).toUpperCase()}${CP(s.sys)}</div>
@@ -1134,7 +1147,7 @@ document.getElementById("inusual").onclick=()=>vista("vis");
 let DEF=[];
 function revisaDefensa(){
   const b=document.getElementById("defensa");if(!b||!D)return;
-  DEF=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null).flatMap(s=>(s.conflictos||[]).filter(c=>c.estado=="active")
+  DEF=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null).flatMap(s=>(s.conflictos||[]).filter(c=>c.estado=="active"&&!confViejo(s,c))
     .map(c=>({s,c,k:conflicto(c)}))).filter(o=>o.k.tono=="fa").sort((x,y)=>(y.k.g-y.k.p)-(x.k.g-x.k.p));
   if(!DEF.length){b.hidden=true;return}
   const o=DEF[0],t=o.k.fase=="victoria"?"VICTORIA SEGURA":o.k.fase=="a_un_dia"?"A UN DÍA DE GANAR":"DEFENSA EN CURSO";
@@ -1237,7 +1250,7 @@ function pintaGra(){
   const CH=(D.conflictos_hist||[]).filter(c=>!GS||c.sys==GS);
   h+="§con§";if(D.conflictos_hist){const R=[["ganado","Ganados","#5adc78"],["perdido","Perdidos","#ff4632"],["empate","Empate","#c9a36a"],["desconocido","No se sabe","#6b4a1c"]];
     h+=`<div>${barras(R.map(([k,l,c])=>({l,v:CH.filter(x=>x.res==k).length,c,tip:`${l}: ${CH.filter(x=>x.res==k).length}`})),`Conflictos terminados (${CH.length})`,{todas:1,alto:130,vacio:"Ningún conflicto terminado todavía.",
-      pie:(()=>{const Q={};for(const c of CH)(Q[c.contra]??=[0,0])[c.res=="ganado"?0:1]++;const L=Object.entries(Q).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).slice(0,5);
+      pie:(()=>{const Q={};for(const c of CH)if(c.res=="ganado"||c.res=="perdido")(Q[c.contra]??=[0,0])[c.res=="ganado"?0:1]++;const L=Object.entries(Q).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).slice(0,5);
         return L.length?"Rivales más repetidos: "+L.map(([n,[g,p]])=>`${esc(n)} <span class=up>${g}</span>-<span class=dn>${p}</span>`).join(" · "):""})()})}</div>`}
   // ---------- ACTIVIDAD ----------
   h+="§act§";
@@ -1329,10 +1342,11 @@ function diaTit(t){const d=new Date(t*1000),h=new Date(),a=new Date(Date.now()-8
   return k(d)==k(h)?"Hoy":k(d)==k(a)?"Ayer":d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}
 // v1.31: «📣 X: Expansión activo» de cada sistema = una sola expansion de CDSN -> una noticia por dia con todos los sistemas;
 // «📣 X: Elecciones/Guerra activo» sobra si ya hay la noticia del conflicto (✉/⚔) de ese sistema en 24 h
-function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),G={},out=[];
+let NK=new Map(),NFILA=[];
+function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),G={},out=[];NK.clear();const es=(n,g)=>NK.set(n[0]+"|"+n[1],g);   // v2.46: en qué línea acaba cada noticia
   const conf=L.filter(n=>n[2]=="conflictos"&&/^(✉️|⚔️?)/.test(String(n[1])));
   const V={},OB={},PO={};
-  for(let n of L){let t=String(n[1]).replace(/\*\*/g,"");
+  for(let n of L){let t=String(n[1]).replace(/\*\*/g,"");const n0=n;
     {const m=t.match(/^(?:🚨|👁️?)\s*(?:POSIBLE ATAQUE|ACTIVIDAD INUSUAL) en (.+?):\s*(.*)$/),op=m&&opDe(n[4]||m[1]);   // v1.66: operación propia, no ataque
      if(op){n=[n[0],`🛡 **OPERACIÓN PROPIA** en ${m[1]}: ${op.txt} · (${m[2]})`,n[2],0,n[4]||m[1],n[5]];t=String(n[1]).replace(/\*\*/g,"")}}
     if(n[2]=="obras"&&/terminada la obra/.test(t)){const c=cmdrDe(n[4]);if(c)n=[n[0],n[1]+` · ${ENHORA[Math.abs((+n[0]||0)%ENHORA.length)].replace("@",`**${c}**`)}`,n[2],n[3],n[4],n[5]]}   // v1.80
@@ -1340,15 +1354,15 @@ function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{
       n=hu?[n[0],n[1]+` · ⚠ **hueco en ${hu.tit.slice(9).toLowerCase()}**: ${hu.E.length?`${hu.E.length} facciones en expansión pueden llegar (la más cercana ${hu.E[0].n}, a ${c1(hu.E[0].ly)} al)`:"ninguna expansión enemiga cerca, por ahora"}`,"conflictos",hu.grave?1:0,sy,n[5]]
         :[n[0],n[1],"oportunidad",n[3],n[4],n[5]]}   // retirada de otra faccion en un sistema nuestro: hueco para crecer
     {const mo=t.match(/^🏗️?\s*(.+?): nueva obra (.+?)(?: \((orbital|planetaria)\))?$/);   // v1.94: obras nuevas, una línea por sistema y día
-     if(mo){const d=dia(n[0]),k="o|"+d;if(!OB[k]){OB[k]={n:[n[0],"","obras",0,"",""],m:{}};out.push(OB[k].n)}(OB[k].m[mo[1]]=OB[k].m[mo[1]]||[]).push(mo[2]);OB[k].n[0]=Math.max(OB[k].n[0],n[0]);continue}   // v1.95: todas las obras nuevas del día en una línea
+     if(mo){const d=dia(n[0]),k="o|"+d;if(!OB[k]){OB[k]={n:[n[0],"","obras",0,"",""],m:{}};out.push(OB[k].n)}(OB[k].m[mo[1]]=OB[k].m[mo[1]]||[]).push(mo[2]);OB[k].n[0]=Math.max(OB[k].n[0],n[0]);es(n0,OB[k].n);continue}   // v1.95: todas las obras nuevas del día en una línea
      const mp=t.match(/^👥\s*(.+?): la población cambia un ([+−-]?[\d.,]+ ?%)/);   // v1.94: población, una línea al día
-     if(mp){const d=dia(n[0]);if(!PO[d]){PO[d]={n:[n[0],"",n[2],0,"",""],s:[]};out.push(PO[d].n)}PO[d].s.push([mp[1],mp[2]]);PO[d].n[0]=Math.max(PO[d].n[0],n[0]);continue}}
-    if(n[2]=="vecindario"){const d=dia(n[0]);if(!V[d]){V[d]={n:[n[0],"","vecindario",0,"",""],s:[]};out.push(V[d].n)}V[d].s.push(t);V[d].n[0]=Math.max(V[d].n[0],n[0]);continue}
+     if(mp){const d=dia(n[0]);if(!PO[d]){PO[d]={n:[n[0],"",n[2],0,"",""],s:[]};out.push(PO[d].n)}PO[d].s.push([mp[1],mp[2]]);PO[d].n[0]=Math.max(PO[d].n[0],n[0]);es(n0,PO[d].n);continue}}
+    if(n[2]=="vecindario"){const d=dia(n[0]);if(!V[d]){V[d]={n:[n[0],"","vecindario",0,"",""],s:[]};out.push(V[d].n)}V[d].s.push(t);V[d].n[0]=Math.max(V[d].n[0],n[0]);es(n0,V[d].n);continue}
     let m=t.match(/^📣 (.+?): Expansión activo$/);
-    if(m){const d=dia(n[0]);if(!G[d]){G[d]={n:[n[0],"","expansion",0,"",""],s:[]};out.push(G[d].n)}G[d].s.push(m[1]);G[d].n[0]=Math.max(G[d].n[0],n[0]);continue}
+    if(m){const d=dia(n[0]);if(!G[d]){G[d]={n:[n[0],"","expansion",0,"",""],s:[]};out.push(G[d].n)}G[d].s.push(m[1]);G[d].n[0]=Math.max(G[d].n[0],n[0]);es(n0,G[d].n);continue}
     m=t.match(/^📣 (.+?): (Elecciones|Guerra|Guerra civil) activo$/);
-    if(m&&conf.some(c=>String(c[1]).includes(m[1])&&Math.abs(c[0]-n[0])<86400))continue;
-    out.push(n)}
+    const cf=m&&conf.find(c=>String(c[1]).includes(m[1])&&Math.abs(c[0]-n[0])<86400);if(cf){es(n0,cf);continue}
+    es(n0,n);out.push(n)}
   for(const g of Object.values(V)){const ex=g.s.filter(x=>/está en expansión|prepara una expansión/.test(x)).length,fin=g.s.filter(x=>/terminó su expansión/.test(x)).length,ot=g.s.length-ex-fin;
     g.n[1]=`🔭 **Vecindario**: ${ex?`${ex} facci${ex==1?"ón":"ones"} en expansión cerca`:""}${ex&&fin?" · ":""}${fin?`${fin} terminaron su expansión`:""}${ot?`${ex||fin?" · ":""}${ot} aviso${ot==1?"":"s"} más`:""}`;
     g.n[5]=g.s.join("\n")}
@@ -1387,14 +1401,14 @@ function pintaCro(){
   else if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
   else if(!L.length)h+=sinNovedad(CS);
   else{const masV=viejas>0?`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver más días (${viejas} noticias)</button>`:"";
-    let dia="",nd=0;h+=`<div class="crol">`;
+    let dia="",nd=0;NFILA=[];h+=`<div class="crol">`;
     // v2.44: en la portada, a la vista solo el día más nuevo; los anteriores, plegados
     const d0=diaTit(L[0][0]),ant=CS?0:L.filter(n=>diaTit(n[0])!=d0).length;
     for(const n of L){const d=diaTit(n[0]);if(d!=dia){dia=d;if(++nd==2&&anuncioN(2)!=null&&ON("anuncios"))h+=anuncioHTML(null,anuncioN(2),"b");
         if(nd==2&&ant)h+=`</div><details class="diasP"${DIAS_AB?" open":""}><summary>▸ Días anteriores (${ant} noticia${ant==1?"":"s"})</summary><div class="crol">`;
         h+=`<div class="crod"><img src="icon-192.png" alt="">${esc(d.charAt(0).toUpperCase()+d.slice(1))}</div>`}
       const k_=tipoNot(n),gr=["guerra","elecciones","retirada","llega","vecindario"].includes(k_),di=gr?datosImg(n,260):"",ac=gr||k_=="resumen"?accion(n):"";
-      h+=`<div class="cron s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span></div>`}
+      h+=`<div data-nf="${NFILA.push(n)-1}" class="cron s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span></div>`}
     h+=`</div>`;if(!ant)h+=masV;else h+=masV+`</details>`}
   if(!L.length&&viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
   h+=hemeroteca();
@@ -1445,7 +1459,10 @@ addEventListener("popstate",()=>{if(BUS_V)busVolver()});
 function busIr(r){const tx=s=>busNorm(sinMarcas(String(s||"")).replace(/\[\[|\]\]/g,"").replace(/\s+/g," ").trim()).slice(0,40);
   const busca=(sel,t)=>{const n=tx(t);return n?[...document.querySelectorAll(sel)].find(e=>busNorm(e.textContent.replace(/\s+/g," ")).includes(n)):null};
   let el=null;busCierra();
-  if(r.k=="n"){CRO_TODO=true;irCro(SECS.some(s=>s[0]==r.n[2])?r.n[2]:"");el=busca("#vCro .cron",r.n[1])}
+  if(r.k=="n"){CRO_TODO=true;irCro("");   // v2.46: la línea de la portada donde está, aunque vaya agrupada con otras
+    const g=NK.get(r.n[0]+"|"+r.n[1]),sec=g?g[2]:r.n[2];if(sec!="raxxla"&&SECS.some(s=>s[0]==sec))irCro(sec);
+    const g2=NK.get(r.n[0]+"|"+r.n[1]);el=g2&&document.querySelector(`#vCro .cron[data-nf="${NFILA.indexOf(g2)}"]`)||busca("#vCro .cron",r.n[1]);
+    if(el&&g2&&g2[1]!=r.n[1])el.querySelector("details")?.setAttribute("open","")}
   else if(r.k=="s"){irCro("");const H=parteHoy();
     if(H&&H.f==r.p.fecha)el=busca("#vCro .fija.intel, #vCro .sitam",r.p.titular)||document.querySelector("#vCro .fija.intel");
     if(!el){const d=document.createElement("div");d.className="fija intel";d.innerHTML=`<div class="intelK"><span>🗄 SITREP DE ARCHIVO · ${esc(bfD(r.p.fecha))}</span></div>`+parteCuerpo(r.p);
@@ -1477,7 +1494,7 @@ function busPinta(){const o=document.getElementById("busFS");if(!o||o.hidden)ret
   const N=ve("n")&&M!="sis"&&(qn||BUS_F||dia)?busNot().filter(n=>(!qn||busNorm(n[1]+" "+(n[5]||"")).includes(qn))&&okF(busDia(n[0]))&&(BUS_F!="gue"||n[2]=="conflictos")):[];
   const S=ve("s")&&(qn||todo("s"))&&BUS_F!="gue"?busSitTodos().filter(p=>(!qn||busTxt([p.titular,p.entradilla,p.puntos,p.hacer,p.oportunidad,p.raxxla]).includes(qn))&&okF(p.fecha)):[];
   const C=ve("c")&&(qn||todo("c"))&&BUS_F!="gue"?[...FIJA.map(([t])=>({t,x:"",f:"📌",d:""})),...((D&&D.hemeroteca)||[]).map(x=>({t:x.tit,x:x.txt||"",d:busDia(x.desde),f:new Date(x.desde*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}).replace("/",".")}))]
-      .filter(c=>(!qn||busNorm(c.t+" "+c.x).includes(qn))&&(c.d?okF(c.d):!dia&&!BUS_F)):[];
+      .filter(c=>(!qn||busNorm(c.t+" "+c.x).includes(qn))&&(c.d?okF(c.d):!dia&&BUS_F!="gue")):[];
   const T=ve("t")&&(qn||M=="anu")&&!dia&&!BUS_F?tablonA().filter(x=>!qn||busTxt({...x.a,img:""}).includes(qn)):[];
   const B=ve("b")&&!BUS_MODOS.includes(M)&&(qn||dia)&&BUS_F!="gue"?BIT.filter(e=>(!qn||busNorm([e.titulo,e.texto,e.sistema,e.quien].join(" ")).includes(qn))&&okF(e.fecha)):[];
   const P=ve("r")&&(qn||M=="rax")&&!dia&&!BUS_F?PAD_SEC.flatMap(([k,nom])=>(PADRINO[k]||[]).map(e=>({e,k,nom}))).filter(x=>!qn||busNorm(x.e.t+" "+x.e.x).includes(qn)):[];
@@ -1488,7 +1505,7 @@ function busPinta(){const o=document.getElementById("busFS");if(!o||o.hidden)ret
   let cab="",lista="";
   if(M=="sis"){const w=busNorm(BUS_Q.trim()),txt=[...busNot().map(n=>busNorm(n[1]+" "+(n[5]||""))),...busSitTodos().map(p=>busTxt([p.titular,p.entradilla,p.puntos,p.hacer,p.oportunidad])),...BIT.map(e=>busNorm([e.titulo,e.texto,e.sistema].join(" ")))];
     const Ls=Object.values((D&&D.sistemas)||{}).filter(x=>!x.fuera&&x.inf!=null&&(!w||busNorm(x.sys).includes(w))).map(x=>({x,c:txt.filter(t=>t.includes(busNorm(x.sys))).length}))
-      .sort((a,b)=>b.c-a.c||a.x.sys.localeCompare(b.x.sys)).slice(0,120);
+      .sort((a,b)=>b.c-a.c||a.x.sys.localeCompare(b.x.sys));
     lista=Ls.length?`<div class="bfH">── SISTEMAS.DIR ─────── ${Ls.length}</div>`+Ls.map(({x,c})=>`<div class="bfL bfSis" data-sis="${esc(x.sys)}" role="button" tabindex="0"><span class="bfFe">${(x.inf*1).toFixed(1).padStart(5," ")}%</span><span>${busMk(x.sys)}${x.ctrl?" ★":""} <span class="bfS" style="display:inline">· ${c} ${c==1?"registro":"registros"}${x.estado&&x.estado!="None"?" · "+esc(ES[x.estado]||x.estado):""}</span></span></div>`).join("")
       :`<div class="busNo">No hay ningún sistema con «${esc(BUS_Q.trim().toUpperCase())}».</div>`}
   if(M=="exp"){const x=(D&&D.sistemas||{})[BUS_X];cab=`<div class="bfExp"><div class="busY">EXPEDIENTE · ${esc(BUS_X.toUpperCase())}</div>${x&&x.inf!=null?`<div>Influencia <b>${pct(x.inf/100)}</b>${x.ctrl?" · ★ lo controlamos":""}${x.estado&&x.estado!="None"?" · "+esc(ES[x.estado]||x.estado):""}${x.segunda?` · 2.ª ${esc(x.segunda)} ${pct((x.segunda_inf||0)/100)}`:""}</div>`:""}</div>`}
@@ -1511,9 +1528,11 @@ function busPinta(){const o=document.getElementById("busFS");if(!o||o.hidden)ret
 function busDet(r){const ng=negritas;if(r.k=="n")return`<div>${ng(r.n[1])}</div>${r.n[5]?`<div class="bfT2">${ng(r.n[5]).replace(/\n/g,"<br>")}</div>`:""}`;
   if(r.k=="s")return parteCuerpo(r.p);if(r.k=="c")return`<div><b>${ng(r.c.t)}</b></div>${r.c.x?`<div class="bfT2">${ng(r.c.x).replace(/\n/g,"<br>")}</div>`:""}`;
   if(r.k=="t")return anuncioHTML([{...ANUN[r.i],img:""}],0);if(r.k=="p")return`<div class="bfT2">📓 ${esc(r.nom)}</div><div><b>${negritas(r.e.t)}</b></div><div>${padTexto(r.e.x)}</div>`;if(r.k=="r")return`<section class="sonda"><div class="sdP">${sdCab(r.p)}${sdCuerpo(r.p)}</div></section>`;if(r.k=="b")return`<div><b>${ng(r.e.titulo||"")}</b>${r.e.sistema?` · ${esc(r.e.sistema)}`:""}</div><div class="bfT2">${ng(r.e.texto||"").replace(/\n/g,"<br>")}</div>`;return""}
+// v2.46: qué filtros valen con cada listado; si no casan, manda la última tecla (antes daban siempre «Archivo no encontrado»)
+const busCasan=(m,f)=>!f||!BUS_MODOS.includes(m)||(m=="sit"||m=="com")&&f!="gue";
 function busTecla(c){if(c=="salir")return busCierra();if(BUS_V)busAtras();if(c=="ayuda")BUS_AYUDA=!BUS_AYUDA;
-  else if(BUS_MODOS.includes(c)){const sal=BUS_M==c||(c=="sis"&&BUS_M=="exp");if(BUS_M=="exp"||BUS_M=="cmdr"||BUS_M=="dia"||c=="sis"){BUS_Q="";const i=document.getElementById("busQ");if(i)i.value=""}BUS_M=sal?"":c;BUS_X=""}
-  else BUS_F=BUS_F==c?"":c;document.getElementById("bfR")&&(document.getElementById("bfR").scrollTop=0);busPinta();document.getElementById("busQ")?.focus({preventScroll:true})}
+  else if(BUS_MODOS.includes(c)){const sal=BUS_M==c||(c=="sis"&&BUS_M=="exp");if(BUS_M=="exp"||BUS_M=="cmdr"||BUS_M=="dia"||c=="sis"){BUS_Q="";const i=document.getElementById("busQ");if(i)i.value=""}BUS_M=sal?"":c;BUS_X="";if(!busCasan(BUS_M,BUS_F))BUS_F=""}
+  else{BUS_F=BUS_F==c?"":c;if(!busCasan(BUS_M,BUS_F))BUS_M=""}document.getElementById("bfR")&&(document.getElementById("bfR").scrollTop=0);busPinta();document.getElementById("busQ")?.focus({preventScroll:true})}
 function busAbre(){let o=document.getElementById("busFS");
   if(!o){o=document.createElement("div");o.id="busFS";o.setAttribute("role","dialog");o.setAttribute("aria-label","Buscador de La Crónica");
     o.innerHTML=`<div class="bfTop"><span>HEMEROTECA DE LA CRÓNICA</span><button type="button" class="bfX" aria-label="Cerrar el buscador">[X]</button></div>
@@ -1780,7 +1799,7 @@ function pintaArq(){const v=document.getElementById("vArq");if(!v||!D)return;
 function pintaCon(){const v=document.getElementById("vCon");if(!v)return;const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null);
   const fila=(s,tag,k,txt,acc,parp)=>`<div class="hoy" data-s="${esc(s.sys)}"><b style="color:${s.ctrl?"#fff":"#ff8c00"}">${FAV.has(s.sys)?"⭐ ":""}${esc(s.sys)}</b>${CP(s.sys)} <span class="tag k-${k}${parp?" parp":""}">${esc(tag)}</span> <span class="sub">${txt}</span><div class="acc">${acc}</div></div>`;
   let ya="";
-  for(const s of S)for(const c of s.conflictos||[]){if(c.estado!="active"&&c.estado!="pending")continue;const t=(c.tipo||"").toLowerCase(),el=t=="election";
+  for(const s of S)for(const c of s.conflictos||[]){if(c.estado!="active"&&c.estado!="pending"||confViejo(s,c))continue;const t=(c.tipo||"").toLowerCase(),el=t=="election";
     const acc=el?"Elecciones: misiones, comercio con beneficio y datos de exploración en estaciones de CDSN":"Guerra: gana zonas de conflicto a favor de CDSN (antes del tick) y entrega los bonos";
     if(c.estado=="pending"){ya+=fila(s,(el?"✉ ":"⚔ ")+(TIPO[t]||"Conflicto").toUpperCase()+" PEND.","pu",`contra ${esc(c.contra)} · empieza en el próximo tick`,acc);continue}
     const k=conflicto(c);ya+=fila(s,k.ico+" "+k.tit,k.tono,`contra ${esc(c.contra)} · ${k.diaTxt} · ${k.g}-${k.p}${k.juego?" · "+esc(k.juego):""}`,acc,k.parp)}
@@ -1824,7 +1843,7 @@ ${ab&&l.length?`<div class="tw" style="padding:0;margin-top:6px"><table>${cab}<t
       return anqFila(n,a.min,a,`<td class="sub">${c.slice(0,3).map(([x,ly])=>`<span data-s="${esc(x)}" style="color:#ff8c00;cursor:pointer">${esc(x)}</span> ${c1(ly)}`).join(" · ")}${c.length>3?` <b>+${c.length-3}</b>`:""}</td>`)}).join("")||'<tr><td colspan=8 class="sub">Nada con ese nombre.</td></tr>'}</table></div>`;
   }
   v.innerHTML=`<div class="cons"><h3>🏴‍☠️ Anarquías cerca de CDSN</h3>
-<div style="margin:6px 0 10px;padding:8px 10px;border:1px solid #ffd60a;border-radius:8px;background:rgba(255,214,10,.08)">⚠ <b>${esc(ANQ.nota||"Versión previa a Law & Disorder")}</b>. Con la actualización, las anarquías habitadas pasan a ser <b>sistemas Criminales</b> (con sus propias autoridades y recompensas); esta pestaña ya los cuenta y se repasará cuando salga.</div>
+<div style="margin:6px 0 10px;padding:8px 10px;border:1px solid #ffd60a;border-radius:8px;background:rgba(255,214,10,.08)">⚖ Desde <b>Law & Disorder</b> (9/12/2026), las anarquías habitadas pasan a ser <b>sistemas Criminales</b>, con sus propias autoridades y recompensas. Esta pestaña cuenta los dos tipos.</div>
 <p>Sistemas <b>anárquicos</b> a <b>${R} ly o menos</b> de cada sistema que <b>controla CDSN</b>. Son el sitio de donde suelen venir piratas y facciones que se expanden hacia nosotros. Toca ⧉ para copiar el nombre y pegarlo en el mapa de la galaxia.</p>
 <p><b>${nAnq}</b> anárquicos cerca de <b>${conAnq}</b> de nuestros ${Object.keys(N).length} sistemas${nNue?` · <b style="color:#ffd60a">${nNue} nuevo${nNue>1?"s":""} 🆕</b>`:""}${nCri?` · <b style="color:#d070ff">${nCri} criminales</b>`:""} · <span class="sub">actualizado hace ${hace(ANQ.t)} (${esc(ANQ.fuente||"EDSM")}, una vez al día)</span>${(ANQ.errores||[]).length?` <span class="sub">· sin datos hoy: ${ANQ.errores.length}</span>`:""}</p>
 <div class="ctl" style="padding:0 0 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><input type="search" id="anqQ" placeholder="Buscar sistema o facción..." value="${esc(ANQ_Q)}" style="flex:1 1 200px">
@@ -1942,7 +1961,7 @@ function balanceSemana(){if(!D)return"";   // v1.90: todos los días, los 7 día
   const V=S.map(s=>{const a=infEn(s,t7),b=infEn(s,T);return a==null||b==null?null:{s,a,b,d:b-a,n:nivImp(s.sys)}}).filter(Boolean);
   const B=V.filter(x=>x.n),sub=B.filter(x=>x.d>=0.5).sort((a,b)=>b.d-a.d),baj=B.filter(x=>x.d<=-0.5).sort((a,b)=>a.d-b.d);
   const sube=V.filter(x=>x.d>=0.5).sort((a,b)=>b.d-a.d).slice(0,5),baja=V.filter(x=>x.d<=-0.5).sort((a,b)=>a.d-b.d).slice(0,5);   // v2.44: los 5 que más suben y bajan van aquí (antes, en un cuadro aparte)
-  const C=(D.conflictos_hist||[]).filter(c=>(c.fin||0)>t7&&(c.fin||0)<=T),gan=C.filter(c=>c.res=="ganado"),per=C.filter(c=>c.res=="perdido"),emp=C.filter(c=>c.res&&c.res!="ganado"&&c.res!="perdido");
+  const C=(D.conflictos_hist||[]).filter(c=>(c.fin||0)>t7&&(c.fin||0)<=T),gan=C.filter(c=>c.res=="ganado"),per=C.filter(c=>c.res=="perdido"),emp=C.filter(c=>c.res=="empate"),des=C.length-gan.length-per.length-emp.length;   // v2.46: los de resultado desconocido, aparte
   const N=(D.noticias||[]).filter(n=>(+n[0]||0)>t7&&(+n[0]||0)<=T),ob=N.filter(n=>n[2]=="obras"&&/terminada la obra/.test(n[1])).length,nob=N.filter(n=>n[2]=="obras"&&/nueva obra/.test(n[1])).length;
   const RS=(D.noticias||[]).filter(n=>n[2]=="resumen").map(n=>{const m=String(n[1]).replace(/\*\*/g,"").match(/(\d+) controlados · (\d+) sistemas/);return m?{t:+n[0],c:+m[1],s:+m[2]}:null}).filter(Boolean).sort((a,b)=>a.t-b.t);
   // suma de los cambios día a día de la semana; un salto de más de 10 en un día es una carga de datos (p. ej. lista de Inara), no un avance
@@ -1953,7 +1972,7 @@ function balanceSemana(){if(!D)return"";   // v1.90: todos los días, los 7 día
   let h=`<div class="balS"><div class="balK">📊 BALANCE DE LOS ÚLTIMOS 7 DÍAS · hasta las 12:00 del ${String(ref.getDate()).padStart(2,"0")}/${String(ref.getMonth()+1).padStart(2,"0")}</div>`;
   if(r1)h+=`<div>🛡 Controlamos <b>${r1.c}</b> sistemas (${sg(dc)}) · presentes en <b>${r1.s}</b> (${sg(dsis)})</div>`;
   h+=`<div>◆ Bastiones: <b style="color:#5adc78">${sub.length} suben</b> · <b style="color:#ff6a50">${baj.length} bajan</b> · ${B.length-sub.length-baj.length} estables</div>`;
-  h+=C.length?`<div>⚔ Conflictos terminados: <b>${C.length}</b> · 🏆 ${gan.length} ganados · 💀 ${per.length} perdidos${emp.length?` · ➖ ${emp.length} empates`:""}</div>`+
+  h+=C.length?`<div>⚔ Conflictos terminados: <b>${C.length}</b> · 🏆 ${gan.length} ganados · 💀 ${per.length} perdidos${emp.length?` · ➖ ${emp.length} empate${emp.length==1?"":"s"}`:""}${des?` · ❔ ${des} sin saber el resultado`:""}</div>`+
     (gan.length?`<div class="sub2">🏆 ${gan.slice(0,4).map(c=>ss(c.sys)+(c.en_juego_rival?` (ganamos ${esc(c.en_juego_rival)})`:"")).join(" · ")}</div>`:"")+
     (per.length?`<div class="sub2">💀 ${per.slice(0,4).map(c=>ss(c.sys)+(c.en_juego?` (perdimos ${esc(c.en_juego)})`:"")).join(" · ")}</div>`:""):`<div>⚔ Ningún conflicto terminado esta semana</div>`;
   if(ob||nob)h+=`<div>🏗️ Obras: <b>${ob}</b> terminada${ob==1?"":"s"} · ${nob} nueva${nob==1?"":"s"} en marcha</div>`;
