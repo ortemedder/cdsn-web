@@ -1,4 +1,4 @@
-// alm.js v14 (v2.47: 📖 victorias con el texto nuevo del escucha v12.19) · v13 (v2.33: 📡 parte semanal de la sonda: interruptor y vista previa) · v12 (v2.31: ⬇ Descargas y 🔗 Enlaces, con 📎 subir archivo) · v11 (v2.28: 🧾 qué contestó la IA en cada búsqueda) · v10 (v2.27: fichas actualizadas y marcas 🆕/🔄, 🔎 buscar ahora, por lote) · v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
+// alm.js v15 (v2.48: 📌 Noticia fija con dibujo: 📎 subir imagen) · v14 (v2.47: 📖 victorias con el texto nuevo del escucha v12.19) · v13 (v2.33: 📡 parte semanal de la sonda: interruptor y vista previa) · v12 (v2.31: ⬇ Descargas y 🔗 Enlaces, con 📎 subir archivo) · v11 (v2.28: 🧾 qué contestó la IA en cada búsqueda) · v10 (v2.27: fichas actualizadas y marcas 🆕/🔄, 🔎 buscar ahora, por lote) · v9 (v2.26: ⚙ parámetros y gasto de la búsqueda del archivo de la red) · v8 (v2.25: 🌀 Raxxla › 🛰 Archivo de la red, 🔒 secreto) · v7 (v2.22: 🌀 Raxxla con 4 secciones y 📎 subir archivos) · v6 (v2.21: 🌀 Raxxla, bitácora de MK1 EL PADRINO) · v5 (v1.71: ⚙ Ajustes y [off]) · v4 (v1.70: 📖 Bitácora) · v3 (v1.69: escribir sin saltos) · v2 (v1.63: pestaña 📡 Parte) · v1 (v1.56) - Pantalla ACCESO: ALMIRANTAZGO: editar los .txt del almirante sin entrar en GitHub.
 // Se abre con la dirección …/cdsn-web/#almirantazgo. Solo guarda con un token de GitHub del almirante,
 // que se queda en su navegador (localStorage). Sin token se puede mirar, pero no guardar.
 // Respeta los comentarios (#) de cada archivo: solo cambia las líneas que se tocan.
@@ -11,7 +11,7 @@ const ARCH = {
   op:  {repo: "cdsn-datos", path: "operaciones.txt", nom: "🛡 Operaciones", tipo: "op",
         ayuda: "Lo que hace CDSN a propósito (p. ej. bajar nuestra influencia para que otra facción no se retire). Mientras dure, la web pone 🛡 OPERACIÓN PROPIA, no salta el FLASH y la IA lo explica. Al pasar la fecha se ignora sola."},
   nf:  {repo: "cdsn-datos", path: "noticia_fija.txt", nom: "📌 Noticia fija", tipo: "nf",
-        ayuda: "Sale en La Crónica como 📌 COMUNICADO DEL ALMIRANTE. Primera línea = titular; el resto, el texto. **así** = negrita. Una línea con solo --- separa dos noticias. Vacío = sin noticia fija."},
+        ayuda: "Sale en La Crónica como 📌 COMUNICADO DEL ALMIRANTE. Primera línea = titular; el resto, el texto. **así** = negrita. «img: archivo.jpg» = dibujo: con «📎 Subir imagen» se sube a la web y se añade solo a la última noticia. Una línea con solo --- separa dos noticias (la última sale arriba). Vacío = sin noticia fija."},
   imp: {repo: "cdsn-datos", path: "imprescindibles.txt", nom: "◆ Bastiones", tipo: "imp",
         ayuda: "Los sistemas que no queremos perder. Nivel 1 (◆): controlarlos. Nivel 2 (◇): no perder presencia. Sus alertas van siempre primero y pueden lanzar el FLASH."},
   arq: {repo: "cdsn-datos", path: "arquitectos.txt", nom: "🏗 Arquitectos", tipo: "arq",
@@ -232,7 +232,7 @@ function prevHTML(txt) {   // v1.69: solo la vista previa · v1.71: con interrup
       const fj = /^\s*\[fijo\]\s*$/mi.test(b); fij = ` <button class="almTog${fj ? " on" : ""}" data-fij="${r}" title="Fijo: sale siempre en el recuadro junto al parte">${fj ? "📌 Fijo" : "📍 Fijar"}</button>`; }
     else if (REC_K.includes(TAB) && typeof recLee == "function") { const [e] = recLee(L, true); card = e ? `<div class="recA">${recHTML(e)}</div>` : ""; }
     else if (TAB == "red" && typeof redLee == "function") { const [e] = redLee(L); card = e ? `<div class="redA">${redFicha(e)}</div>` : ""; }
-    else { const [t, ...x] = L.split("\n"), xx = x.join("\n").trim(); card = `<div class="fija"><div class="porK">${RAXG.includes(TAB) ? "📓 " + ARCH[TAB].sec.toUpperCase() : "📌 COMUNICADO DEL ALMIRANTE"}</div><div class="porT">${ng(t)}</div>${xx ? `<div class="porE">${ng(xx).replace(/\n/g, "<br>")}</div>` : ""}</div>`; }
+    else { const [lim, I] = TAB == "nf" && typeof fijSep == "function" ? fijSep(L) : [L, []], [t, ...x] = lim.split("\n"), xx = x.join("\n").trim(); card = `<div class="fija"><div class="porK">${RAXG.includes(TAB) ? "📓 " + ARCH[TAB].sec.toUpperCase() : "📌 COMUNICADO DEL ALMIRANTE"}</div><div class="porT">${ng(t)}</div>${I.length ? fijImg(I) : ""}${xx ? `<div class="porE">${ng(xx).replace(/\n/g, "<br>")}</div>` : ""}</div>`; }
     return `<div class="almBlk${off ? " almOff" : ""}"><button class="almTog${off ? "" : " on"}" data-blk="${r}">${off ? "⚪ Apagado" : "🟢 Activo"}</button>${fij}${card}</div>`;
   }).filter(Boolean);
   const act = it.filter(x => !x.includes("almOff")).length;
@@ -243,7 +243,7 @@ function prevHTML(txt) {   // v1.69: solo la vista previa · v1.71: con interrup
 function pintaNf() {
   const txt = nfTexto(), an = TAB == "an", rx = RAXG.includes(TAB) || REC_K.includes(TAB);
   return `<div class="almNf"><div><b>Texto</b><textarea id="almNfT" class="almTA" spellcheck="true" placeholder="${an ? "TITULAR&#10;~ subtítulo&#10;texto…&#10;pie: …" : TAB == "red" ? "20/12/2026 · Titular&#10;tipo: comunidad&#10;fuente: https://…&#10;Resumen…" : TAB == "des" ? "Nombre de la descarga&#10;archivo: descargas/… (o url: https://…)&#10;cat: Herramientas&#10;Para qué sirve…" : TAB == "enl" ? "Nombre de la web&#10;url: https://…&#10;cat: Herramientas&#10;Para qué sirve…" : rx ? "19/12/3312 · Título de la entrada&#10;Texto que manda el Padrino…" : "Titular&#10;Texto de la noticia…"}">${e_(txt)}</textarea>
-<div class="almRow">${an || rx ? "" : '<button data-a="nfQuita" class="almB">Quitar la noticia fija</button>'}<button data-a="nfSep" class="almB">＋ ${an ? "Otro anuncio" : TAB == "des" ? "Otra descarga" : TAB == "enl" ? "Otro enlace" : rx ? "Otra entrada" : "Otra noticia"} (---)</button>${TAB == "des" ? `<label class="almB almSube">📎 Subir archivo<input type="file" id="almSubeD" hidden></label><span id="almSubeE" class="almAy"></span>` : ""}${TAB == "rax4" ? `<label class="almB almSube">📎 Subir imagen o audio<input type="file" id="almSube" accept="image/jpeg,image/png,audio/mpeg,audio/ogg,.mp3,.ogg,.jpg,.jpeg,.png" hidden></label><span id="almSubeE" class="almAy"></span>` : ""}</div></div>
+<div class="almRow">${an || rx ? "" : '<button data-a="nfQuita" class="almB">Quitar la noticia fija</button>'}<button data-a="nfSep" class="almB">＋ ${an ? "Otro anuncio" : TAB == "des" ? "Otra descarga" : TAB == "enl" ? "Otro enlace" : rx ? "Otra entrada" : "Otra noticia"} (---)</button>${TAB == "des" ? `<label class="almB almSube">📎 Subir archivo<input type="file" id="almSubeD" hidden></label><span id="almSubeE" class="almAy"></span>` : ""}${TAB == "nf" ? `<label class="almB almSube">📎 Subir imagen<input type="file" id="almSubeN" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden></label><span id="almSubeE" class="almAy"></span>` : ""}${TAB == "rax4" ? `<label class="almB almSube">📎 Subir imagen o audio<input type="file" id="almSube" accept="image/jpeg,image/png,audio/mpeg,audio/ogg,.mp3,.ogg,.jpg,.jpeg,.png" hidden></label><span id="almSubeE" class="almAy"></span>` : ""}</div></div>
 <div id="almPrev">${prevHTML(txt)}</div></div>`;
 }
 function pintaImp() {
@@ -744,7 +744,7 @@ function eventos(v) {
       if (el.dataset.c == "sys") { const S_ = sisCDSN(); el.classList.toggle("mal", !!el.value && S_.length > 0 && !S_.some(x => x.toLowerCase() == el.value.trim().toLowerCase())); el.classList.toggle("ok", !!el.value && !el.classList.contains("mal")); }
       clearTimeout(v._tp); v._tp = setTimeout(ligero, 400); }
   });
-  v.addEventListener("change", e => { const el = e.target; if (el.id == "almSube" || el.id == "almSubeD") { subeArchivo(el); return; } if (el.id == "ptNo") { PT.cuenta = !el.checked; pinta(); return; } if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); el.classList.toggle("mal", !!el.value && el.value < hoyIso()); ligero(); } });
+  v.addEventListener("change", e => { const el = e.target; if (el.id == "almSube" || el.id == "almSubeD" || el.id == "almSubeN") { subeArchivo(el); return; } if (el.id == "ptNo") { PT.cuenta = !el.checked; pinta(); return; } if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); el.classList.toggle("mal", !!el.value && el.value < hoyIso()); ligero(); } });
   v.addEventListener("keydown", e => { if (e.key == "Enter" && /^almImp\d$/.test(e.target.id)) { impAnade(+e.target.id.slice(-1), e.target.value); pinta(); } });
   v.addEventListener("click", async e => {
     const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel],[data-tog],[data-blk],[data-fij],[data-boff],[data-aj],[data-flr]"); if (!el) return;
@@ -808,6 +808,7 @@ function eventos(v) {
 // v2.31: ⬇ Descargas (descargas/, hasta 25 MB, añade una descarga nueva con archivo:, peso: y fecha:)
 async function subeArchivo(inp) {
   if (!inp.files || !inp.files[0]) return;
+  if (inp.id == "almSubeN") return subeDibujo(inp);
   const f = inp.files[0], des = inp.id == "almSubeD", out = $("#almSubeE"), ta = $("#almNfT"), dice = m => { if (out) out.textContent = m; };
   const max = des ? 25 : 5;
   if (!tok()) { dice("⚠ Hace falta el token de GitHub para subir archivos."); inp.value = ""; return; }
@@ -839,6 +840,26 @@ async function subeArchivo(inp) {
       if (ta) { ta.value = ta.value.replace(/\s+$/, "") + (ta.value.trim() ? "\n" : "Título de la entrada\n") + lin; ta.dispatchEvent(new Event("input", {bubbles: true})); }
       dice("✓ Subido. Añadido «" + lin + "». Recuerda 💾 Revisar y guardar.");
     }
+  } catch (x) { dice("⚠ No se pudo subir: " + (x.status == 401 || x.status == 403 ? "el token no tiene permiso en cdsn-web (Contents: Read and write)" : x.message || x)); }
+  OCUP = false; inp.value = "";
+}
+
+// v2.48: dibujo de la noticia fija (comunicados/): se reduce a 1400 px y JPG para que la portada no pese, y se añade img: a la última noticia
+async function subeDibujo(inp) {
+  const f = inp.files[0], out = $("#almSubeE"), dice = m => { if (out) out.textContent = m; };
+  if (!tok()) { dice("⚠ Hace falta el token de GitHub para subir imágenes."); inp.value = ""; return; }
+  dice("⏳ Preparando " + f.name + "…"); OCUP = true;
+  try {
+    let im; try { im = await createImageBitmap(f); } catch (y) { throw new Error("no parece una imagen válida (jpg, png o webp)"); }
+    const k = Math.min(1, 1400 / im.width), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    const g = c.getContext("2d"); g.fillStyle = "#f2e7cc"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    const base = f.name.replace(/\.[^.]+$/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "dibujo";
+    const nom = `comunicados/${base}-${hoyIso().replace(/-/g, "")}-${Date.now() % 100000}.jpg`;
+    dice("⏳ Subiendo " + f.name + "…");
+    await gh("PUT", "cdsn-web", nom, {message: "Almirantazgo: dibujo de la noticia fija " + nom, content: c.toDataURL("image/jpeg", .86).split(",")[1], branch: "main"});
+    const ta = $("#almNfT");
+    if (ta) { ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, "") : "Titular") + "\nimg: " + nom; ta.dispatchEvent(new Event("input", {bubbles: true})); }
+    dice("✓ Subido y añadido a la última noticia. Pulsa 💾 Revisar y guardar; el dibujo se ve en 1–2 minutos.");
   } catch (x) { dice("⚠ No se pudo subir: " + (x.status == 401 || x.status == 403 ? "el token no tiene permiso en cdsn-web (Contents: Read and write)" : x.message || x)); }
   OCUP = false; inp.value = "";
 }
