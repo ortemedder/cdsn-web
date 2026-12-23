@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.50";
+const VERSION="v2.51";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.51","23/12/2026",["📌 Almirantazgo, Noticia fija: la más reciente sale arriba, en el texto y en la vista previa, y «Otra noticia» la añade la primera"]],
  ["v2.50","23/12/2026",["📄 Cada comunicado del almirante se puede guardar entero en PDF, también los de la hemeroteca: botón «Guardar en PDF»"]],
  ["v2.49","23/12/2026",["📌 Un comunicado del almirante se puede marcar para que salga siempre arriba del todo en La Crónica. En el Almirantazgo, 📌 Noticia fija: botón «Fijar arriba»"]],
  ["v2.48","23/12/2026",["🖼 Los comunicados del almirante pueden llevar dibujo (también en la hemeroteca y el buscador). En el Almirantazgo, 📌 Noticia fija tiene el botón «Subir imagen»"]],
