@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.51";
+const VERSION="v2.52";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.52","23/12/2026",["🚀 RAXXLA: el lanzamiento de la sonda queda siempre al final de sus transmisiones, como origen de la misión","📌 Almirantazgo, Noticia fija: en la vista previa las noticias antiguas salen plegadas, con el titular y sus botones a la vista"]],
  ["v2.51","23/12/2026",["📌 Almirantazgo, Noticia fija: la más reciente sale arriba, en el texto y en la vista previa, y «Otra noticia» la añade la primera"]],
  ["v2.50","23/12/2026",["📄 Cada comunicado del almirante se puede guardar entero en PDF, también los de la hemeroteca: botón «Guardar en PDF»"]],
  ["v2.49","23/12/2026",["📌 Un comunicado del almirante se puede marcar para que salga siempre arriba del todo en La Crónica. En el Almirantazgo, 📌 Noticia fija: botón «Fijar arriba»"]],
@@ -2192,7 +2193,7 @@ function raxRojo(){const L=(((D&&D.raxxla)||{}).lista||[]).filter(raxVale),R=L.f
 function raxxlaHTML(){const R=(D&&D.raxxla)||{},L=(R.lista||[]).filter(raxVale).sort((a,b)=>(b.t||0)-(a.t||0));
   let h=`<div class="rax"><div class="raxT">🌀 ¿DÓNDE ESTÁ RAXXLA?</div><div class="raxD">${AV("MK1 EL PADRINO",44)}<i>Sección en honor a <b>CMDR MK1 EL PADRINO</b> y su búsqueda de la verdad.</i></div>${padBoton()}
   <div class="raxQ"><b>¿Existe de verdad?</b> Raxxla es la leyenda más antigua de la galaxia. Desde la novela <i>The Dark Wheel</i> (1984), los pilotos la buscan: un mundo oculto, la entrada a algo más grande, quizá ligado a la Rueda Oscura. Frontier nunca ha dicho si existe. Nadie la ha encontrado… o nadie lo ha contado.</div>
-  <div class="raxQ">Nuestro escucha atiende día y noche la red de datos de la galaxia. Cuando algo pronuncia su nombre —o el de la <b>Rueda Oscura</b>, <b>Omphalos</b> o <b>Soontill</b>—, lo anotamos aquí. Son <b>descodificaciones</b>: nombres de portanaves, señales o lugares que contienen esas palabras.</div>${sondaHTML()}`;
+  <div class="raxQ">Nuestro escucha atiende día y noche la red de datos de la galaxia. Cuando algo pronuncia su nombre —o el de la <b>Rueda Oscura</b>, <b>Omphalos</b> o <b>Soontill</b>—, lo anotamos aquí. Son <b>descodificaciones</b>: nombres de portanaves, señales o lugares que contienen esas palabras.</div>${sondaHTML()}${sondaLanza()}`;
   if(!L.length)return h+`<div class="raxV">📡 Sin interceptaciones todavía. Seguimos escuchando.</div>${raxPie()}</div>`;
   const t7=now()-7*86400,S7=L.filter(x=>(x.t||0)>t7&&x.pos);
   h+=`<div class="raxK">📓 CUADERNO DE INTERCEPTACIONES · ${R.n??L.length} desde que escuchamos · ${R.sem??L.filter(x=>(x.t||0)>t7).length} esta semana</div>`;
@@ -2244,6 +2245,17 @@ const sdBarra=p=>{const n=Math.max(1,Math.min(5,+p.nivel||1));return`<span class
 function sondaPortada(){if(!sondaVer()||!SONDA.length)return"";const u=SONDA[0];
   if(!sondaHoy())return`<div class="sdAv" data-c="raxxla">📡 <b>Parte semanal de la sonda</b> · N.º ${String(u.n||0).padStart(3,"0")} · ${sdBarra(u)} ${esc(SD_NIV[Math.max(1,Math.min(5,+u.nivel||1))])} · <u>leer la transmisión</u></div>`;
   return`<section class="sonda" data-sdp="1"><div class="sdP">${sdCab(u)}${sdCuerpo(u)}<div class="sdMas" data-c="raxxla">🌀 Más en «¿Dónde está RAXXLA?» · transmisiones anteriores</div></div></section>`}
+// v2.52: el lanzamiento (21-dic, del anuncio de la sonda), siempre el último de la lista: el origen de la misión. Fijo aquí para que siga aunque se quite el anuncio.
+const SD_LANZA=[
+ "Sala de control del escuadrón, hora de despegue. **MK1 El Padrino**, director del Proyecto RAXXLA, levantó el brazo, apuntó a la galaxia y dijo solo una palabra: «Suéltenla». Y la sonda salió disparada hacia lo desconocido con más ilusión que combustible.",
+ "Lleva a bordo un escáner de última generación, una fotocopia del cuaderno del Padrino (el original no lo suelta ni para ducharse) y un termo de café por si se encuentra a alguien al llegar.",
+ "En la sala, todo el mundo señalaba la ventana: unos a la sonda, otros a la galaxia y uno, por pura costumbre, a la cafetera. Los técnicos juran que la consola marcó «SEÑAL: QUIZÁ», que en el idioma del Padrino es casi un sí.",
+ "El único que se perdió el despegue fue el compañero del rincón, sentado en el último modelo de **Kerwin Len Dao Co.**, instalado dentro de la sala de control «por si la misión se alargaba». Asegura que lo siguió en directo por la tableta y con mejor imagen que nadie. Nadie le ha pedido más detalles.",
+ "**Misión:** recorrer la galaxia escuchando cada señal rara, cada transmisión cortada y cada rumor de taberna, y volver con lo que encuentre. Si vuelve con las manos vacías, el Padrino ya tiene la respuesta preparada: «Otro sitio descartado. Ya queda menos»."
+];
+function sondaLanza(){return`<section class="sonda sdLz"><div class="sdP"><div class="sdSel">EXP. RX-000<br>CLASIFICACIÓN: ABIERTA</div><div class="sdT">🚀 LANZAMIENTO DE LA SONDA</div><div class="sdS">ORIGEN DE LA MISIÓN · 21 DIC 3312</div><div class="sdFil">✦ ⋆ ✧ ⋆ ✦</div>
+  <h3>¡LANZADA LA SONDA! RUMBO: RAXXLA</h3><div class="sdLzS">El Padrino señala, la sala aplaude y uno se lo pierde en el baño</div><a class="sdLzI" href="anuncio-sonda-hd.jpg" target="_blank" rel="noopener" title="Ver el dibujo en grande"><img src="anuncio-sonda.jpg" alt="Lanzamiento de la sonda rumbo a Raxxla" loading="lazy"></a>
+  <details><summary>leer la crónica del lanzamiento</summary>${SD_LANZA.map(l=>`<p>${negritas(l)}</p>`).join("")}</details><div class="sdLzP">Rumbo: desconocido · Combustible: optimismo · Retorno: cuando haya noticias</div></div></section>`}
 function sondaHTML(forzar){if(!(forzar||sondaVer())||!SONDA.length)return"";const[u,...v]=SONDA;
   return`<section class="sonda"><div class="sdP">${sdCab(u)}${sdCuerpo(u)}</div>${v.length?`<details class="sdH"><summary>🗄 Transmisiones anteriores · ${v.length}</summary>${v.map(p=>`<details class="sdO"><summary>N.º ${String(p.n||0).padStart(3,"0")} · ${sdFechas(p)} · ${"▮".repeat(Math.max(1,Math.min(5,+p.nivel||1)))}</summary><div class="sdP">${sdCab(p)}${sdCuerpo(p)}</div></details>`).join("")}</details>`:""}</section>`}
 // v2.21/v2.22: BITÁCORA DE MK1 EL PADRINO: botón con su retrato y, al abrirla, 4 secciones (dossier, sistemas, hipótesis, espectrogramas con imágenes y audios)
