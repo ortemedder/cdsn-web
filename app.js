@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.53";
+const VERSION="v2.54";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.54","25/12/2026",["🛰 La franja de arriba de La Crónica pasa a fondo negro con letra ámbar, que se lee mejor. El estado de los servidores lleva una luz y 12 bloques, uno por hora: verde en línea, ámbar mantenimiento y rojo sin respuesta"]],
  ["v2.53","24/12/2026",["🎄 Los comunicados del almirante pueden llevar una cinta corrida con los nombres de todos los miembros: se pone una línea [cinta] en la noticia. Al tocarla se para"]],
  ["v2.52","23/12/2026",["🚀 RAXXLA: el lanzamiento de la sonda queda siempre al final de sus transmisiones, como origen de la misión","📌 Almirantazgo, Noticia fija: en la vista previa las noticias antiguas salen plegadas, con el titular y sus botones a la vista"]],
  ["v2.51","23/12/2026",["📌 Almirantazgo, Noticia fija: la más reciente sale arriba, en el texto y en la vista previa, y «Otra noticia» la añade la primera"]],
@@ -2166,8 +2167,16 @@ function servCab(){const v=servEst();mantModo(v&&v.st=="mant");if(!v||v.st=="?")
   if(v.st=="mant")return` · <span class="svC" style="color:#ffb43c" title="${esc(v.msg||"")}">${svLlave} Servidores: <b>MANTENIMIENTO</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}${servHist()}</span>`;
   if(v.st=="caido")return` · <span class="svC" style="color:#ff6a50">${svEnch} Servidores: <b>SIN RESPUESTA</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}${servHist()}</span>`;
   return` · <span class="svC" style="color:#ff6a50">${svEnch} EDDN sin mensajes de nadie desde hace ${durTxt(now()-v.desde)}: el juego puede estar caído</span>`}
+// v2.54: barra de la franja de La Crónica: 12 bloques, uno por hora (la más antigua primero); cada bloque toma el peor estado de su hora
+function servBloques(){const H=(D&&D.servidor&&D.servidor.hist)||[];if(!H.length)return"";
+  const fin=H[H.length-1][0],L=H.filter(x=>fin-x[0]<12*3600),B=Array.from({length:12},()=>[]);
+  L.forEach(([t,e])=>B[11-Math.floor((fin-t)/3600)].push(e));
+  const hh=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}),pc=Math.round(100*L.filter(x=>x[1]=="ok").length/L.length);
+  return`<span class="svQ" title="Comprobaciones de las últimas 12 h: ${pc} % en línea">${B.map((b,i)=>{const[c,x]=!b.length?["no","sin datos"]:b.some(e=>e!="ok"&&e!="mant")?["ca","sin respuesta"]:b.includes("mant")?["mt","mantenimiento"]:["ok","en línea"];
+    return`<i class="sv-${c}" title="${hh(fin-(12-i)*3600)}–${hh(fin-(11-i)*3600)} · ${x}"></i>`}).join("")}</span>${pc} %`}
 function servHud(){const v=servEst();if(!v||v.st=="?")return"";   // v2.13.1: también en la cinta de La Crónica (ahí no se ve la cabecera)
-  return v.st=="ok"?`<span title="Servidores de Frontier en línea">${svNave} SERVIDORES EN LÍNEA · <span style="text-transform:none">o7</span>${servHist()}</span>`:v.st=="mant"?`<span>${svLlave} FRONTIER EN MANTENIMIENTO${servHist()}</span>`:`<span>${svEnch} ${v.st=="caido"?"SERVIDORES SIN RESPUESTA":"EDDN CALLADO"}</span>`}
+  const f=(c,tit,txt,b)=>`<span class="svS sv-${c}" title="${tit}"><i class="svO"></i>${txt}${b}</span>`;
+  return v.st=="ok"?f("ok","Servidores de Frontier en línea",'SERVIDORES <span style="text-transform:none">o7</span>',servBloques()):v.st=="mant"?f("mt","Servidores de Frontier en mantenimiento","MANTENIMIENTO",servBloques()):v.st=="caido"?f("ca","Los servidores de Frontier no responden","SIN RESPUESTA",servBloques()):f("ca","EDDN sin mensajes de nadie","EDDN CALLADO","")}
 function servBanda(){const v=servEst();if(!v)return"";const hh=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   if(v.st=="mant"){mantModo(true);const pb=MANT_PB[mantJ%MANT_PB.length];
     return`<div class="svB svMant"><div class="svMec"><span>🚀</span><span class="svMa">🔨</span><span>👨‍🔧</span></div><div class="svTx"><b>FRONTIER EN MANTENIMIENTO</b>${v.desde?" · desde las "+hh(v.desde):""}${v.msg&&v.msg.length>6?` · <i>«${esc(v.msg)}»</i>`:""}
