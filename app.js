@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.57";
+const VERSION="v2.58";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.58","25/12/2026",["⚖ El concesionario compara dos naves, cara a cara, y te dice la estación de CDSN más cercana que vende cada una","🛒 Y si dudas, «¿Cuál me compro?»: pones el presupuesto y a qué te dedicas, y te propone tres naves de las que vendemos"]],
  ["v2.57","25/12/2026",["🚀 El concesionario enseña la ficha de cada nave: precio, velocidad, escudo, blindaje, carga, plataforma y armas. Son datos aproximados"]],
  ["v2.56","25/12/2026",["🛰 La cabecera de todas las hojas lleva la misma barra de servidores que La Crónica: una luz y 12 bloques, uno por hora"]],
  ["v2.55","25/12/2026",["🚀 Hoja nueva: El concesionario. Eliges una nave y te dice qué estaciones de CDSN la venden, de más cerca a más lejos (en ☰ › Qué hacer)","🌿 Hoja nueva: Cuaderno de campo, con la vida y las rarezas que los pilotos encuentran cerca de nuestros sistemas (en ☰ › Galaxia)","🔭 Hoja nueva: La excursión de la semana, un lugar curioso de la galaxia cada lunes, con su historia y lo lejos que está de Catun (en ☰ › Galaxia)"]],
@@ -1589,6 +1590,9 @@ function busMarca(v){const q=busNorm(BUS_Q.trim());if(!q)return;
     f.append(s.slice(a));t.replaceWith(f)}}
 document.getElementById("vCro").addEventListener("toggle",e=>{const c=e.target.classList;if(c.contains("anaP"))ANA_AB=e.target.open;else if(c.contains("diasP"))DIAS_AB=e.target.open},true);
 document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax,.sdAv,.sdMas,.exAv");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR")||b.classList.contains("sdAv")||b.classList.contains("sdMas")||b.classList.contains("exAv"))scrollTo(0,0);return}
+  const nv=e.target.closest("[data-nvm],[data-nvir],[data-nvcmp]");   // v2.58
+  if(nv){const d=nv.dataset;if(d.nvm)NAV_M=d.nvm;else if(d.nvir){NAV=d.nvir;NAV_M="cat"}else{[NAV,NAV2]=d.nvcmp.split(",");NAV_M="cmp"}NAV_TODO=false;navGuarda();pintaCro();
+    if(d.nvm)document.querySelector(`[data-nvm="${NAV_M}"]`)?.focus();else document.querySelector(".nvT")?.scrollIntoView({block:"center"});return}
   if(e.target.closest("[data-nvtodo]")){NAV_TODO=!NAV_TODO;pintaCro();return}
   if(e.target.closest("[data-cmtodo]")){COD_TODO=!COD_TODO;pintaCro();return}   // v2.55
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
@@ -1624,33 +1628,71 @@ function navEst(){const M=new Map();for(const s of Object.values(D.sistemas||{})
   return[...M.values()]}
 const navPad=p=>!p?"plataforma sin dato":p.Large>0?"plataforma grande":p.Medium>0?"plataforma mediana":"solo plataforma pequeña";
 // v2.57: ficha de cada nave. Datos aproximados de Coriolis (https://github.com/EDCD/coriolis-data, abril de 2026); el juego es de Frontier Developments.
-// nave: [fabricante, precio con el equipo de serie, plataforma 1-3, velocidad, turbo, escudo y blindaje de base, carga máxima (todo bodegas, sin escudo), asientos, armas "enormes grandes medianas pequeñas"]
+// nave: [fabricante, precio con el equipo de serie, plataforma 1-3, velocidad, turbo, escudo y blindaje de base, carga máxima (todo bodegas, sin escudo), asientos, armas "enormes grandes medianas pequeñas",
+//  v2.58: salto estimado (motor SCO de clase A, equipo ligero, vacía y sin escudo), giro en º/s, plazas en camarotes económicos, 1 = admite camarotes de lujo]
 const FIC_FAB=["Zorgon Peterson", "Faulcon DeLacy", "Lakon", "Saud Kruger", "Gutamaya", "Core Dynamics"],FIC={
- adder:[0,87808,1,220,320,60,90,30,2,"0012"],anaconda:[1,146969451,3,180,240,350,525,470,4,"1322"],asp:[2,6661154,2,250,340,140,210,130,2,"0024"],asp_scout:[2,3961154,2,220,300,120,180,74,2,"0022"],
- belugaliner:[3,84532764,3,200,280,280,280,370,4,"0050"],cobramkiii:[1,349718,1,280,400,80,120,64,2,"0022"],cobramkiv:[1,764720,1,200,300,120,120,92,2,"0023"],cobramkv:[1,1989461,1,291,412,160,180,110,3,"0032"],
- corsair:[4,79304750,2,280,355,235,270,318,2,"0330"],diamondback:[2,564329,1,280,380,120,120,32,1,"0022"],diamondbackxl:[2,1894760,1,260,340,150,150,60,1,"0120"],dolphin:[3,1337323,1,250,350,110,110,88,1,"0002"],
- eagle:[5,44800,1,240,350,60,40,20,1,"0003"],empire_eagle:[4,110830,1,300,400,80,60,20,1,"0012"],explorer_nx:[0,194861290,3,210,290,500,345,434,4,"0160"],federation_corvette:[5,187969450,3,200,260,555,370,618,4,"2122"],
- federation_dropship:[5,14314210,2,180,300,200,300,166,2,"0140"],federation_dropship_mkii:[5,19814210,2,210,350,200,300,98,2,"0220"],federation_gunship:[5,35814210,2,170,280,250,350,170,2,"0142"],ferdelance:[0,51567040,2,260,350,300,225,72,2,"1040"],
- hauler:[0,52720,1,200,300,50,100,26,1,"0001"],independant_trader:[2,3126154,2,200,300,135,270,98,2,"0022"],krait_light:[1,37472252,2,250,350,200,180,190,2,"0220"],krait_mkii:[1,45814205,2,240,330,220,220,230,3,"0320"],
- lakonminer:[2,67861850,2,272,367,275,350,288,3,"0013"],mamba:[0,55867040,2,310,380,270,230,66,2,"1202"],mandalay:[0,17639220,2,280,350,220,230,154,2,"0042"],orca:[3,48539887,3,300,380,220,220,194,2,"0120"],
- panthermkii:[0,301348586,3,181,250,350,620,1238,4,"0244"],python:[1,56978179,2,230,300,260,260,294,2,"0320"],python_nx:[1,67527359,2,256,345,335,280,96,2,"0420"],sidewinder:[1,32000,1,220,320,40,60,16,1,"0002"],
- smallcombat01_nx:[5,14273820,1,271,360,225,70,70,1,"0302"],type6:[2,1045945,2,220,350,90,180,114,1,"0002"],type7:[2,17472252,3,180,300,155,340,310,1,"0004"],type8:[2,38453970,2,200,340,228,440,406,1,"0015"],
- type9:[2,76555842,3,130,200,240,480,790,4,"0032"],type9_military:[2,124755342,3,179,219,320,580,534,4,"0432"],typex:[2,19382252,2,230,330,200,280,122,2,"0213"],typex_2:[2,22866341,2,180,300,200,300,122,4,"0123"],
- typex_3:[2,30472252,2,204,310,220,300,154,2,"0133"],viper:[1,142931,1,320,400,105,70,26,1,"0022"],viper_mkiv:[1,437931,1,270,340,150,150,54,1,"0022"],vulture:[5,4925615,1,210,340,240,160,60,2,"0200"]};
+ adder:[0,87808,1,220,320,60,90,30,2,"0012",34.3,38,12,0],anaconda:[1,146969451,3,180,240,350,525,470,4,"1322",35.3,25,202,0],asp:[2,6661154,2,250,340,140,210,130,2,"0024",40.2,38,64,0],asp_scout:[2,3961154,2,220,300,120,180,74,2,"0022",35.4,40,36,0],
+ belugaliner:[3,84532764,3,200,280,280,280,370,4,"0050",31.5,25,184,1],cobramkiii:[1,349718,1,280,400,80,120,64,2,"0022",30.9,40,30,0],cobramkiv:[1,764720,1,200,300,120,120,92,2,"0023",27.0,30,44,0],cobramkv:[1,1989461,1,291,412,160,180,110,3,"0032",35.8,46,54,0],
+ corsair:[4,79304750,2,280,355,235,270,318,2,"0330",33.4,26,158,0],diamondback:[2,564329,1,280,380,120,120,32,1,"0022",32.8,42,14,0],diamondbackxl:[2,1894760,1,260,340,150,150,60,1,"0120",45.0,35,28,0],dolphin:[3,1337323,1,250,350,110,110,88,1,"0002",37.0,30,42,1],
+ eagle:[5,44800,1,240,350,60,40,20,1,"0003",27.2,50,6,0],empire_eagle:[4,110830,1,300,400,80,60,20,1,"0012",26.8,40,6,0],explorer_nx:[0,194861290,3,210,290,500,345,434,4,"0160",44.6,30,182,0],federation_corvette:[5,187969450,3,200,260,555,370,618,4,"2122",20.3,28,212,0],
+ federation_dropship:[5,14314210,2,180,300,200,300,166,2,"0140",20.4,30,82,0],federation_dropship_mkii:[5,19814210,2,210,350,200,300,98,2,"0220",24.0,38,48,0],federation_gunship:[5,35814210,2,170,280,250,350,170,2,"0142",19.8,25,84,0],ferdelance:[0,51567040,2,260,350,300,225,72,2,"1040",20.6,38,34,0],
+ hauler:[0,52720,1,200,300,50,100,26,1,"0001",41.8,36,10,0],independant_trader:[2,3126154,2,200,300,135,270,98,2,"0022",31.3,27,48,0],krait_light:[1,37472252,2,250,350,200,180,190,2,"0220",34.3,26,94,0],krait_mkii:[1,45814205,2,240,330,220,220,230,3,"0320",30.4,26,114,0],
+ lakonminer:[2,67861850,2,272,367,275,350,288,3,"0013",33.5,25,142,0],mamba:[0,55867040,2,310,380,270,230,66,2,"1202",20.6,27,32,0],mandalay:[0,17639220,2,280,350,220,230,154,2,"0042",46.5,35,74,0],orca:[3,48539887,3,300,380,220,220,194,2,"0120",36.9,25,96,1],
+ panthermkii:[0,301348586,3,181,250,350,620,1238,4,"0244",25.2,18,202,0],python:[1,56978179,2,230,300,260,260,294,2,"0320",28.5,29,146,0],python_nx:[1,67527359,2,256,345,335,280,96,2,"0420",25.3,38,46,0],sidewinder:[1,32000,1,220,320,40,60,16,1,"0002",27.4,42,4,0],
+ smallcombat01_nx:[5,14273820,1,271,360,225,70,70,1,"0302",28.0,51,34,0],type6:[2,1045945,2,220,350,90,180,114,1,"0002",36.0,30,56,0],type7:[2,17472252,3,180,300,155,340,310,1,"0004",33.8,22,154,0],type8:[2,38453970,2,200,340,228,440,406,1,"0015",30.2,28,170,0],
+ type9:[2,76555842,3,130,200,240,480,790,4,"0032",24.6,20,170,0],type9_military:[2,124755342,3,179,219,320,580,534,4,"0432",25.9,20,138,0],typex:[2,19382252,2,230,330,200,280,122,2,"0213",27.9,39,60,0],typex_2:[2,22866341,2,180,300,200,300,122,4,"0123",23.2,32,60,0],
+ typex_3:[2,30472252,2,204,310,220,300,154,2,"0133",25.3,32,76,0],viper:[1,142931,1,320,400,105,70,26,1,"0022",25.7,35,10,0],viper_mkiv:[1,437931,1,270,340,150,150,54,1,"0022",29.6,30,24,0],vulture:[5,4925615,1,210,340,240,160,60,2,"0200",23.8,42,26,0]};
 const FIC_MAX=[3,4,5,6,7].map(i=>Math.max(...Object.values(FIC).map(f=>f[i])));
+const navN=x=>x.toLocaleString("es-ES",{useGrouping:"always"});
+const navArmas=f=>[...f[9]].map((x,i)=>+x?`<span class="fiA">${x} ${["enorme","grande","mediana","pequeña"][i]}${x>1?"s":""}</span>`:"").filter(Boolean).join(", ");
 function fichaNave(k){const f=FIC[k];if(!f)return`<div class="fiT fiX">Ficha en camino: el fabricante aún no ha soltado los números.</div>`;
-  const n=x=>x.toLocaleString("es-ES",{useGrouping:"always"}),G=["enorme","grande","mediana","pequeña"],A=[...f[9]].map((x,i)=>+x?`<span class="fiA">${x} ${G[i]}${x>1?"s":""}</span>`:"").filter(Boolean).join(", ");
+  const n=navN,A=navArmas(f);
   const B=["Velocidad","Turbo","Escudo","Blindaje","Carga"].map((t,i)=>`<div class="fiB"><span>${t}</span><i aria-hidden="true"><b style="width:${Math.round(100*f[i+3]/FIC_MAX[i])}%"></b></i><em>${n(f[i+3])}${["&nbsp;m/s","&nbsp;m/s","","","&nbsp;t"][i]}</em></div>`).join("");
   return`<div class="fiP">≈ ${n(f[1])} CR</div><div class="fiN">${esc(FIC_FAB[f[0]])} · con el equipo de serie</div><div class="fiT"><div class="fiV">⚠ Datos aproximados: en el juego pueden variar</div>${B}
   <div class="fiL"><span>Plataforma</span><b>${["","pequeña","mediana","grande"][f[2]]}</b><span>Tripulación</span><b>${f[8]} asiento${f[8]>1?"s":""}</b><span>Armas</span><b>${A||"ninguna"}</b></div></div>`}
+// ---------- v2.58: comparador y «¿Cuál me compro?» ----------
+const NAV_ACT={carga:["📦 Llevar carga","Metros cúbicos, jefe. Lo demás es adorno."],combate:["⚔ Combate","Los arañazos no entran en la garantía."],explora:["🔭 Explorar","Llévese bocadillo. Y vuelva, que me debe la cuota."],mina:["⛏ Minería","Usted pone el pico; yo, la factura."],pasaje:["🧳 Pasajeros","Sonría: le van a poner nota."],todo:["🧰 Un poco de todo","Para indecisos tengo un catálogo entero."]};
+const NAV_PRE=[[1e6,"1 millón"],[5e6,"5 millones"],[2e7,"20 millones"],[5e7,"50 millones"],[1e8,"100 millones"],[2e8,"200 millones"],[0,"Sin límite"]];
+let NAV_M="cat",NAV2="mandalay",NAV_P=5e7,NAV_A="carga",NAV_PL=3;
+try{const j=JSON.parse(localStorage.getItem("cdsn_nave_op")||"{}");NAV2=j.b||NAV2;if(NAV_PRE.some(x=>x[0]===j.p))NAV_P=j.p;if(Object.hasOwn(NAV_ACT,j.a||""))NAV_A=j.a;if([1,2,3].includes(j.pl))NAV_PL=j.pl}catch(e){}
+// estaciones que venden una nave: primero las listas recientes, y de más cerca a más lejos
+const navLista=(X,P)=>X.map(x=>({...x,d:P?lej(P,x.s.pos):null,v:now()-(x.e.naves_t||0)>NAV_VIEJO})).sort((a,b)=>a.v-b.v||(a.d||0)-(b.d||0)||(a.e.ls||0)-(b.e.ls||0));
+const navSitio=x=>`<b>${esc(x.n)}</b><button class="cp" data-cp="${esc(x.s.sys)}" title="Copiar sistema" aria-label="Copiar ${esc(x.s.sys)}">⧉</button><br><span class="avs" data-s="${esc(x.s.sys)}">${esc(x.s.sys)}</span>${x.d!=null?`<br>${x.d<.05?"aquí mismo":"a "+al(x.d)}`:""}${x.v?` · <span class="nvV">visto hace ${hace(x.e.naves_t)}</span>`:""}`;
+// [nombre, valor, texto, gana el menor]
+const NAV_FILAS=[["Precio",f=>f[1],f=>"≈ "+navN(f[1])+" CR",1],["Salto",f=>f[10],f=>"≈ "+Math.round(f[10])+" al"],["Carga",f=>f[7],f=>navN(f[7])+" t"],["Velocidad",f=>f[3],f=>f[3]+" m/s"],["Turbo",f=>f[4],f=>f[4]+" m/s"],["Giro",f=>f[11],f=>f[11]+" º/s"],["Escudo",f=>f[5],f=>f[5]],["Blindaje",f=>f[6],f=>f[6]],["Pasajeros",f=>f[12],f=>f[12]+(f[13]?" ★":"")],["Asientos",f=>f[8],f=>f[8]],["Plataforma",null,f=>["","pequeña","mediana","grande"][f[2]]],["Armas",null,navArmas]];
+function navCompara(a,b,C,P){const A=FIC[a],B=FIC[b],N=[a,b].map(k=>navLista(C.get(k),P)[0]);
+  return`<div class="fiV">⚠ Datos aproximados: en el juego pueden variar</div><table class="nvC"><thead><tr><td></td><th scope="col">${esc(navNom(a))}</th><th scope="col">${esc(navNom(b))}</th></tr></thead><tbody>
+  ${NAV_FILAS.map(([t,v,x,m])=>{const d=v&&A&&B?(v(A)-v(B))*(m?-1:1):0,c=(f,g)=>`<td${g?' class="gana"':""}>${f?x(f)+(g?'<span aria-label="gana"> ✔</span>':""):"—"}</td>`;return`<tr><th scope="row">${t}</th>${c(A,d>0)}${c(B,d<0)}</tr>`}).join("")}
+  <tr><th scope="row">Dónde</th>${N.map(x=>`<td>${navSitio(x)}</td>`).join("")}</tr></tbody></table>
+  ${A&&B?"":`<p class="hjS">Ficha en camino: de ${[a,b].filter(k=>!FIC[k]).map(k=>esc(navNom(k))).join(" y ")} aún no hay números.</p>`}`}
+// nota de cada nave para una actividad (criterio nuestro, no del juego); null = no se propone
+const NAV_COMB=new Set("sidewinder eagle empire_eagle empire_courier viper viper_mkiv cobramkiii cobramkv vulture smallcombat01_nx diamondback typex typex_2 typex_3 federation_dropship_mkii federation_gunship federation_dropship ferdelance mamba krait_mkii python python_nx corsair anaconda federation_corvette cutter type9_military".split(" ")),
+  NAV_MINA=new Set("adder cobramkiii cobramkiv cobramkv independant_trader asp type6 type7 type8 type9 type9_military lakonminer krait_mkii krait_light python corsair anaconda cutter panthermkii".split(" ")),
+  NAV_PASA=new Set("hauler adder cobramkiii cobramkiv cobramkv dolphin orca belugaliner type6 type7 type8 type9 asp mandalay krait_mkii krait_light python corsair anaconda cutter".split(" "));
+const navFue=f=>[...f[9]].reduce((t,n,i)=>t+n*[6.5,4,2,1][i],0);
+function navNota(k,a){const f=FIC[k];if(a=="carga")return/^federation/.test(k)?null:f[7];if(a=="explora")return f[10];if(a=="pasaje")return NAV_PASA.has(k)?f[12]*(f[13]?1.5:1):null;
+  if(a=="combate")return NAV_COMB.has(k)?navFue(f)/20+f[5]/500+f[6]/600+f[11]/50:null;
+  if(a=="mina")return!NAV_MINA.has(k)?null:Math.min(f[7],350)/350+Math.min(navFue(f),12)/40+(k=="lakonminer"?1:0);
+  return Math.cbrt(Math.min(f[7],400)/400*Math.min(f[10],45)/45*Math.min(navFue(f),20)/20)+f[5]/2500}
+const navPorque=(k,a)=>{const f=FIC[k],s="salta unos "+Math.round(f[10])+" al";return a=="carga"?`Le caben ${navN(f[7])} t y ${s}.`:a=="explora"?`S${s.slice(1)} y corre a ${f[3]} m/s.`:a=="pasaje"?`${f[12]} plazas${f[13]?" y admite camarotes de lujo":""}; ${s}.`:a=="combate"?`Escudo ${f[5]}, blindaje ${f[6]} y gira a ${f[11]} º/s. Armas: ${navArmas(f)}.`:a=="mina"?`${k=="lakonminer"?"Nació para esto. ":""}Bodega de hasta ${navN(f[7])} t. Armas: ${navArmas(f)}.`:`${navN(f[7])} t de carga, ${s}. Armas: ${navArmas(f)}.`};
+function navConsejo(C,P){const R=[...C.keys()].filter(k=>FIC[k]&&(!NAV_P||FIC[k][1]<=NAV_P)&&FIC[k][2]<=NAV_PL).map(k=>[k,navNota(k,NAV_A)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]||FIC[a[0]][1]-FIC[b[0]][1]).slice(0,3).map(x=>x[0]);
+  if(!R.length)return`<p class="hjS">«Con eso, jefe, le puedo vender un póster.» Prueba con más presupuesto u otra plataforma.</p>`;
+  return`<div class="fiV">⚠ Datos aproximados: en el juego pueden variar</div>`+R.map((k,i)=>{const f=FIC[k],x=navLista(C.get(k),P)[0];return`<div class="nvG"><div class="nvGt"><b>${["🥇","🥈","🥉"][i]} ${esc(navNom(k))}</b><span>≈ ${navN(f[1])} CR</span></div><p>${navPorque(k,NAV_A)}${NAV_P?` Te sobran ${navN(NAV_P-f[1])} CR para equiparla.`:""}</p><div class="nvGs">🛬 ${navSitio(x)}</div><button class="hjB" data-nvir="${esc(k)}">Ver su ficha</button></div>`}).join("")+(R[1]?`<button class="hjB" data-nvcmp="${esc(R[0]+","+R[1])}">⚖ Comparar las dos primeras</button>`:"")}
 function navesHTML(){const E=navEst(),V=E.filter(x=>(x.e.naves||[]).length),C=new Map();
   for(const x of V)for(const k of new Set(x.e.naves.map(n=>n.toLowerCase()))){if(!C.has(k))C.set(k,[]);C.get(k).push(x)}
   if(!C.size)return hjCab("🚀 EL CONCESIONARIO","Naves a la venta en las estaciones de CDSN")+sinNovedad("naves");
   const K=[...C.keys()].sort((a,b)=>navNom(a).localeCompare(navNom(b),"es")),k=C.has(NAV)?NAV:C.has("panthermkii")?"panthermkii":K[0];
   const B=Object.values(D.sistemas).filter(s=>!s.fuera&&s.pos&&nivImp(s.sys)).map(s=>s.sys),O=[...new Set(["Catun",...B])].filter(posDe).sort((a,b)=>a.localeCompare(b,"es")),de=O.includes(NAV_D)?NAV_D:O.includes("Catun")?"Catun":O[0],P=de&&posDe(de);
-  const L=C.get(k).map(x=>({...x,d:P?lej(P,x.s.pos):null,v:now()-(x.e.naves_t||0)>NAV_VIEJO})).sort((a,b)=>a.v-b.v||(a.d||0)-(b.d||0)||(a.e.ls||0)-(b.e.ls||0)),W=NAV_TODO?L:L.slice(0,5);
+  const L=navLista(C.get(k),P),W=NAV_TODO?L:L.slice(0,5);
   const op=(L,s,f)=>L.map(x=>`<option value="${esc(x)}"${x==s?" selected":""}>${esc(f(x))}</option>`).join("");
-  return hjCab("🚀 EL CONCESIONARIO","Naves a la venta en las estaciones de CDSN")+`<div class="hjP"><div class="hjK">— COMPRAVENTA DE NAVES —</div><div class="hjH">${esc(navNom(k))}</div>${NAVES[k]?`<div class="hjS">«${esc(NAVES[k][1])}»</div>`:""}
+  const sel=(t,id,h)=>`<label>${t}<select id="${id}">${h}</select></label>`,sDe=sel("Desde","navDe",op(O,de,x=>x)),cab=hjCab("🚀 EL CONCESIONARIO","Naves a la venta en las estaciones de CDSN")+`<div class="nvT">${[["cat","🚀 Catálogo"],["cmp","⚖ Comparar"],["rec","🛒 ¿Cuál me compro?"]].map(([m,t])=>`<button data-nvm="${m}" aria-pressed="${NAV_M==m}">${t}</button>`).join("")}</div>`;
+  const fuen=`Fuente: <a href="https://coriolis.io" target="_blank" rel="noopener">Coriolis</a> (EDCD). Elite Dangerous es de Frontier Developments.`,med=`El salto es una estimación nuestra: motor SCO de clase A, equipo ligero, vacía y sin escudo. La carga, llena de bodegas y sin escudo.`;
+  if(NAV_M=="cmp"){const b=C.has(NAV2)&&NAV2!=k?NAV2:["mandalay","panthermkii",...K].find(x=>C.has(x)&&x!=k)||k;
+    return cab+`<div class="hjP"><div class="hjK">— CARA A CARA —</div><div class="hjS">«Llévese las dos y no discutimos.»</div><div class="nvS">${sel("Nave 1","navSel",op(K,k,navNom))}${sel("Nave 2","navSel2",op(K,b,navNom))}${sDe}</div>${navCompara(k,b,C,P)}
+    <div class="hjF">✔ = gana en esa fila. ★ = admite camarotes de lujo. Pasajeros: plazas en camarotes económicos. Escudo y blindaje, los de base. ${med} «Dónde» es la estación de CDSN más cercana que la vende, mejor si su lista tiene menos de 14 días. ${fuen}</div></div>`}
+  if(NAV_M=="rec")return cab+`<div class="hjP"><div class="hjK">— EL VENDEDOR LE ACONSEJA —</div><div class="hjS">«${NAV_ACT[NAV_A][1]}»</div><div class="nvS">${sel("Presupuesto","navPre",NAV_PRE.map(([v,t])=>`<option value="${v}"${v===NAV_P?" selected":""}>${t}</option>`).join(""))}${sel("Para","navAct",op(Object.keys(NAV_ACT),NAV_A,x=>NAV_ACT[x][0]))}${sel("Plataforma","navPl",[[3,"Cualquiera"],[2,"Mediana o menor"],[1,"Solo pequeña"]].map(([v,t])=>`<option value="${v}"${v==NAV_PL?" selected":""}>${t}</option>`).join(""))}${sDe}</div>${navConsejo(C,P)}
+    <div class="hjF">Es una orientación de la casa, no una verdad del juego. El precio es con el equipo de serie: guarda créditos para equiparla y para el seguro. ${med} No entran las naves que aún no tienen ficha. ${fuen}</div></div>`;
+  return cab+`<div class="hjP"><div class="hjK">— COMPRAVENTA DE NAVES —</div><div class="hjH">${esc(navNom(k))}</div>${NAVES[k]?`<div class="hjS">«${esc(NAVES[k][1])}»</div>`:""}
   <svg class="nvD" viewBox="0 0 340 74" aria-hidden="true"><g fill="none" stroke="#3a2c1a" stroke-width="2" stroke-linejoin="round"><path fill="#d9c79c" d="M24 34 66 13H238L304 29 316 38 298 46H62L24 41Z"/><path d="M238 13 250 46M66 13V46M108 13V46M150 13V46M192 13V46M262 24 290 30 268 33Z"/><path fill="#b99f6d" d="M12 28H26V44H12ZM92 46 78 58H132L146 46Z"/><path d="M0 32H9M2 37H9M0 42H9"/></g></svg>
   <div class="nvS"><label>Nave<select id="navSel">${op(K,k,navNom)}</select></label><label>Desde<select id="navDe">${op(O,de,x=>x)}</select></label></div>
   ${fichaNave(k)}
@@ -1658,8 +1700,12 @@ function navesHTML(){const E=navEst(),V=E.filter(x=>(x.e.naves||[]).length),C=ne
   ${W.map(x=>`<div class="nvR"><div><b>${esc(x.n)}</b><button class="cp" data-cp="${esc(x.s.sys)}" title="Copiar sistema" aria-label="Copiar ${esc(x.s.sys)}">⧉</button><br><span class="avs" data-s="${esc(x.s.sys)}">${esc(x.s.sys)}</span></div>${x.d!=null?`<div class="nvQ">${x.d<.05?"aquí mismo":al(x.d)}</div>`:""}<div class="nvM">🛬 ${navPad(x.e.pads)} · ⭐ ${x.e.ls!=null?cr(x.e.ls)+" sl":"—"} · <span${x.v?' class="nvV"':""}>visto hace ${hace(x.e.naves_t)}</span></div></div>`).join("")}
   ${L.length>5?`<button class="hjB" data-nvtodo>${NAV_TODO?"Ver solo las 5 primeras":`Ver las ${L.length-5} restantes`}</button>`:""}
   <div class="hjF">${FIC[k]?`Los datos de la nave son aproximados. Las barras la comparan con la mejor de la lista. Escudo y blindaje, los de base, sin mejoras; la carga, llena de bodegas y sin escudo. Fuente: <a href="https://coriolis.io" target="_blank" rel="noopener">Coriolis</a> (EDCD). Elite Dangerous es de Frontier Developments.<br>`:""}sl = segundos luz desde la estrella. Las listas con más de 14 días van al final: pueden haber cambiado. Solo salen las estaciones donde alguien ha abierto el astillero con EDMC: ${V.length} de ${E.length}. ¿Falta la tuya? Pasa por su astillero.</div></div>`}
-document.getElementById("vCro").addEventListener("change",e=>{const i=e.target.id;if(i!="navSel"&&i!="navDe")return;
-  if(i=="navSel")NAV=e.target.value;else NAV_D=e.target.value;NAV_TODO=false;try{localStorage.setItem("cdsn_nave",NAV);localStorage.setItem("cdsn_nave_d",NAV_D)}catch(x){}pintaCro();const s=document.getElementById(i);if(s)s.focus()});
+function navGuarda(){try{localStorage.setItem("cdsn_nave",NAV);localStorage.setItem("cdsn_nave_d",NAV_D);localStorage.setItem("cdsn_nave_op",JSON.stringify({b:NAV2,p:NAV_P,a:NAV_A,pl:NAV_PL}))}catch(x){}}
+document.getElementById("vCro").addEventListener("change",e=>{const i=e.target.id,v=e.target.value;
+  if(i=="navSel"){if(NAV_M=="cmp"){const o=document.getElementById("navSel2").value;NAV2=v==o?NAV:o}NAV=v}   // si eliges la misma en los dos lados, se cambian
+  else if(i=="navSel2"){const o=document.getElementById("navSel").value;NAV=v==o?NAV2:o;NAV2=v}
+  else if(i=="navDe")NAV_D=v;else if(i=="navPre")NAV_P=+v;else if(i=="navAct")NAV_A=v;else if(i=="navPl")NAV_PL=+v;else return;
+  NAV_TODO=false;navGuarda();pintaCro();const s=document.getElementById(i);if(s)s.focus()});
 // --- 🌿 Cuaderno de campo: hallazgos del códice (codice.json de cdsn-datos; si falla, los 30 últimos del escucha)
 let COD=null,COD_T=0,COD_C=false,COD_TODO=false;
 function cargaCod(){if(COD_C||COD&&Date.now()-COD_T<10*60e3)return;COD_C=true;
