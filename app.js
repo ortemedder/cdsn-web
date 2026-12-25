@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.55";
+const VERSION="v2.56";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.56","25/12/2026",["🛰 La cabecera de todas las hojas lleva la misma barra de servidores que La Crónica: una luz y 12 bloques, uno por hora"]],
  ["v2.55","25/12/2026",["🚀 Hoja nueva: El concesionario. Eliges una nave y te dice qué estaciones de CDSN la venden, de más cerca a más lejos (en ☰ › Qué hacer)","🌿 Hoja nueva: Cuaderno de campo, con la vida y las rarezas que los pilotos encuentran cerca de nuestros sistemas (en ☰ › Galaxia)","🔭 Hoja nueva: La excursión de la semana, un lugar curioso de la galaxia cada lunes, con su historia y lo lejos que está de Catun (en ☰ › Galaxia)"]],
  ["v2.54","25/12/2026",["🛰 La franja de arriba de La Crónica pasa a fondo negro con letra ámbar, que se lee mejor. El estado de los servidores lleva una luz y 12 bloques, uno por hora: verde en línea, ámbar mantenimiento y rojo sin respuesta"]],
  ["v2.53","24/12/2026",["🎄 Los comunicados del almirante pueden llevar una cinta corrida con los nombres de todos los miembros: se pone una línea [cinta] en la noticia. Al tocarla se para"]],
@@ -2253,10 +2254,6 @@ function servEst(){const v=D&&D.servidor,e=D&&D.eddn;
   if(v&&v.st&&(D.t||now())-(v.t||0)<1800)return v;   // dato del escucha de menos de 30 min
   if(e&&e.ok&&e.ultimo&&(D.t||now())-e.ultimo>900)return{st:"eddn",desde:e.ultimo};   // EDDN callado: el juego puede estar caído
   return v&&v.st?{st:"?"}:null}
-// v2.15: historial de comprobaciones (servidor.hist = [[t, st], ...], la más antigua primero): 12 h (144 rayas), 6 h en el móvil
-function servHist(){const H=(D&&D.servidor&&D.servidor.hist)||[];if(!H.length)return"";const n=innerWidth<700?72:144,L=H.slice(-n);
-  const ok=L.filter(x=>x[1]=="ok").length,hh=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
-  return` <span class="svH" title="Comprobaciones de las últimas ${n==144?12:6} h: ${Math.round(100*ok/L.length)} % en línea">${L.map(([t,e])=>`<i class="sv-${e=="ok"?"ok":e=="mant"?"mt":"ca"}" title="${hh(t)} · ${e=="ok"?"en línea":e=="mant"?"mantenimiento":"sin respuesta"}"></i>`).join("")}</span><span class="svP">${Math.round(100*ok/L.length)} %</span>`}
 // v2.18: mantenimiento con gracia: mecánico, mensajes absurdos, barra trampa, minijuego de tuercas, casco en los escudos y luz roja por el borde
 const MANT_MSG=["Ajustando el tick con un martillo…","Buscando Raxxla detrás del servidor 3…","Un thargoide se ha comido un cable de red.","Cambiando el aceite del motor de salto.","Reiniciando el BGS (otra vez).","Barriendo los restos de la última guerra.","Pidiendo permiso a Sirius Corporation para volver.","Contando las estaciones de Brewer, que no se escape ninguna.","Desatascando la cola de EDDN con el destornillador.","El becario ha tropezado con el enchufe de la galaxia.","Engrasando las bisagras de la Rueda Oscura.","Calibrando el escáner de MK1 EL PADRINO."],MANT_PB=[97,98,99,99.5,99.9,12,63,97];
 let mantI=0,mantJ=0,mantN=0;
@@ -2274,9 +2271,10 @@ setInterval(()=>{if(!document.body.classList.contains("mant"))return;mantJ++;con
 const mantTxtN=()=>`Ayuda a los técnicos: aprieta tuercas · <b>${mantN}</b>${mantN>=25?" · Frontier te debe una":mantN>=10?" · ¡El servidor ha hecho clic!":""}`;
 document.addEventListener("click",e=>{if(!e.target.closest(".svTu"))return;mantN++;document.querySelectorAll(".svCn").forEach(x=>x.innerHTML=mantTxtN())});
 function servCab(){const v=servEst();mantModo(v&&v.st=="mant");if(!v||v.st=="?")return"";
-  if(v.st=="ok")return` · <span class="svC" title="Servidores de Frontier en línea">${svNave} Servidores: en línea <b>o7</b>${servHist()}</span>`;
-  if(v.st=="mant")return` · <span class="svC" style="color:#ffb43c" title="${esc(v.msg||"")}">${svLlave} Servidores: <b>MANTENIMIENTO</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}${servHist()}</span>`;
-  if(v.st=="caido")return` · <span class="svC" style="color:#ff6a50">${svEnch} Servidores: <b>SIN RESPUESTA</b>${v.desde?" desde hace "+durTxt(now()-v.desde):""}${servHist()}</span>`;
+  const f=(c,tit,txt)=>` · <span class="svC svS sv-${c}" title="${tit}"><i class="svO"></i>${txt}${servBloques()}</span>`,de=v.desde?" desde hace "+durTxt(now()-v.desde):"";   // v2.56: la misma barra que en La Crónica
+  if(v.st=="ok")return f("ok","Servidores de Frontier en línea","Servidores o7");
+  if(v.st=="mant")return f("mt",esc(v.msg||"Servidores de Frontier en mantenimiento"),"MANTENIMIENTO"+de);
+  if(v.st=="caido")return f("ca","Los servidores de Frontier no responden","SIN RESPUESTA"+de);
   return` · <span class="svC" style="color:#ff6a50">${svEnch} EDDN sin mensajes de nadie desde hace ${durTxt(now()-v.desde)}: el juego puede estar caído</span>`}
 // v2.54: barra de la franja de La Crónica: 12 bloques, uno por hora (la más antigua primero); cada bloque toma el peor estado de su hora
 function servBloques(){const H=(D&&D.servidor&&D.servidor.hist)||[];if(!H.length)return"";
