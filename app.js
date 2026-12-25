@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.54";
+const VERSION="v2.55";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.55","25/12/2026",["🚀 Hoja nueva: El concesionario. Eliges una nave y te dice qué estaciones de CDSN la venden, de más cerca a más lejos (en ☰ › Qué hacer)","🌿 Hoja nueva: Cuaderno de campo, con la vida y las rarezas que los pilotos encuentran cerca de nuestros sistemas (en ☰ › Galaxia)","🔭 Hoja nueva: La excursión de la semana, un lugar curioso de la galaxia cada lunes, con su historia y lo lejos que está de Catun (en ☰ › Galaxia)"]],
  ["v2.54","25/12/2026",["🛰 La franja de arriba de La Crónica pasa a fondo negro con letra ámbar, que se lee mejor. El estado de los servidores lleva una luz y 12 bloques, uno por hora: verde en línea, ámbar mantenimiento y rojo sin respuesta"]],
  ["v2.53","24/12/2026",["🎄 Los comunicados del almirante pueden llevar una cinta corrida con los nombres de todos los miembros: se pone una línea [cinta] en la noticia. Al tocarla se para"]],
  ["v2.52","23/12/2026",["🚀 RAXXLA: el lanzamiento de la sonda queda siempre al final de sus transmisiones, como origen de la misión","📌 Almirantazgo, Noticia fija: en la vista previa las noticias antiguas salen plegadas, con el titular y sus botones a la vista"]],
@@ -400,7 +401,7 @@ const SINNOV={"":["SIN NOVEDAD","Nada que contar por ahora. Buena señal."],tabl
   vecindario:["CIELO DESPEJADO","Los vecinos duermen."],oportunidad:["SIN HUECOS","Ninguna puerta abierta. Paciencia, caballero."],
   obras:["OBRAS PARADAS","Las grúas descansan."],estaciones:["TODO EN PIE","Estaciones intactas y con las luces encendidas."],
   poblacion:["CENSO ESTABLE","Nadie llega, nadie se va."],actividad:["TRÁFICO NORMAL","Rutina en nuestros sistemas."],
-  thargoides:["ZONA LIMPIA","Ni rastro de los bichos. Que siga así.",1],resumen:["PENDIENTE","El resumen llegará con el próximo tick."],bitacora:["BITÁCORA EN BLANCO","El almirante aún no ha aprobado ninguna entrada."]};
+  thargoides:["ZONA LIMPIA","Ni rastro de los bichos. Que siga así.",1],resumen:["PENDIENTE","El resumen llegará con el próximo tick."],naves:["ASTILLERO CERRADO","Aún no sabemos qué naves venden nuestras estaciones."],campo:["CUADERNO EN BLANCO","Nadie ha encontrado nada todavía. Salga a mirar."],excursion:["SIN EXCURSIÓN","El guía está de vacaciones."],bitacora:["BITÁCORA EN BLANCO","El almirante aún no ha aprobado ninguna entrada."]};
 function sinNovedad(k){const x=SINNOV[k]||SINNOV[""];return`<div class="sinnov"><div class="snS${x[2]?" ok":""}">${esc(x[0])}</div><div class="snF">${esc(x[1])}</div></div>`}
 function flashHTML(){const F=flashes();if(!F.length)return"";
   return`<div class="flash"><div class="flT">🚨 FLASH · ${F.length==1?"SITUACIÓN GRAVE EN UN BASTIÓN":F.length+" BASTIONES EN PELIGRO"}</div>`+F.map(([s,a])=>`<div class="flL" data-s="${esc(s.sys)}"><b>${esc(s.sys)}</b> ${nivImp(s.sys)==1?"◆":"◇"} · <b>${esc(a[1])}</b> · ${esc(a[2])}</div>`).join("")+`<div class="flP">Toca un sistema para ver su ficha y qué hacer.</div></div>`}
@@ -576,6 +577,7 @@ async function carga2(){
     const resto=Promise.all([
       cargaAnq().catch(()=>{}),   // v1.27: overlaps para la resistencia
       cargaParte().catch(()=>{}),  // v1.28: parte del dia (IA)
+      T(DAT_RAW+"excursiones.txt",t=>{EXC=excLee(t)}),   // v2.55
       T(RAXEX_URL,t=>{RAXEX=t.split("\n").map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")).map(l=>new RegExp("^"+l.replace(/[.+?^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*")+"$","i"))}),
       T("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/raxxla_red.txt",t=>{RED=redLee(t)}),   // v2.25
       J("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/raxxla_parte.json",j=>{SONDA=(j&&j.partes)||[]}),   // v2.33
@@ -764,11 +766,11 @@ function barLectura(){const b=document.getElementById("barLect");if(!b)return;
   w.hidden=!n;w.textContent="⚠ "+n;w.title=n?`${n} alerta${n==1?"":"s"} crítica${n==1?"":"s"}: toca para verla${n==1?"":"s"}`:""}
 // v2.16: menú desplegable único, agrupado (páginas de la web y secciones de La Crónica)
 const MENU=[["📰 LA CRÓNICA",[["c:","Portada"],["c:cronica","📌 Almirante"],["c:resumen","📊 Resúmenes"],["c:bitacora","📖 Bitácora"],["c:tablon","🗒 Tablón de anuncios"],["c:raxxla","🌀 ¿Dónde está RAXXLA?"]]],
- ["🎯 QUÉ HACER",[["v:hoy","Hoy"],["v:con","Consejos"]]],
+ ["🎯 QUÉ HACER",[["v:hoy","Hoy"],["c:naves","🚀 El concesionario"],["v:con","Consejos"]]],
  ["⚔ ESCUADRÓN",[["v:mie","Miembros"],["v:arq","Arquitectos"],["v:ctb","Contribuciones"]]],
  ["🗞 NOTICIAS POR TEMA",[["c:conflictos","⚔ Conflictos"],["c:expansion","🛸 Expansión"],["c:vecindario","🔭 Vecindario"],["c:oportunidad","🎯 Oportunidades"],["c:obras","🏗 Obras"],["c:estaciones","🏢 Estaciones"],["c:poblacion","👥 Población"],["c:actividad","📈 Actividad"],["c:thargoides","👾 Thargoides"]],1],
  ["🗺 NUESTROS SISTEMAS",[["v:tabla","Tabla"],["v:radar","Radar"],["v:vis","Visitas"],["v:evo","Evolución"],["v:gra","Gráficos"]]],
- ["🌌 GALAXIA",[["v:pp","Powerplay"],["v:anq","Anarquías"]]],
+ ["🌌 GALAXIA",[["v:pp","Powerplay"],["v:anq","Anarquías"],["c:campo","🌿 Cuaderno de campo"],["c:excursion","🔭 La excursión de la semana"]]],
  ["📦 RECURSOS",[["v:des","⬇ Descargas"],["v:enl","🔗 Enlaces"]]]];
 let VACT="cro";
 function pintaMenu(){const m=document.getElementById("menuG");if(!m)return;
@@ -1352,7 +1354,7 @@ function pintaGra(){
 // v1.80: obra terminada en un sistema de un arquitecto de CDSN: enhorabuena (siempre la misma para cada noticia)
 const ENHORA=["¡Enhorabuena, @!","¡Gran trabajo, @!","¡Obra enorme, @!","¡Magnífico, @!","¡Bien hecho, @!","¡Espléndido, @!","¡Formidable, @!","¡Impresionante, @!","¡Chapó, @!","¡Honor a @, constructor de Sion!"];
 // D.noticias = [[hora, texto, seccion, urgente, sistema], ...] (las 300 ultimas, la mas nueva al final)
-const SECS=[["","Todas"],["cronica","📌 Almirante"],["conflictos","⚔ Conflictos"],["expansion","🛸 Expansión"],["vecindario","🔭 Vecindario"],["oportunidad","🎯 Oportunidades"],["obras","🏗 Obras"],["estaciones","🏢 Estaciones"],["poblacion","👥 Población"],["actividad","📈 Actividad"],["thargoides","👾 Thargoides"],["resumen","📊 Resúmenes"],["bitacora","📖 Bitácora"],["tablon","🗒 Tablón de anuncios"],["raxxla","🌀 ¿Dónde está RAXXLA?"]];
+const SECS=[["","Todas"],["cronica","📌 Almirante"],["conflictos","⚔ Conflictos"],["expansion","🛸 Expansión"],["vecindario","🔭 Vecindario"],["oportunidad","🎯 Oportunidades"],["obras","🏗 Obras"],["estaciones","🏢 Estaciones"],["poblacion","👥 Población"],["actividad","📈 Actividad"],["thargoides","👾 Thargoides"],["resumen","📊 Resúmenes"],["bitacora","📖 Bitácora"],["tablon","🗒 Tablón de anuncios"],["raxxla","🌀 ¿Dónde está RAXXLA?"],["naves","🚀 El concesionario"],["campo","🌿 Cuaderno de campo"],["excursion","🔭 La excursión de la semana"]];
 let CS="";   // seccion elegida
 const negritas=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")   // v1.99: y los enlaces https:// se pueden tocar
   .replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\//,"")}</a>`);
@@ -1412,13 +1414,14 @@ function pintaCro(){
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
       h+=`<div class="ult"${P[4]?` data-s="${esc(P[4])}"`:""}><b>🚨 ÚLTIMA HORA</b> <span class="ultH">${hora(P[0])}</span> ${esc(tit)}${P[4]?` <span class="ultS">· ${esc(P[4])}</span>`:""}</div>`}
-    h+=servBanda()+raxRojo()+flashHTML()+parteHTML()+padAviso()+sondaPortada()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()}   // v1.30: el comunicado del almirante, justo debajo del informe
+    h+=servBanda()+raxRojo()+flashHTML()+parteHTML()+padAviso()+sondaPortada()+excPortada()+llamadaFilas()+fijas()+`<div class="dpRow">${bitCard()}<div class="dpCol">${pilotosHTML()}</div></div>`+balanceSemana()}   // v1.30: el comunicado del almirante, justo debajo del informe
   if(CS)h+=`<div class="csecA csec">Sección: <b>${(SECS.find(([k])=>k==CS)||["",CS])[1]}</b><button data-c="">✕ volver a la portada</button></div>`;   // v2.16: los temas están en el menú ☰
-  const L0=CS=="bitacora"||CS=="tablon"||CS=="raxxla"?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
+  const L0=CS=="bitacora"||CS=="tablon"||CS=="raxxla"||HOJAS.has(CS)?[]:N.filter(n=>CS?n[2]==CS:n[2]!="vecindario");   // v1.20: «Todas» = lo nuestro; lo de otras facciones en Vecindario
   // v1.94/v1.95: a la vista solo los 3 últimos días (hoy y 2 más); lo anterior con «Ver días anteriores»
   const lim=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-2);return d.getTime()/1000})(),L=CRO_TODO?L0:L0.filter(n=>n[0]>=lim),viejas=L0.length-L.length;
   if(L0.length)h+=busLanza();   // v2.38/v2.42: buscador retro (se abre a pantalla completa)
-  if(CS=="raxxla")h+=raxxlaHTML();   // v2.12
+  if(HOJAS.has(CS))h+=CS=="naves"?navesHTML():CS=="campo"?campoHTML():excHTML();   // v2.55
+  else if(CS=="raxxla")h+=raxxlaHTML();   // v2.12
   else if(CS=="tablon")h+=tablonHTML();   // v2.08
   else if(CS=="bitacora")h+=BIT.length?`<div class="bitL">${BIT.map(e=>bitPanel(e,false)).join("")}</div>`:sinNovedad("bitacora");   // v1.70
   else if(!L.length)h+=sinNovedad(CS);
@@ -1433,6 +1436,7 @@ function pintaCro(){
       h+=`<div data-nf="${NFILA.push(n)-1}" class="cron s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span></div>`}
     h+=`</div>`;if(!ant)h+=masV;else h+=masV+`</details>`}
   if(!L.length&&viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
+  if(HOJAS.has(CS)){v.innerHTML=h+pieCro()+`</div>`;teleVel(v);return}   // v2.55
   h+=hemeroteca();
   v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;teleVel(v);
 }
@@ -1582,7 +1586,9 @@ function busMarca(v){const q=busNorm(BUS_Q.trim());if(!q)return;
     for(;k>=0;k=n.indexOf(q,k+q.length)){f.append(s.slice(a,k));const m=document.createElement("mark");m.className="bfMk";m.textContent=s.slice(k,k+q.length);f.append(m);a=k+q.length}
     f.append(s.slice(a));t.replaceWith(f)}}
 document.getElementById("vCro").addEventListener("toggle",e=>{const c=e.target.classList;if(c.contains("anaP"))ANA_AB=e.target.open;else if(c.contains("diasP"))DIAS_AB=e.target.open},true);
-document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax,.sdAv,.sdMas");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR")||b.classList.contains("sdAv")||b.classList.contains("sdMas"))scrollTo(0,0);return}
+document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax,.sdAv,.sdMas,.exAv");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR")||b.classList.contains("sdAv")||b.classList.contains("sdMas")||b.classList.contains("exAv"))scrollTo(0,0);return}
+  if(e.target.closest("[data-nvtodo]")){NAV_TODO=!NAV_TODO;pintaCro();return}
+  if(e.target.closest("[data-cmtodo]")){COD_TODO=!COD_TODO;pintaCro();return}   // v2.55
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
   if(e.target.closest(".busLz")){busAbre();return}   // v2.42
   const vz=e.target.closest("[data-voz]");if(vz){voz(vz.dataset.voz);return}
@@ -1590,6 +1596,111 @@ document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec butt
   const pa=e.target.closest("[data-pa]");if(pa){PARTE_ANT=PARTE_ANT==pa.dataset.pa?"":pa.dataset.pa;pintaCro();return}
   const n=e.target.closest("[data-s]");if(n&&(D.sistemas||{})[n.dataset.s])abreFicha(n.dataset.s)};
 
+// ---------- v2.55: tres hojas nuevas: 🚀 El concesionario, 🌿 Cuaderno de campo y 🔭 La excursión de la semana ----------
+const HOJAS=new Set(["naves","campo","excursion"]);
+const DAT_RAW="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/";
+const hjCab=(t,s)=>`<div class="hjT"><b>${t}</b><i>${s}</i></div>`,al=v=>c1(v)+" al",lej=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const posDe=n=>((D.sistemas||{})[n]||{}).pos||null;
+// --- 🚀 El concesionario: naves que venden nuestras estaciones (escucha: estaciones › naves, naves_t). Símbolo del juego en minúsculas -> [nombre, frase]
+const NAVES={sidewinder:["Sidewinder","Todos empezamos aquí. Algunos volvemos."],eagle:["Eagle","Pequeña, rápida y con muy mal café."],hauler:["Hauler","Fea no: discreta."],adder:["Adder","Poca nave, mucho cariño."],
+ viper:["Viper Mk III","Llega antes que las preguntas."],viper_mkiv:["Viper Mk IV","Como la Mk III, pero ha desayunado."],cobramkiii:["Cobra Mk III","Un clásico. Su abuelo tuvo una."],cobramkiv:["Cobra Mk IV","Rara de ver. Por algo será."],cobramkv:["Cobra Mk V","El clásico, con todo lo que le faltaba."],
+ type6:["Type-6 Transporter","Un camión honrado."],type7:["Type-7 Transporter","No cabe en los puestos. No insista."],type8:["Type-8 Transporter","Carga, corre y no protesta."],type9:["Type-9 Heavy","Gira. Con tiempo, pero gira."],type9_military:["Type-10 Defender","Una vaca con cañones."],
+ lakonminer:["Type-11 Prospector","Para quien ve una roca y ve dinero."],dolphin:["Dolphin","El crucero de bolsillo."],orca:["Orca","Para pasajeros que miran por encima del hombro."],belugaliner:["Beluga Liner","Piscina no lleva. Preguntamos."],
+ asp:["Asp Explorer","Las mejores vistas del catálogo."],asp_scout:["Asp Scout","La hermana de la Asp. Trátela con cariño."],diamondback:["Diamondback Scout","Fría, pequeña y sigilosa."],diamondbackxl:["Diamondback Explorer","Lejos, barato y sin calentarse."],
+ mandalay:["Mandalay","Para irse lejos y volver con clase."],explorer_nx:["Caspian Explorer","Avise en casa: puede tardar."],vulture:["Vulture","Dos cañones enormes y poca paciencia."],ferdelance:["Fer-de-Lance","Elegante hasta que dispara."],mamba:["Mamba","Corre en línea recta. Lo demás es opcional."],
+ federation_dropship:["Federal Dropship","Entra sin llamar."],federation_dropship_mkii:["Federal Assault Ship","El Dropship, pero enfadado."],federation_gunship:["Federal Gunship","Más cañones que ventanas."],federation_corvette:["Federal Corvette","Si tiene que preguntar el precio…"],
+ empire_eagle:["Imperial Eagle","La Eagle, de etiqueta."],empire_courier:["Imperial Courier","Guapa y lo sabe."],empire_trader:["Imperial Clipper","Un yate con prisa."],cutter:["Imperial Cutter","Frena la semana que viene."],
+ python:["Python","Hace de todo y casi todo bien."],python_nx:["Python Mk II","Dejó la carga y se apuntó al gimnasio."],krait_mkii:["Krait Mk II","La navaja suiza, con dientes."],krait_light:["Krait Phantom","Una Krait a dieta."],
+ independant_trader:["Keelback","Un camión que se defiende."],anaconda:["Anaconda","La reina del catálogo desde siempre."],anacondamkii:["Anaconda Mk II","No la venda con prisas. Hay precedentes."],
+ typex:["Alliance Chieftain","Baila mejor que usted."],typex_2:["Alliance Crusader","La Chieftain, con más amigos a bordo."],typex_3:["Alliance Challenger","Aguanta lo que le echen."],corsair:["Corsair","Papeles en regla. Más o menos."],
+ panthermkii:["Panther Clipper Mk II","Cabe todo. Aparcarla ya es cosa suya."],smallcombat01_nx:["Kestrel Mk II","Pequeña, pero muerde."],mediumtransport01:["Lynx Highliner","Pasajeros al fondo, por favor."],mediumsmuggler01:["Copperhead","No le preguntaremos para qué la quiere."]};
+const navNom=k=>(NAVES[k]||[k])[0],NAV_VIEJO=14*86400;
+let NAV="panthermkii",NAV_D="Catun",NAV_TODO=false;try{NAV=localStorage.getItem("cdsn_nave")||NAV;NAV_D=localStorage.getItem("cdsn_nave_d")||NAV_D}catch(e){}
+// estaciones terminadas de CDSN, una por id de mercado (si cambió de nombre, vale la más nueva)
+function navEst(){const M=new Map();for(const s of Object.values(D.sistemas||{})){if(s.fuera||!s.pos)continue;
+    for(const[n,e]of Object.entries(s.estaciones||{})){if(e.f!=FAC||/Construction/.test(n+(e.tipo||"")))continue;const k=e.mid||s.sys+"/"+n,o=M.get(k);if(!o||(o.e.t||0)<(e.t||0))M.set(k,{s,n,e})}}
+  return[...M.values()]}
+const navPad=p=>!p?"plataforma sin dato":p.Large>0?"plataforma grande":p.Medium>0?"plataforma mediana":"solo plataforma pequeña";
+function navesHTML(){const E=navEst(),V=E.filter(x=>(x.e.naves||[]).length),C=new Map();
+  for(const x of V)for(const k of new Set(x.e.naves.map(n=>n.toLowerCase()))){if(!C.has(k))C.set(k,[]);C.get(k).push(x)}
+  if(!C.size)return hjCab("🚀 EL CONCESIONARIO","Naves a la venta en las estaciones de CDSN")+sinNovedad("naves");
+  const K=[...C.keys()].sort((a,b)=>navNom(a).localeCompare(navNom(b),"es")),k=C.has(NAV)?NAV:C.has("panthermkii")?"panthermkii":K[0];
+  const B=Object.values(D.sistemas).filter(s=>!s.fuera&&s.pos&&nivImp(s.sys)).map(s=>s.sys),O=[...new Set(["Catun",...B])].filter(posDe).sort((a,b)=>a.localeCompare(b,"es")),de=O.includes(NAV_D)?NAV_D:O.includes("Catun")?"Catun":O[0],P=de&&posDe(de);
+  const L=C.get(k).map(x=>({...x,d:P?lej(P,x.s.pos):null,v:now()-(x.e.naves_t||0)>NAV_VIEJO})).sort((a,b)=>a.v-b.v||(a.d||0)-(b.d||0)||(a.e.ls||0)-(b.e.ls||0)),W=NAV_TODO?L:L.slice(0,5);
+  const op=(L,s,f)=>L.map(x=>`<option value="${esc(x)}"${x==s?" selected":""}>${esc(f(x))}</option>`).join("");
+  return hjCab("🚀 EL CONCESIONARIO","Naves a la venta en las estaciones de CDSN")+`<div class="hjP"><div class="hjK">— COMPRAVENTA DE NAVES —</div><div class="hjH">${esc(navNom(k))}</div>${NAVES[k]?`<div class="hjS">«${esc(NAVES[k][1])}»</div>`:""}
+  <svg class="nvD" viewBox="0 0 340 74" aria-hidden="true"><g fill="none" stroke="#3a2c1a" stroke-width="2" stroke-linejoin="round"><path fill="#d9c79c" d="M24 34 66 13H238L304 29 316 38 298 46H62L24 41Z"/><path d="M238 13 250 46M66 13V46M108 13V46M150 13V46M192 13V46M262 24 290 30 268 33Z"/><path fill="#b99f6d" d="M12 28H26V44H12ZM92 46 78 58H132L146 46Z"/><path d="M0 32H9M2 37H9M0 42H9"/></g></svg>
+  <div class="nvS"><label>Nave<select id="navSel">${op(K,k,navNom)}</select></label><label>Desde<select id="navDe">${op(O,de,x=>x)}</select></label></div>
+  <p>La vende${L.length==1?"":"n"} <b>${L.length}</b> de nuestras estaciones${P?", de más cerca a más lejos":""}:</p>
+  ${W.map(x=>`<div class="nvR"><div><b>${esc(x.n)}</b><button class="cp" data-cp="${esc(x.s.sys)}" title="Copiar sistema" aria-label="Copiar ${esc(x.s.sys)}">⧉</button><br><span class="avs" data-s="${esc(x.s.sys)}">${esc(x.s.sys)}</span></div>${x.d!=null?`<div class="nvQ">${x.d<.05?"aquí mismo":al(x.d)}</div>`:""}<div class="nvM">🛬 ${navPad(x.e.pads)} · ⭐ ${x.e.ls!=null?cr(x.e.ls)+" sl":"—"} · <span${x.v?' class="nvV"':""}>visto hace ${hace(x.e.naves_t)}</span></div></div>`).join("")}
+  ${L.length>5?`<button class="hjB" data-nvtodo>${NAV_TODO?"Ver solo las 5 primeras":`Ver las ${L.length-5} restantes`}</button>`:""}
+  <div class="hjF">sl = segundos luz desde la estrella. Las listas con más de 14 días van al final: pueden haber cambiado. Solo salen las estaciones donde alguien ha abierto el astillero con EDMC: ${V.length} de ${E.length}. ¿Falta la tuya? Pasa por su astillero.</div></div>`}
+document.getElementById("vCro").addEventListener("change",e=>{const i=e.target.id;if(i!="navSel"&&i!="navDe")return;
+  if(i=="navSel")NAV=e.target.value;else NAV_D=e.target.value;NAV_TODO=false;try{localStorage.setItem("cdsn_nave",NAV);localStorage.setItem("cdsn_nave_d",NAV_D)}catch(x){}pintaCro();const s=document.getElementById(i);if(s)s.focus()});
+// --- 🌿 Cuaderno de campo: hallazgos del códice (codice.json de cdsn-datos; si falla, los 30 últimos del escucha)
+let COD=null,COD_T=0,COD_C=false,COD_TODO=false;
+function cargaCod(){if(COD_C||COD&&Date.now()-COD_T<10*60e3)return;COD_C=true;
+  fresco(DAT_RAW+"codice.json").then(r=>r.ok?r.json():null).then(j=>{if(j&&(j.hallazgos||[]).length)COD=j.hallazgos}).catch(()=>{}).finally(()=>{COD_C=false;COD_T=Date.now();if(!COD)COD=[];if(VACT=="cro"&&CS=="campo")pintaCro()})}
+const COD_VIDA={Bacterial:"Bacterium",Cactoid:"Cactoida",Fungoids:"Fungoida",Tussocks:"Tussock",Conchas:"Concha",Shrubs:"Frutexa",Fonticulus:"Fonticulua",Aleoids:"Aleoida",Fumerolas:"Fumerola",Electricae:"Electricae"};
+const COD_GEO=[[/^IceFumarole/,"fumarolas de hielo"],[/^Fumarole/,"fumarolas"],[/^IceGeysers/,"géiseres de hielo"],[/^Geysers/,"géiseres"],[/^Gas Vents/,"respiraderos de gas"],[/^Lava Spouts/,"surtidores de lava"]];
+const COD_MAT=[[/SulphurDioxide/,"azufre"],[/SilicateVapour/,"silicatos"],[/Water/,"agua"],[/Ammonia/,"amoníaco"],[/Iron/,"hierro"],[/Nitrogen/,"nitrógeno"],[/CarbonDioxide/,"dióxido de carbono"],[/Methane/,"metano"]];
+const COD_MUN=[["Earth Likes","mundo como la Tierra"],["Water Worlds","mundo acuático"],["Ammonia Worlds","mundo de amoníaco"],["High Metal Content","mundo rico en metal"],["Metal Rich","mundo metálico"],["Rocky Ice","mundo de roca y hielo"],["Rocky","mundo rocoso"],["Ice","mundo helado"]];
+// [icono, nombre en español, rareza]: 5 = lo más raro; la más alta reciente sale destacada
+function codNom(x){const n=String(x.n||""),s=x.sub||"";let m;
+  if(/Thargoid/i.test(s))return["👾",`thargoide (${n})`,6];if(/Guardian/i.test(s))return["🗿",`resto de los Guardianes (${n})`,6];
+  if(s=="Organic Structures"){const g=n.split(" ")[0];return["🌱",COD_VIDA[g]||g,0]}
+  if(s=="Geology and Anomalies"){const g=COD_GEO.find(([r])=>r.test(n)),q=COD_MAT.find(([r])=>r.test(n));return["🌋",g?g[1]+(q?" de "+q[1]:""):n,1]}
+  if(s=="Stars"){if(/^Neutron/.test(n))return["✨","estrella de neutrones",3];if(/Black Hole/i.test(n))return["⚫","agujero negro",4];if(m=n.match(/^(\w+) TypeGiant/))return["⭐",`gigante de tipo ${m[1]}`,2];
+    if(m=n.match(/^(D\w*) Type/))return["✨",`enana blanca ${m[1]}`,2];if(m=n.match(/^([LTY]) Type/))return["🟤",`enana marrón de tipo ${m[1]}`,1];if(m=n.match(/^(\w+) Type/))return["⭐",`estrella de tipo ${m[1]}`,1];return["⭐",n,1]}
+  if(s=="Gas Giants"){if(/Water Life/.test(n))return["🪐","gigante gaseoso con vida acuática",3];if(/Ammonia Life/.test(n))return["🪐","gigante gaseoso con vida de amoníaco",4];if(m=n.match(/Sudarsky Class (\w+)/))return["🪐",`gigante gaseoso de clase ${m[1]}`,1];if(/Water Giant/.test(n))return["🪐","gigante de agua",3];return["🪐",n,1]}
+  if(s=="Terrestrials"){const w=COD_MUN.find(([k])=>n.includes(k)),tf=/^TRF/.test(n);if(!w)return["🌍",n,1];return[/Earth/.test(n)?"🌍":/Water/.test(n)?"🌊":"🪨",w[1]+(/ Ter /.test(n)?" con atmósfera":"")+(tf?" (terraformable)":""),/Earth/.test(n)?5:/Ammonia/.test(n)?4:/Water/.test(n)?tf?3:2:1]}
+  return["🔎",n,1]}
+const codDia=t=>new Date(t*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",timeZone:"Europe/Madrid"});
+const codSis=(n,c)=>(D.sistemas||{})[n]?`<span class="avs" data-s="${esc(n)}">${esc(n)}</span>`:c?`${esc(n)}<button class="cp" data-cp="${esc(n)}" title="Copiar nombre" aria-label="Copiar ${esc(n)}">⧉</button>`:esc(n);
+const codCer=x=>(D.sistemas||{})[x.sys]&&!(D.sistemas[x.sys].fuera)?"en uno de nuestros sistemas":x.junto?`a ${al(x.ly||0)} de ${codSis(x.junto)}`:"";
+function campoHTML(){cargaCod();const cab=hjCab("🌿 CUADERNO DE CAMPO","Vida y rarezas cerca de nuestros sistemas");
+  if(COD==null)return cab+`<div class="hjP"><p class="hjS">Abriendo el cuaderno…</p></div>`;
+  const K=new Map();for(const x of[...COD,...(D.codice||[])]){const k=x.sys+"|"+(x.cuerpo||"")+"|"+x.n;if(!K.has(k))K.set(k,x)}
+  const L=[...K.values()].sort((a,b)=>b.t-a.t);if(!L.length)return cab+sinNovedad("campo");
+  const G=new Map();for(const x of L){if(!G.has(x.sys))G.set(x.sys,[]);G.get(x.sys).push(x)}
+  const gen=new Set(L.filter(x=>x.sub=="Organic Structures").map(x=>codNom(x)[1])),R=L.filter(x=>L[0].t-x.t<14*86400).map(x=>[x,codNom(x)]).sort((a,b)=>b[1][2]-a[1][2]||b[0].t-a[0].t)[0];
+  const S=[...G],V=COD_TODO?S:S.slice(0,6),cu=(x,n)=>x.cuerpo?x.cuerpo.startsWith(n+" ")?x.cuerpo.slice(n.length+1):x.cuerpo==n?"":x.cuerpo:"";
+  return cab+`<div class="hjP"><div class="hjK">— ${cr(L.length)} HALLAZGOS DESDE EL ${codDia(L[L.length-1].t)} —</div><p class="hjS">${G.size} sistemas · ${gen.size} géneros de vida distintos</p>
+  ${R&&R[1][2]>1?`<div class="cmR"><div class="hjK">★ LA RAREZA</div><b>${R[1][0]} ${esc(R[1][1].charAt(0).toUpperCase()+R[1][1].slice(1))}</b><div>${R[0].cuerpo&&R[0].cuerpo!=R[0].sys?esc(R[0].cuerpo)+`<button class="cp" data-cp="${esc(R[0].sys)}" title="Copiar sistema" aria-label="Copiar ${esc(R[0].sys)}">⧉</button>`:codSis(R[0].sys,1)} · ${codCer(R[0])} · visto el ${codDia(R[0].t)}</div></div>`:""}
+  ${V.map(([n,X])=>{const C=new Map();for(const x of X){const k=cu(x,n),[i,t]=codNom(x);if(!C.has(k))C.set(k,new Set());C.get(k).add(i=="🌱"?t:i+" "+t)}
+    return`<div class="cmF"><div class="cmH"><b>${codSis(n,1)}</b><span>${X.length} hallazgo${X.length==1?"":"s"} · ${codDia(X[0].t)}</span></div><i>${codCer(X[0])}</i>${[...C].sort((a,b)=>a[0].localeCompare(b[0],"es",{numeric:true})).map(([k,T])=>`<p>${k?`<em>${esc(k)}</em> `:""}${[...T].map(esc).join(" · ")}</p>`).join("")}</div>`}).join("")}
+  ${S.length>6?`<button class="hjB" data-cmtodo>${COD_TODO?"Ver solo los últimos 6 sistemas":`Ver los ${S.length-6} sistemas anteriores`}</button>`:""}
+  <div class="hjF">Hallazgos del códice que mandan los pilotos por EDDN, a 20 al o menos de nuestros sistemas. No se sabe quién los encontró. Si fuiste tú, cuéntaselo al almirante.</div></div>`}
+// --- 🔭 La excursión de la semana (excursiones.txt de cdsn-datos, a mano): cambia cada lunes
+let EXC={ini:0,L:[]};
+function excLee(t){const E={ini:0,L:[]};for(const b of String(t||"").split(/^---\s*$/m)){const e={tit:"",txt:[]};let off=false;
+    for(const l of b.split("\n")){const x=l.trim();if(!x||x.startsWith("#"))continue;if(/^\[off\]$/i.test(x)){off=true;continue}
+      const m=x.match(/^(inicio|orig|sis|cuerpo|pos|tipo|dibujo|llevar|autor|url):\s*(.*)$/i);
+      if(m){const k=m[1].toLowerCase();if(k=="inicio")E.ini=Date.parse(m[2]+"T00:00:00Z")||0;else e[k]=m[2];continue}
+      if(!e.tit)e.tit=x;else e.txt.push(x)}
+    if(e.tit&&e.sis&&!off){const p=(e.pos||"").split(/\s+/).map(Number);e.pos=p.length==3&&p.every(Number.isFinite)?p:null;E.L.push(e)}}
+  return E}
+// semanas enteras desde «inicio», con el día de España
+function excSem(){if(!EXC.ini)return 0;return Math.max(0,Math.floor((Date.parse(new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})+"T00:00:00Z")-EXC.ini)/6048e5))}
+const excDe=n=>EXC.L.length?EXC.L[n%EXC.L.length]:null,excLej=e=>e.pos&&posDe("Catun")?lej(posDe("Catun"),e.pos):null;
+const EXC_DIB={
+ luna:`<rect width="364" height="190" fill="url(#exA)"/><g transform="rotate(-18 214 82)"><path d="M104 82a110 23 0 0 1 220 0" fill="none" stroke="#f1cfa6" stroke-width="9" opacity=".65"/><circle cx="214" cy="82" r="54" fill="url(#exP)"/><path d="M104 82a110 23 0 0 0 220 0" fill="none" stroke="#f8e0bd" stroke-width="9"/></g><path fill="#a5688f" d="M0 145 48 122 92 142 150 118 208 144 268 125 364 148V190H0z"/><path fill="#fff" opacity=".45" d="M86 72q-14 40-4 82h18q8-42-4-82-5-8-10 0z"/><path fill="#ead5e4" d="M0 162Q90 144 180 159T364 156V190H0z"/>`,
+ choque:`<rect width="364" height="190" fill="#0b0d1c"/><path d="M20 160Q180 10 350 120" fill="none" stroke="#5a5f8a" stroke-dasharray="3 5"/><circle cx="142" cy="92" r="46" fill="#a9745a"/><circle cx="128" cy="78" r="9" fill="#8a5a45"/><circle cx="154" cy="112" r="12" fill="#8a5a45"/><circle cx="222" cy="86" r="35" fill="#8d8fa3"/><circle cx="232" cy="74" r="7" fill="#6d6f85"/><circle cx="216" cy="102" r="6" fill="#6d6f85"/><path fill="#ffb43c" d="m187 58 6 20 13-9-7 17 16 5-16 7 6 18-13-11-7 17-3-19-13 4 10-13-12-12 15 1z"/><path fill="#fff3c4" d="m188 76 5 9 6 5-7 5-3 9-4-9-7-4 7-5z"/>`,
+ ojos:`<rect width="364" height="190" fill="#070a12"/><circle cx="182" cy="98" r="80" fill="#7a2c1c"/><path d="M106 74Q182 58 258 74M102 98Q182 84 262 98M108 126Q182 116 256 126" stroke="#9c452c" stroke-width="7" fill="none"/><g fill="#1c5a2a"><ellipse cx="150" cy="82" rx="25" ry="13"/><ellipse cx="214" cy="104" rx="21" ry="11"/><ellipse cx="166" cy="134" rx="15" ry="7"/></g><g fill="#7dff8a"><ellipse cx="150" cy="82" rx="17" ry="8"/><ellipse cx="214" cy="104" rx="14" ry="7"/><ellipse cx="166" cy="134" rx="9" ry="4"/></g><g fill="#10240f"><circle cx="150" cy="82" r="4"/><circle cx="214" cy="104" r="4"/></g>`,
+ agujero:`<rect width="364" height="190" fill="#080712"/><g fill="none"><ellipse cx="130" cy="96" rx="92" ry="21" stroke="#ffb43c" stroke-width="9" opacity=".85"/><circle cx="130" cy="96" r="43" stroke="#ffe2a8" stroke-width="4"/></g><circle cx="130" cy="96" r="40" fill="#000"/><path d="M38 96a92 21 0 0 0 184 0" fill="none" stroke="#ffd27a" stroke-width="7"/><circle cx="276" cy="68" r="23" stroke="#a9d4ff" stroke-width="3"/><path d="M234 68a42 9 0 0 0 84 0" fill="none" stroke="#7ab8ff" stroke-width="5"/><circle cx="314" cy="146" r="8" fill="#e8f4ff"/>`,
+ nebulosa:`<rect width="364" height="190" fill="#0a0616"/><ellipse cx="190" cy="92" rx="170" ry="84" fill="url(#exN)"/><ellipse cx="190" cy="92" rx="74" ry="48" fill="none" stroke="#ffb0d8" stroke-width="2" opacity=".5"/><circle cx="190" cy="92" r="5" fill="#fff"/><circle cx="88" cy="126" r="30" fill="#5a2a1c"/><circle cx="142" cy="142" r="15" fill="#2f7fd0"/><path fill="#58b060" d="M133 136q7-7 12 0t-3 9-9-3zM146 148q5-4 8 0t-6 5z"/>`,
+ jets:`<rect width="364" height="190" fill="#060a18"/><path fill="#9fd0ff" opacity=".35" d="M196 88 262 0H318L206 92zM188 100 118 190H60L178 96z"/><path fill="#e6f4ff" opacity=".7" d="M196 90 286 0H298L202 94zM188 98 96 190H84L182 94z"/><circle cx="192" cy="94" r="24" fill="#cfe8ff" opacity=".35"/><circle cx="192" cy="94" r="14" fill="#fff"/><ellipse cx="206" cy="104" rx="104" ry="30" fill="none" stroke="#5a6f9a" stroke-dasharray="3 5"/><circle cx="288" cy="122" r="13" fill="#6a5a55"/><path d="M280 113a13 13 0 0 1 14 0" stroke="#ffd9b0" stroke-width="3" fill="none"/>`};
+function excDib(e){const X=[[24,20],[66,42],[118,14],[336,22],[44,70],[322,58],[20,118],[348,104]];
+  return`<svg viewBox="0 0 364 190" role="img" aria-label="Dibujo: ${esc(e.tit)}"><defs><linearGradient id="exA" x2="0" y2="1"><stop stop-color="#23102f"/><stop offset=".55" stop-color="#9b3b78"/><stop offset="1" stop-color="#f3a0b4"/></linearGradient><linearGradient id="exP" x2=".6" y2="1"><stop stop-color="#f6d6b0"/><stop offset=".5" stop-color="#c98b86"/><stop offset="1" stop-color="#4d2450"/></linearGradient><radialGradient id="exN"><stop stop-color="#9ff0ff"/><stop offset=".35" stop-color="#7a4ad0" stop-opacity=".8"/><stop offset=".7" stop-color="#d04a8a" stop-opacity=".5"/><stop offset="1" stop-color="#d04a8a" stop-opacity="0"/></radialGradient></defs>${EXC_DIB[e.dibujo]||EXC_DIB.luna}<g fill="#fff" opacity=".8">${X.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.1"/>`).join("")}</g></svg>`}
+function excCuerpo(e){const d=excLej(e),u=/^https:\/\/[^\s"<>]+$/.test(e.url||"")?e.url:"";
+  return`${e.tipo?`<div class="exK">${esc(e.tipo.toUpperCase())}</div>`:""}<h3>${esc(e.tit)}</h3>${e.orig?`<i class="exO">${esc(e.orig)}</i>`:""}<p>${negritas(e.txt.join(" "))}</p>
+  <div class="exD">${d!=null?`<div><b>${cr(d)} al</b>desde Catun</div><div><b>${cr(Math.ceil(d/60))} saltos</b>o más, con 60 al por salto</div>`:""}<div class="exS"><b>${esc(e.sis)}<button class="cp" data-cp="${esc(e.sis)}" title="Copiar sistema" aria-label="Copiar ${esc(e.sis)}">⧉</button></b>${e.cuerpo?`cuerpo ${esc(e.cuerpo)}`:"sistema"}</div></div>
+  ${e.llevar?`<div><b class="exO">Qué llevar:</b> ${esc(e.llevar)}</div>`:""}<div class="exF">${e.autor?`Lugar enviado por ${esc(e.autor)}. `:""}${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Ver la ficha original ↗</a> · `:""}Resumen en español del catálogo GEC de EDAstro, <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>. El dibujo es de La Crónica, no una captura.</div>`}
+function excHTML(){const cab=hjCab("🔭 LA EXCURSIÓN DE LA SEMANA","Para salir un rato de la burbuja"),n=excSem(),e=excDe(n);if(!e)return cab+sinNovedad("excursion");
+  const A=[];for(let i=n-1;i>=0&&A.length<Math.min(8,EXC.L.length-1);i--)A.push(excDe(i));
+  return cab+`<div class="exc">${excDib(e)}<div class="exI">${excCuerpo(e)}</div></div>${A.length?`<div class="exA"><div class="exK">EXCURSIONES ANTERIORES</div>${A.map(x=>`<details><summary>${esc(x.tit)}${excLej(x)!=null?` <span>· ${cr(excLej(x))} al</span>`:""}</summary>${excCuerpo(x)}</details>`).join("")}</div>`:""}`}
+function excPortada(){const e=excDe(excSem());if(!e)return"";const d=excLej(e);
+  return`<div class="exAv" data-c="excursion">🔭 <b>Excursión de la semana</b> · ${esc(e.tit)}${d!=null?`, a ${cr(d)} al de Catun`:""} · <u>ver el viaje</u></div>`}
 // ---------- v1.21: La Cronica con imagenes: dibujo por tipo, imagen con datos y que hacer ----------
 function tipoNot(n){const x=String(n[1]),i=icono(x),s=n[2];
   if(s=="cronica")return"almirante";if(s=="resumen")return"resumen";if(s=="vecindario")return"vecindario";if(s=="thargoides")return"thargoides";
