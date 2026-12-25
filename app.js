@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.59";
+const VERSION="v2.60";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.60","26/12/2026",["🔧 El concesionario estrena Taller: eliges nave y para qué la quieres, y te monta un equipo pieza a pieza con lo que cuesta de verdad, seguro incluido. Se abre ya montada en Coriolis o en EDSY","🔔 Y Novedades: qué estaciones de CDSN ganan o pierden naves, y la nave de la semana, una distinta cada lunes"]],
  ["v2.59","25/12/2026",["🌀 El símbolo de RAXXLA de la cabecera cobra vida: las piezas se abren, giran, encajan y se iluminan, y luego se convierte en un interrogante y en la sonda","🛡 En el ordenador, la barra de La Crónica enseña el estado del escuadrón: sistemas controlados, alertas graves y pilotos de hoy. Al tocarlo se va a Hoy"]],
  ["v2.58","25/12/2026",["⚖ El concesionario compara dos naves, cara a cara, y te dice la estación de CDSN más cercana que vende cada una","🛒 Y si dudas, «¿Cuál me compro?»: pones el presupuesto y a qué te dedicas, y te propone tres naves de las que vendemos"]],
  ["v2.57","25/12/2026",["🚀 El concesionario enseña la ficha de cada nave: precio, velocidad, escudo, blindaje, carga, plataforma y armas. Son datos aproximados"]],
@@ -583,6 +584,7 @@ async function carga2(){
       cargaAnq().catch(()=>{}),   // v1.27: overlaps para la resistencia
       cargaParte().catch(()=>{}),  // v1.28: parte del dia (IA)
       T(DAT_RAW+"excursiones.txt",t=>{EXC=excLee(t)}),   // v2.55
+      T(DAT_RAW+"nave_semana.txt",t=>{NVS=nvsLee(t)}),   // v2.60
       T(RAXEX_URL,t=>{RAXEX=t.split("\n").map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")).map(l=>new RegExp("^"+l.replace(/[.+?^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*")+"$","i"))}),
       T("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/raxxla_red.txt",t=>{RED=redLee(t)}),   // v2.25
       J("https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/raxxla_parte.json",j=>{SONDA=(j&&j.partes)||[]}),   // v2.33
@@ -1594,7 +1596,8 @@ document.getElementById("vCro").addEventListener("toggle",e=>{const c=e.target.c
 document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax,.sdAv,.sdMas,.exAv");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR")||b.classList.contains("sdAv")||b.classList.contains("sdMas")||b.classList.contains("exAv"))scrollTo(0,0);return}
   const nv=e.target.closest("[data-nvm],[data-nvir],[data-nvcmp]");   // v2.58
   if(nv){const d=nv.dataset;if(d.nvm)NAV_M=d.nvm;else if(d.nvir){NAV=d.nvir;NAV_M="cat"}else{[NAV,NAV2]=d.nvcmp.split(",");NAV_M="cmp"}NAV_TODO=false;navGuarda();pintaCro();
-    if(d.nvm)document.querySelector(`[data-nvm="${NAV_M}"]`)?.focus();else document.querySelector(".nvT")?.scrollIntoView({block:"center"});return}
+    if(d.nvm)document.querySelector(`.nvT [data-nvm="${NAV_M}"]`)?.focus();else document.querySelector(".nvT")?.scrollIntoView({block:"center"});return}
+  if(e.target.closest("[data-nvnt]")){NAV_NT=!NAV_NT;pintaCro();return}   // v2.60
   if(e.target.closest("[data-nvtodo]")){NAV_TODO=!NAV_TODO;pintaCro();return}
   if(e.target.closest("[data-cmtodo]")){COD_TODO=!COD_TODO;pintaCro();return}   // v2.55
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
@@ -1656,7 +1659,7 @@ function fichaNave(k){const f=FIC[k];if(!f)return`<div class="fiT fiX">Ficha en 
 const NAV_ACT={carga:["📦 Llevar carga","Metros cúbicos, jefe. Lo demás es adorno."],combate:["⚔ Combate","Los arañazos no entran en la garantía."],explora:["🔭 Explorar","Llévese bocadillo. Y vuelva, que me debe la cuota."],mina:["⛏ Minería","Usted pone el pico; yo, la factura."],pasaje:["🧳 Pasajeros","Sonría: le van a poner nota."],todo:["🧰 Un poco de todo","Para indecisos tengo un catálogo entero."]};
 const NAV_PRE=[[1e6,"1 millón"],[5e6,"5 millones"],[2e7,"20 millones"],[5e7,"50 millones"],[1e8,"100 millones"],[2e8,"200 millones"],[0,"Sin límite"]];
 let NAV_M="cat",NAV2="mandalay",NAV_P=5e7,NAV_A="carga",NAV_PL=3;
-try{const j=JSON.parse(localStorage.getItem("cdsn_nave_op")||"{}");NAV2=j.b||NAV2;if(NAV_PRE.some(x=>x[0]===j.p))NAV_P=j.p;if(Object.hasOwn(NAV_ACT,j.a||""))NAV_A=j.a;if([1,2,3].includes(j.pl))NAV_PL=j.pl}catch(e){}
+try{const j=JSON.parse(localStorage.getItem("cdsn_nave_op")||"{}");NAV2=j.b||NAV2;if(NAV_PRE.some(x=>x[0]===j.p))NAV_P=j.p;if(Object.hasOwn(NAV_ACT,j.a||""))NAV_A=j.a;if([1,2,3].includes(j.pl))NAV_PL=j.pl;setTimeout(()=>{if(Object.hasOwn(TAL_ACT,j.ta||""))NAV_TA=j.ta;if(j.tb=="a")NAV_TB="a"})}catch(e){}
 // estaciones que venden una nave: primero las listas recientes, y de más cerca a más lejos
 const navLista=(X,P)=>X.map(x=>({...x,d:P?lej(P,x.s.pos):null,v:now()-(x.e.naves_t||0)>NAV_VIEJO})).sort((a,b)=>a.v-b.v||(a.d||0)-(b.d||0)||(a.e.ls||0)-(b.e.ls||0));
 const navSitio=x=>`<b>${esc(x.n)}</b><button class="cp" data-cp="${esc(x.s.sys)}" title="Copiar sistema" aria-label="Copiar ${esc(x.s.sys)}">⧉</button><br><span class="avs" data-s="${esc(x.s.sys)}">${esc(x.s.sys)}</span>${x.d!=null?`<br>${x.d<.05?"aquí mismo":"a "+al(x.d)}`:""}${x.v?` · <span class="nvV">visto hace ${hace(x.e.naves_t)}</span>`:""}`;
@@ -1680,6 +1683,75 @@ const navPorque=(k,a)=>{const f=FIC[k],s="salta unos "+Math.round(f[10])+" al";r
 function navConsejo(C,P){const R=[...C.keys()].filter(k=>FIC[k]&&(!NAV_P||FIC[k][1]<=NAV_P)&&FIC[k][2]<=NAV_PL).map(k=>[k,navNota(k,NAV_A)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]||FIC[a[0]][1]-FIC[b[0]][1]).slice(0,3).map(x=>x[0]);
   if(!R.length)return`<p class="hjS">«Con eso, jefe, le puedo vender un póster.» Prueba con más presupuesto u otra plataforma.</p>`;
   return`<div class="fiV">⚠ Datos aproximados: en el juego pueden variar</div>`+R.map((k,i)=>{const f=FIC[k],x=navLista(C.get(k),P)[0];return`<div class="nvG"><div class="nvGt"><b>${["🥇","🥈","🥉"][i]} ${esc(navNom(k))}</b><span>≈ ${navN(f[1])} CR</span></div><p>${navPorque(k,NAV_A)}${NAV_P?` Te sobran ${navN(NAV_P-f[1])} CR para equiparla.`:""}</p><div class="nvGs">🛬 ${navSitio(x)}</div><button class="hjB" data-nvir="${esc(k)}">Ver su ficha</button></div>`}).join("")+(R[1]?`<button class="hjB" data-nvcmp="${esc(R[0]+","+R[1])}">⚖ Comparar las dos primeras</button>`:"")}
+// ---------- v2.60: 🔧 Taller (equipo sugerido y coste real) y 🔔 Novedades (cambios del astillero y nave de la semana) ----------
+// taller.json lo escribe tools/taller.py con los datos de Coriolis; astillero.json, tools/astillero.py de cdsn-datos
+let TAL=null,AST=null,NAV_X={},NAV_TA="explora",NAV_TB="b",NAV_NT=false;
+function navCarga(q,u,f){const x=NAV_X[q]||(NAV_X[q]={t:0});if(x.c||Date.now()-x.t<10*60e3)return;x.c=true;
+  fresco(u).then(r=>r.ok?r.json():null).then(j=>{if(j)f(j)}).catch(()=>{}).finally(()=>{x.c=false;x.t=Date.now();x.fin=true;if(VACT=="cro"&&CS=="naves"&&NAV_M==q)pintaCro()})}
+const TAL_ACT={explora:"🔭 Explorar",carga:"📦 Llevar carga",mina:"⛏ Minería",combate:"⚔ Combate"},TAL_BASE=new Set(["Planta de energía","Propulsores","Motor de salto SCO","Soporte vital","Distribuidor","Sensores","Depósito"]);
+const talE=(k,a,n)=>{const N=TAL.naves[k],e=N.e[a][n],eq=e.m.reduce((t,x)=>t+TAL.mods[x[1]][2],0),tot=N.casco+eq;return{...e,casco:N.casco,eq,tot,seg:Math.round(tot*.05)}};
+const talPide=k=>{const N=TAL&&TAL.naves[k];return N?Object.keys(TAL_ACT).filter(a=>N.e[a]):[]};
+// la nave montada, en el formato que admiten Coriolis y EDSY (SLEF: un «Loadout» del diario del juego)
+// EDSY coloca los huecos por tamaño, no por nombre: en el Type-11 hay que nombrarle también los dos huecos reservados que van vacíos
+function talSlef(k,a,n,edsy){const N=TAL.naves[k],M=N.e[a][n].m,vac=edsy&&k=="lakonminer"?[...M.some(x=>/^Limpet/.test(x[0]))?[]:[{Slot:"LimpetController05_Size5"}],{Slot:"FighterBay06_Size5"}]:[];return JSON.stringify([{header:{appName:"CDSN",appVersion:VERSION.slice(1)},data:{event:"Loadout",Ship:N.fd,ShipName:"",ShipIdent:"",
+  Modules:[{Slot:"Armour",Item:N.fd+(N.fd=="Explorer_NX"?"_Armour_Grade1_Default":"_Armour_Grade1"),On:true,Priority:0},...M.map(([h,i])=>({Slot:h,Item:TAL.mods[i][3],On:true,Priority:0})),...vac]}}])}
+async function talEnlaces(k,a,n){const A=[...document.querySelectorAll("[data-tal]")];if(!A.length||!window.CompressionStream)return;
+  for(const x of A){const ed=x.dataset.tal=="edsy",b=new Uint8Array(await new Response(new Blob([talSlef(k,a,n,ed)]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+    x.href=(ed?"https://edsy.org/#/I=":"https://coriolis.io/import?data=")+btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"")}}
+function navTaller(K,sel,op,C,P,fuen){navCarga("tal","taller.json",j=>{TAL=j});
+  if(!TAL)return`<div class="hjP"><div class="hjK">— TALLER —</div><p class="hjS">${NAV_X.tal.fin?"El taller está cerrado ahora mismo. Prueba en un rato.":"Abriendo el taller…"}</p></div>`;
+  const T=K.filter(x=>talPide(x).length),k=T.includes(NAV)?NAV:T.includes("panthermkii")?"panthermkii":T[0];if(!k)return`<div class="hjP"><p class="hjS">No hay naves que montar.</p></div>`;
+  const A=talPide(k),a=A.includes(NAV_TA)?NAV_TA:A[0],n=NAV_TB,e=talE(k,a,n),o=talE(k,a,n=="b"?"a":"b"),M=new Map();
+  for(const[,i]of e.m)M.set(i,(M.get(i)||0)+1);
+  const F=[...M].sort((x,y)=>TAL.mods[y[0]][2]*y[1]-TAL.mods[x[0]][2]*x[1]),fila=([i,c])=>{const m=TAL.mods[i];return`<tr><td>${esc(m[0])}${c>1?" ×"+c:""}</td><td>${esc(m[1])}</td><td>${navN(m[2]*c)}</td></tr>`};
+  const [B,R]=[F.filter(x=>TAL_BASE.has(TAL.mods[x[0]][0])),F.filter(x=>!TAL_BASE.has(TAL.mods[x[0]][0]))],caro=TAL.mods[F[0][0]],min=e.tot+e.seg,sob=NAV_P-min,x=navLista(C.get(k),P)[0],NB={b:"básico",a:"bueno"};
+  setTimeout(()=>talEnlaces(k,a,n).catch(()=>{}));
+  return`<div class="hjP"><div class="hjK">— TALLER —</div><div class="hjH">${esc(navNom(k))}</div><div class="hjS">«El precio del cartel era solo para que entrara.»</div>
+  <div class="nvS">${sel("Nave","navSel",op(T,k,navNom))}${sel("Para","talAct",op(A,a,x=>TAL_ACT[x]))}${sel("Equipo","talNiv",op(["b","a"],n,x=>x=="b"?"Básico":"Bueno"))}${sel("Tengo","navPre",NAV_PRE.map(([v,t])=>`<option value="${v}"${v===NAV_P?" selected":""}>${v?t:"No lo digo"}</option>`).join(""))}</div>
+  <div class="fiV">⚠ Datos aproximados: en el juego pueden variar</div>
+  <table class="taM"><tbody><tr><td colspan="2">La nave pelada</td><td>${navN(e.casco)}</td></tr><tr><td colspan="2">Equipo ${NB[n]}</td><td>${navN(e.eq)}</td></tr><tr class="taT"><td colspan="2">Total</td><td>≈ ${navN(e.tot)} CR</td></tr><tr><td colspan="2">Un seguro (5 %), por si acaso</td><td>${navN(e.seg)}</td></tr></tbody></table>
+  <div class="taS">Lleve al menos ${(Math.ceil(min/1e4)/100).toLocaleString("es-ES",{maximumFractionDigits:min<1e7?2:1})} millones</div>
+  <p>${NAV_P?sob>=0?`Te llega, y te sobran <b>${navN(sob)} CR</b> después de guardar un seguro. `:`Te faltan <b>${navN(-sob)} CR</b>, contando un seguro. `:""}Con el equipo ${NB[n=="b"?"a":"b"]} saldría por ≈ ${navN(o.tot)} CR.</p>
+  <p>Salta unos <b>${Math.round(e.al)} al</b> en vacío${e.t>8?` y le caben <b>${navN(e.t)} t</b>`:""}. Lo que más pesa en la cuenta: ${esc(caro[0][0].toLowerCase()+caro[0].slice(1))}.</p>
+  <table class="taM"><tbody><tr class="taG"><td colspan="3">— Lo imprescindible —</td></tr>${B.map(fila).join("")}<tr class="taG"><td colspan="3">— ${esc(TAL_ACT[a].replace(/^\S+ /,"Para: ").toLowerCase().replace(/^p/,"P"))} —</td></tr>${R.map(fila).join("")}</tbody></table>
+  <p>¿Quieres cambiar algo? Ábrela ya montada:</p><div class="taB"><a data-tal="coriolis" href="https://coriolis.io" target="_blank" rel="noopener">Coriolis ↗</a><a data-tal="edsy" href="https://edsy.org" target="_blank" rel="noopener">EDSY ↗</a></div>
+  <div class="nvG"><b>Dónde comprar la nave</b><div class="nvGs">🛬 ${navSitio(x)}</div><button class="hjB" data-nvir="${esc(k)}">Ver su ficha</button></div>
+  <div class="hjF">El equipo es una orientación de la casa: hay mil formas de montarla, y con ingenieros mejora mucho. Puede que no lo encuentres todo en la misma estación. El seguro es lo que pagas por recuperar la nave si la pierdes. ${fuen}</div></div>`}
+// la nave de la semana (nave_semana.txt de cdsn-datos)
+let NVS={ini:0,L:[]};
+function nvsLee(t){const N={ini:0,L:[]};for(const b of String(t||"").split(/^---\s*$/m)){const L=b.split("\n").map(l=>l.trim()).filter(l=>l&&!l.startsWith("#")),o={};let off=false;
+    for(const l of L){const m=l.match(/^(inicio|url|historia|sirve):\s*(.+)$/);if(/^\[off\]$/i.test(l))off=true;else if(m)o[m[1]]=m[2];else if(!o.k)o.k=l.toLowerCase()}
+    if(o.inicio)N.ini=Date.parse(o.inicio+"T00:00:00Z")||0;if(o.k&&!off&&NAVES[o.k])N.L.push(o)}return N}
+// dibujos de alambre, a la manera de 1984 (nave_semana.txt puede traer naves sin dibujo: sale el de siempre)
+const NVS_DIB={cobramkiii:"M138 24H202L318 74 306 88 222 112H118L34 88 22 74ZM138 24 170 56 202 24M170 56 118 112M170 56 222 112M22 74 138 24M34 88 118 112M138 24 34 88M202 24 306 88M170 14V24M130 94H160V104H132ZM180 94H210L208 104H180Z",
+ eagle:"M170 10 186 44 190 70 250 92 262 72 268 110 196 112 184 120H156L144 112 72 110 78 72 90 92 150 70 154 44ZM170 10V44M154 44H186M150 70H190M150 70 156 120M190 70 184 120M170 44 150 70M170 44 190 70M90 92 144 112M250 92 196 112",
+ viper:"M170 10 206 62 270 104 256 114H84L70 104 134 62ZM170 10V58M134 62 170 58 206 62M170 58 130 114M170 58 210 114M134 62 100 114M206 62 240 114M140 98H164V108H140ZM176 98H200V108H176Z",
+ python:"M170 8 214 60 262 96 236 116H104L78 96 126 60ZM170 8 150 60 104 116M170 8 190 60 236 116M126 60H214M150 60 144 116M190 60 196 116M78 96H262M150 92H190V108H150Z",
+ ferdelance:"M170 6 188 40 236 84 248 112 200 104 188 118H152L140 104 92 112 104 84 152 40ZM170 6V40M152 40H188M152 40 140 104M188 40 200 104M170 40 152 118M170 40 188 118M104 84 140 104M236 84 200 104",
+ anaconda:"M170 6 192 30 206 78 226 112 200 122H140L114 112 134 78 148 30ZM148 30H192M134 78H206M170 6 134 78M170 6 206 78M148 30 140 122M192 30 200 122M114 112H226M154 90H186V106H154ZM170 30V78",
+ panthermkii:"M110 26H230L262 44 278 92 250 118H90L62 92 78 44ZM110 26 122 60H218L230 26M122 60 90 118M218 60 250 118M78 44 122 60M262 44 218 60M62 92H278M138 72H202V108H138ZM170 60V72M138 90H202",
+ mandalay:"M170 8 184 46 212 70 292 96 296 108 214 104 190 118H150L126 104 44 108 48 96 128 70 156 46ZM170 8V46M156 46H184M128 70H212M156 46 126 104M184 46 214 104M170 46 150 118M170 46 190 118M48 96 126 104M292 96 214 104"};
+function nvsHTML(C,P){const hoy=Date.parse(new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})+"T00:00:00Z"),n=NVS.ini?Math.max(0,Math.floor((hoy-NVS.ini)/6048e5)):0,s=NVS.L.length&&NVS.L[n%NVS.L.length];if(!s)return"";
+  const f=FIC[s.k],X=C.has(s.k)?navLista(C.get(s.k),P):[],d=x=>new Date(x).toLocaleDateString("es-ES",{timeZone:"UTC",day:"numeric",month:"long"}),i=NVS.ini+n*6048e5,neg=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+  return`<div class="hjP"><div class="hjK">— LA NAVE DE LA SEMANA —</div><div class="hjH">${esc(navNom(s.k))}</div><div class="hjS">Del ${d(i)} al ${d(i+6*864e5)}<br>«${esc(NAVES[s.k][1])}»</div>
+  ${NVS_DIB[s.k]?`<svg class="nvW" viewBox="0 0 340 130" role="img" aria-label="Dibujo de la ${esc(navNom(s.k))}"><path d="${NVS_DIB[s.k]}"/></svg>`:""}
+  ${s.historia?`<p><b>Su historia.</b> ${neg(s.historia)}</p>`:""}${s.sirve?`<p><b>Para qué sirve.</b> ${neg(s.sirve)}</p>`:""}
+  ${f?`<p><b>En números.</b> ≈ ${navN(f[1])} CR con el equipo de serie, ${f[4]} m/s con turbo, hasta ${navN(f[7])} t de carga y plataforma ${["","pequeña","mediana","grande"][f[2]]}. Son datos aproximados.</p>`:""}
+  <div class="nvG"><b>Dónde comprarla</b>${X.length?`<div class="nvGs">🛬 ${navSitio(X[0])}</div>${X.length>1?`<p>Y en ${X.length==2?"otra estación nuestra":`otras ${X.length-1} estaciones nuestras`}.</p>`:""}<button class="hjB" data-nvir="${esc(s.k)}">Ver su ficha</button>`:`<p>Ahora mismo no la vemos en ninguna estación nuestra.</p>`}</div>
+  <div class="hjF">Cada lunes, una nave distinta. ${s.url&&/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}" target="_blank" rel="noopener">De dónde sale su historia</a>. `:""}El dibujo es nuestro y va a ojo.</div></div>`}
+// un cambio de astillero contado en una frase
+function astFrase(c){const a=c.mas.length,b=c.menos.length,nom=L=>L.map(k=>"la "+esc(navNom(k))).join(", ").replace(/, ([^,]*)$/," y $1"),V=`ya vende ${c.tot}`;
+  if(!a&&b)return b<=3?`se queda sin ${nom(c.menos)}`:c.tot<=3?`se queda casi vacío: pierde ${b} naves y solo vende ${c.tot}`:`pierde ${b} naves y se queda en ${c.tot}`;
+  if(a&&!b)return a<=3?`trae ${nom(c.mas)}`:a>=20?`llena el astillero: ${a} naves más, ${V}`:`suma ${a} naves y ${V}`;
+  return a<=2&&b<=2?`trae ${nom(c.mas)} y se queda sin ${nom(c.menos)}`:c.tot<=3?`se queda casi vacío: solo vende ${c.tot}`:`cambia el escaparate: entran ${a}, salen ${b} y ${a>=b?V:"se queda en "+c.tot}`}
+function navNoved(C,P){navCarga("nov",DAT_RAW+"astillero.json",j=>{AST=j});const cab=`<div class="hjP"><div class="hjK">— NOVEDADES DEL ASTILLERO —</div><div class="hjH">Entradas y salidas</div><div class="hjS">«Lo que ve es lo que hay. Hoy.»</div>`;
+  if(!AST)return nvsHTML(C,P)+cab+`<p class="hjS">${NAV_X.nov.fin?"Ahora mismo no hay registro de cambios.":"Mirando los astilleros…"}</p></div>`;
+  const dia=t=>new Date(t*1e3).toLocaleDateString("es-ES",{timeZone:"Europe/Madrid",day:"numeric",month:"short"}),Z=(AST.cambios||[]).filter(c=>now()-c.t<14*86400),est=c=>c.n+"|"+c.sys,veces=c=>Z.filter(x=>est(x)==est(c)).length,J=[...new Map(Z.slice().reverse().map(c=>[est(c),c])).values()].sort((a,b)=>b.t-a.t),W=NAV_NT?J:J.slice(0,8);
+  const N=Object.entries(AST.estrenos||{}).filter(([k,e])=>e&&now()-e.t<30*86400&&C.has(k)).sort((a,b)=>b[1].t-a[1].t).slice(0,3);
+  return nvsHTML(C,P)+cab+N.map(([k,e])=>{const c=(C.get(k)||[]).length;return`<div class="asN"><b>🆕 ${esc(navNom(k))}</b><br>Vista por primera vez en CDSN el ${dia(e.t)}, en ${esc(e.n)}. Ahora la vende${c>1?"n "+c+" de nuestras estaciones":" una estación nuestra"}.</div>`}).join("")
+  +(W.length?W.map(c=>`<div class="asC"><i aria-hidden="true">${c.mas.length>c.menos.length?"🟢":c.mas.length<c.menos.length?"🔴":"🔄"}</i><div><b>${esc(c.n)}</b> ${astFrase(c)}<br><span class="avs" data-s="${esc(c.sys)}">${esc(c.sys)}</span>${veces(c)>2?`<br><small>Va por su cambio número ${veces(c)} en dos semanas.</small>`:""}</div><em>${dia(c.t)}</em></div>`).join(""):`<p class="hjS">Sin cambios en los últimos 14 días.</p>`)
+  +(J.length>8?`<button class="hjB" data-nvnt>${NAV_NT?"Ver solo las 8 últimas":J.length==9?"Ver otra estación más":`Ver otras ${J.length-8} estaciones`}</button>`:"")
+  +`<div class="hjF">Últimos 14 días, con el cambio más reciente de cada estación. La fecha es la del día en que alguien abrió el astillero con EDMC: el cambio pudo ser antes. La Anaconda Mk II y la Copperhead entran y salen de las listas casi a diario, y esos cambios no se cuentan.</div></div>`}
 function navesHTML(){const E=navEst(),V=E.filter(x=>(x.e.naves||[]).length),C=new Map();
   for(const x of V)for(const k of new Set(x.e.naves.map(n=>n.toLowerCase()))){if(!C.has(k))C.set(k,[]);C.get(k).push(x)}
   if(!C.size)return hjCab("🚀 EL CONCESIONARIO","Naves a la venta en las estaciones de CDSN")+sinNovedad("naves");
@@ -1687,8 +1759,9 @@ function navesHTML(){const E=navEst(),V=E.filter(x=>(x.e.naves||[]).length),C=ne
   const B=Object.values(D.sistemas).filter(s=>!s.fuera&&s.pos&&nivImp(s.sys)).map(s=>s.sys),O=[...new Set(["Catun",...B])].filter(posDe).sort((a,b)=>a.localeCompare(b,"es")),de=O.includes(NAV_D)?NAV_D:O.includes("Catun")?"Catun":O[0],P=de&&posDe(de);
   const L=navLista(C.get(k),P),W=NAV_TODO?L:L.slice(0,5);
   const op=(L,s,f)=>L.map(x=>`<option value="${esc(x)}"${x==s?" selected":""}>${esc(f(x))}</option>`).join("");
-  const sel=(t,id,h)=>`<label>${t}<select id="${id}">${h}</select></label>`,sDe=sel("Desde","navDe",op(O,de,x=>x)),cab=hjCab("🚀 EL CONCESIONARIO","Naves a la venta en las estaciones de CDSN")+`<div class="nvT">${[["cat","🚀 Catálogo"],["cmp","⚖ Comparar"],["rec","🛒 ¿Cuál me compro?"]].map(([m,t])=>`<button data-nvm="${m}" aria-pressed="${NAV_M==m}">${t}</button>`).join("")}</div>`;
+  const sel=(t,id,h)=>`<label>${t}<select id="${id}">${h}</select></label>`,sDe=sel("Desde","navDe",op(O,de,x=>x)),cab=hjCab("🚀 EL CONCESIONARIO","Naves a la venta en las estaciones de CDSN")+`<div class="nvT">${[["cat","🚀 Catálogo"],["cmp","⚖ Comparar"],["rec","🛒 ¿Cuál me compro?"],["tal","🔧 Taller"],["nov","🔔 Novedades"]].map(([m,t])=>`<button data-nvm="${m}" aria-pressed="${NAV_M==m}">${t}</button>`).join("")}</div>`;
   const fuen=`Fuente: <a href="https://coriolis.io" target="_blank" rel="noopener">Coriolis</a> (EDCD). Elite Dangerous es de Frontier Developments.`,med=`El salto es una estimación nuestra: motor SCO de clase A, equipo ligero, vacía y sin escudo. La carga, llena de bodegas y sin escudo.`;
+  if(NAV_M=="tal")return cab+navTaller(K,sel,op,C,P,fuen);if(NAV_M=="nov")return cab+navNoved(C,P);   // v2.60
   if(NAV_M=="cmp"){const b=C.has(NAV2)&&NAV2!=k?NAV2:["mandalay","panthermkii",...K].find(x=>C.has(x)&&x!=k)||k;
     return cab+`<div class="hjP"><div class="hjK">— CARA A CARA —</div><div class="hjS">«Llévese las dos y no discutimos.»</div><div class="nvS">${sel("Nave 1","navSel",op(K,k,navNom))}${sel("Nave 2","navSel2",op(K,b,navNom))}${sDe}</div>${navCompara(k,b,C,P)}
     <div class="hjF">✔ = gana en esa fila. ★ = admite camarotes de lujo. Pasajeros: plazas en camarotes económicos. Escudo y blindaje, los de base. ${med} «Dónde» es la estación de CDSN más cercana que la vende, mejor si su lista tiene menos de 14 días. ${fuen}</div></div>`}
@@ -1698,15 +1771,16 @@ function navesHTML(){const E=navEst(),V=E.filter(x=>(x.e.naves||[]).length),C=ne
   <svg class="nvD" viewBox="0 0 340 74" aria-hidden="true"><g fill="none" stroke="#3a2c1a" stroke-width="2" stroke-linejoin="round"><path fill="#d9c79c" d="M24 34 66 13H238L304 29 316 38 298 46H62L24 41Z"/><path d="M238 13 250 46M66 13V46M108 13V46M150 13V46M192 13V46M262 24 290 30 268 33Z"/><path fill="#b99f6d" d="M12 28H26V44H12ZM92 46 78 58H132L146 46Z"/><path d="M0 32H9M2 37H9M0 42H9"/></g></svg>
   <div class="nvS"><label>Nave<select id="navSel">${op(K,k,navNom)}</select></label><label>Desde<select id="navDe">${op(O,de,x=>x)}</select></label></div>
   ${fichaNave(k)}
+  ${FIC[k]?`<button class="hjB taI" data-nvm="tal">🔧 Montarla y ver lo que cuesta de verdad</button>`:""}
   <p>La vende${L.length==1?"":"n"} <b>${L.length}</b> de nuestras estaciones${P?", de más cerca a más lejos":""}:</p>
   ${W.map(x=>`<div class="nvR"><div><b>${esc(x.n)}</b><button class="cp" data-cp="${esc(x.s.sys)}" title="Copiar sistema" aria-label="Copiar ${esc(x.s.sys)}">⧉</button><br><span class="avs" data-s="${esc(x.s.sys)}">${esc(x.s.sys)}</span></div>${x.d!=null?`<div class="nvQ">${x.d<.05?"aquí mismo":al(x.d)}</div>`:""}<div class="nvM">🛬 ${navPad(x.e.pads)} · ⭐ ${x.e.ls!=null?cr(x.e.ls)+" sl":"—"} · <span${x.v?' class="nvV"':""}>visto hace ${hace(x.e.naves_t)}</span></div></div>`).join("")}
   ${L.length>5?`<button class="hjB" data-nvtodo>${NAV_TODO?"Ver solo las 5 primeras":`Ver las ${L.length-5} restantes`}</button>`:""}
   <div class="hjF">${FIC[k]?`Los datos de la nave son aproximados. Las barras la comparan con la mejor de la lista. Escudo y blindaje, los de base, sin mejoras; la carga, llena de bodegas y sin escudo. Fuente: <a href="https://coriolis.io" target="_blank" rel="noopener">Coriolis</a> (EDCD). Elite Dangerous es de Frontier Developments.<br>`:""}sl = segundos luz desde la estrella. Las listas con más de 14 días van al final: pueden haber cambiado. Solo salen las estaciones donde alguien ha abierto el astillero con EDMC: ${V.length} de ${E.length}. ¿Falta la tuya? Pasa por su astillero.</div></div>`}
-function navGuarda(){try{localStorage.setItem("cdsn_nave",NAV);localStorage.setItem("cdsn_nave_d",NAV_D);localStorage.setItem("cdsn_nave_op",JSON.stringify({b:NAV2,p:NAV_P,a:NAV_A,pl:NAV_PL}))}catch(x){}}
+function navGuarda(){try{localStorage.setItem("cdsn_nave",NAV);localStorage.setItem("cdsn_nave_d",NAV_D);localStorage.setItem("cdsn_nave_op",JSON.stringify({b:NAV2,p:NAV_P,a:NAV_A,pl:NAV_PL,ta:NAV_TA,tb:NAV_TB}))}catch(x){}}
 document.getElementById("vCro").addEventListener("change",e=>{const i=e.target.id,v=e.target.value;
   if(i=="navSel"){if(NAV_M=="cmp"){const o=document.getElementById("navSel2").value;NAV2=v==o?NAV:o}NAV=v}   // si eliges la misma en los dos lados, se cambian
   else if(i=="navSel2"){const o=document.getElementById("navSel").value;NAV=v==o?NAV2:o;NAV2=v}
-  else if(i=="navDe")NAV_D=v;else if(i=="navPre")NAV_P=+v;else if(i=="navAct")NAV_A=v;else if(i=="navPl")NAV_PL=+v;else return;
+  else if(i=="navDe")NAV_D=v;else if(i=="navPre")NAV_P=+v;else if(i=="navAct")NAV_A=v;else if(i=="navPl")NAV_PL=+v;else if(i=="talAct")NAV_TA=v;else if(i=="talNiv")NAV_TB=v;else return;
   NAV_TODO=false;navGuarda();pintaCro();const s=document.getElementById(i);if(s)s.focus()});
 // --- 🌿 Cuaderno de campo: hallazgos del códice (codice.json de cdsn-datos; si falla, los 30 últimos del escucha)
 let COD=null,COD_T=0,COD_C=false,COD_TODO=false;
