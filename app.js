@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.58";
+const VERSION="v2.59";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.59","25/12/2026",["🌀 El símbolo de RAXXLA de la cabecera cobra vida: las piezas se abren, giran, encajan y se iluminan, y luego se convierte en un interrogante y en la sonda","🛡 En el ordenador, la barra de La Crónica enseña el estado del escuadrón: sistemas controlados, alertas graves y pilotos de hoy. Al tocarlo se va a Hoy"]],
  ["v2.58","25/12/2026",["⚖ El concesionario compara dos naves, cara a cara, y te dice la estación de CDSN más cercana que vende cada una","🛒 Y si dudas, «¿Cuál me compro?»: pones el presupuesto y a qué te dedicas, y te propone tres naves de las que vendemos"]],
  ["v2.57","25/12/2026",["🚀 El concesionario enseña la ficha de cada nave: precio, velocidad, escudo, blindaje, carga, plataforma y armas. Son datos aproximados"]],
  ["v2.56","25/12/2026",["🛰 La cabecera de todas las hojas lleva la misma barra de servidores que La Crónica: una luz y 12 bloques, uno por hora"]],
@@ -472,7 +473,8 @@ function pintaResumen(F,tot,ctrl,traf){
   let r=document.getElementById("resumen");
   if(!r){r=document.createElement("button");r.id="resumen";r.type="button";document.getElementById("est").after(r);
     r.onclick=()=>{if(!document.body.classList.contains("enHoy")){vista("hoy");return}const c=document.getElementById("cards");c.hidden=!c.hidden;try{localStorage.setItem("cdsn_res",c.hidden?"0":"1")}catch(e){}}}
-  r.innerHTML=`🛡 ${ctrl}/${tot} · <span style="color:${gr.length?"#ff4632":"#5adc78"}">🔴 ${gr.length} grave${gr.length==1?"":"s"}</span> · 👥 ${traf} hoy <span class="rMas">▾</span>`;
+  const est=`🛡 ${ctrl}/${tot} · <span style="color:${gr.length?"#ff4632":"#5adc78"}">🔴 ${gr.length} grave${gr.length==1?"":"s"}</span> · 👥 ${traf} hoy`;
+  r.innerHTML=est+` <span class="rMas">▾</span>`;document.getElementById("blRes").innerHTML=est;   // v2.59: también en la barra de La Crónica (solo en el ordenador)
   const c=document.getElementById("cards");
   c.innerHTML=`<div class="rC rW"><div class="rK">TERRITORIO</div><div><b class="rBig" style="color:#ffd228">${ctrl}</b><span class="rS2"> controlados de ${tot}</span></div>
      <div class="rBar"><i style="width:${tot?Math.round(ctrl/tot*100):0}%"></i></div><div class="rS">${tot?Math.round(ctrl/tot*100):0} % · ◆ ${imp} bastiones · 🏛 ${his} históricos</div></div>
@@ -2241,7 +2243,15 @@ document.getElementById("logoCro").onclick=()=>{vista("cro");scrollTo(0,0)};
 // v2.34: el escudo de la barra de La Crónica vuelve a su portada, y el símbolo verde lleva a «¿Dónde está RAXXLA?»
 const irCro=c=>{try{menuAbre(false)}catch(e){}vista("cro");CS=c;pintaCro();scrollTo(0,0)};
 document.getElementById("blLogo").onclick=()=>irCro("");
-document.querySelectorAll(".raxIco").forEach(i=>i.onclick=()=>irCro("raxxla"));
+// v2.59: símbolo dibujado pieza a pieza para poder animarlo (la animación está en index.html, .raxS)
+(function raxSimbolo(){const mz=(p,x,y)=>p.map(([a,b])=>[x?1000-a:a,y?1000-b:b]),
+    A=[[273,107],[446,107],[446,266],[364,266],[325,336],[187,257]],B=[[132,350],[270,430],[230,500],[270,570],[132,650],[46,500]],
+    PZ=[[A,-30,-52],[mz(A,1,0),30,-52],[mz(B,1,0),46,0],[mz(A,1,1),30,52],[mz(A,0,1),-30,52],[B,-46,0]];
+  const verde=`<svg viewBox="0 0 1000 1000" aria-hidden="true"><g class="pz">${PZ.map(([p,x,y])=>`<polygon style="--x:${x}px;--y:${y}px" points="${p.join(" ")}"/>`).join("")}</g><polygon class="hx" points="379,290 621,290 742,500 621,710 379,710 258,500" fill="none" stroke="#000" stroke-width="12" stroke-dasharray="22 22"/><g fill="none" stroke="#000" stroke-width="12"><circle cx="500" cy="500" r="97"/><path class="ar" d="M431 381A137 137 0 0 1 569 381M363 500A137 137 0 0 0 431 619M637 500A137 137 0 0 1 569 619"/></g><circle class="pu" cx="500" cy="500" r="17"/></svg>`,
+    sonda=`<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#1a1206" stroke-width="4"><path d="M8 40 24 30M40 24 56 14"/><rect x="3" y="36" width="14" height="12" transform="rotate(-32 10 42)" fill="#1a1206"/><rect x="47" y="8" width="14" height="12" transform="rotate(-32 54 14)" fill="#1a1206"/><circle cx="32" cy="27" r="8" fill="#1a1206"/><path d="M22 44Q34 54 46 42M34 36 36 47"/></g></svg>`;
+  document.querySelectorAll(".raxS").forEach(b=>{b.innerHTML=`<i class="v">${verde}</i><i class="q" aria-hidden="true">?</i><i class="z">${sonda}</i>`;b.onclick=()=>irCro("raxxla");
+    b.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();irCro("raxxla")}}})})();
+document.getElementById("blRes").onclick=()=>{vista("hoy");scrollTo(0,0)};
 // v2.39: enlace fijo al buscador: escribe «BUSCADOR» letra a letra, 5 s con el cursor parpadeando, se borra y vuelta a empezar
 document.querySelectorAll(".busIco").forEach(b=>b.onclick=()=>busAbre());   // v2.42: pantalla completa
 (function busAnima(){const P="BUSCADOR",T=[...document.querySelectorAll(".busIco")],pon=(t,c)=>T.forEach(b=>{b.querySelector("b").textContent=t;b.querySelector("i").classList.toggle("off",!c)});
