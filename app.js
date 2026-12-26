@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.61";
+const VERSION="v2.62";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.62","26/12/2026",["📡 Señal entrante: durante las 48 horas siguientes a cada transmisión de la sonda, el símbolo de RAXXLA de la cabecera se llena de ruido y lanza ondas de radar, con un anillo de luces que se va apagando. Al tocarlo se abre la transmisión y se descifra"]],
  ["v2.61","26/12/2026",["📡 La sonda RAXXLA transmite cifrado: ruido, símbolos que cambian y un botón para descifrar el parte","🔗 Cada pista del parte lleva a la web donde se habla de ella, y al final está la señal original"]],
  ["v2.60","26/12/2026",["🔧 El concesionario estrena Taller: eliges nave y para qué la quieres, y te monta un equipo pieza a pieza con lo que cuesta de verdad, seguro incluido. Se abre ya montada en Coriolis o en EDSY","🔔 Y Novedades: qué estaciones de CDSN ganan o pierden naves, y la nave de la semana, una distinta cada lunes"]],
  ["v2.59","25/12/2026",["🌀 El símbolo de RAXXLA de la cabecera cobra vida: las piezas se abren, giran, encajan y se iluminan, y luego se convierte en un interrogante y en la sonda","🛡 En el ordenador, la barra de La Crónica enseña el estado del escuadrón: sistemas controlados, alertas graves y pilotos de hoy. Al tocarlo se va a Hoy"]],
@@ -618,7 +619,7 @@ async function carga2(){
     document.getElementById("est").innerHTML=`<span style="color:${viejo?"#ff4632":"#ff6ec8"}" title="${viejo?"El escucha no ha subido datos en más de 1 h":"Antigüedad de los datos"}">⏱ ${sub}${viejo?" ⚠":""}</span>`+
       (e?` · <span style="color:${e.ok&&e.ultimo&&(D.t||now())-e.ultimo<900?"#5adc78":"#ff4632"}" title="EDDN ${e.ok?"conectado":"DESCONECTADO"}${e.ultimo?" · último mensaje hace "+hace(e.ultimo):""}">${e.ok?"🟢":"🔴"} EDDN${e.ok?"":" caído"}${e.ultimo?" "+hace(e.ultimo):""}</span>`:"")+servCab()+`<span id="tickmini" style="color:#ffb43c"></span>`;
     document.getElementById("pie").textContent=`Escucha EDDN de CDSN · ${Object.keys(D.sistemas||{}).length} sistemas · página actualizada ${new Date().toLocaleTimeString("es-ES")} (se refresca sola cada 5 min)`;
-    pinta();sinRed();revisaAtaques();revisaPrincipales();revisaInusual();barLectura();revisaDefensa();
+    pinta();sinRed();revisaAtaques();revisaPrincipales();revisaInusual();barLectura();rsRevisa();revisaDefensa();
   }catch(x){if(D){sinRed(true)}else document.getElementById("est").textContent="no se pudieron leer los datos: "+x}
 }
 document.getElementById("cab").onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(k==orden)asc=!asc;else{orden=k;asc=k=="sys"}pinta()};
@@ -2324,8 +2325,8 @@ document.getElementById("blLogo").onclick=()=>irCro("");
     PZ=[[A,-30,-52],[mz(A,1,0),30,-52],[mz(B,1,0),46,0],[mz(A,1,1),30,52],[mz(A,0,1),-30,52],[B,-46,0]];
   const verde=`<svg viewBox="0 0 1000 1000" aria-hidden="true"><g class="pz">${PZ.map(([p,x,y])=>`<polygon style="--x:${x}px;--y:${y}px" points="${p.join(" ")}"/>`).join("")}</g><polygon class="hx" points="379,290 621,290 742,500 621,710 379,710 258,500" fill="none" stroke="#000" stroke-width="12" stroke-dasharray="22 22"/><g fill="none" stroke="#000" stroke-width="12"><circle cx="500" cy="500" r="97"/><path class="ar" d="M431 381A137 137 0 0 1 569 381M363 500A137 137 0 0 0 431 619M637 500A137 137 0 0 1 569 619"/></g><circle class="pu" cx="500" cy="500" r="17"/></svg>`,
     sonda=`<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#1a1206" stroke-width="4"><path d="M8 40 24 30M40 24 56 14"/><rect x="3" y="36" width="14" height="12" transform="rotate(-32 10 42)" fill="#1a1206"/><rect x="47" y="8" width="14" height="12" transform="rotate(-32 54 14)" fill="#1a1206"/><circle cx="32" cy="27" r="8" fill="#1a1206"/><path d="M22 44Q34 54 46 42M34 36 36 47"/></g></svg>`;
-  document.querySelectorAll(".raxS").forEach(b=>{b.innerHTML=`<i class="v">${verde}</i><i class="q" aria-hidden="true">?</i><i class="z">${sonda}</i>`;b.onclick=()=>irCro("raxxla");
-    b.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();irCro("raxxla")}}})})();
+  document.querySelectorAll(".raxS").forEach(b=>{b.innerHTML=`<i class="v">${verde}</i><i class="q" aria-hidden="true">?</i><i class="z">${sonda}</i>`;b.onclick=()=>rsParte()?sdIr():irCro("raxxla");
+    b.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();b.onclick()}}})})();
 document.getElementById("blRes").onclick=()=>{vista("hoy");scrollTo(0,0)};
 // v2.39: enlace fijo al buscador: escribe «BUSCADOR» letra a letra, 5 s con el cursor parpadeando, se borra y vuelta a empezar
 document.querySelectorAll(".busIco").forEach(b=>b.onclick=()=>busAbre());   // v2.42: pantalla completa
@@ -2557,8 +2558,44 @@ function sdMonta(e){const R=Math.random,cv=e.querySelector("canvas"),x=cv.getCon
     if(q>1.35)sdAbre(e)}}
 function sdAbre(e){e.classList.remove("cif");e.querySelector(".sdXp")?.focus({preventScroll:true})}
 function sdDescifra(e){const n=+e.dataset.n;if(!e.classList.contains("cif")||e.sdDes>0)return;SD_AB.add(n);const b=e.querySelector("[data-sdab]");if(sdQuieto()||e.sdDes===undefined)return sdAbre(e);e.sdDes=1;b.textContent="Descifrando…";b.disabled=true}
-document.addEventListener("click",ev=>{const b=ev.target.closest("[data-sdab],[data-sdgo]");if(!b)return;const e=b.closest(".sdX");if(b.matches("[data-sdab]"))return sdDescifra(e);
-  irCro("raxxla");setTimeout(()=>{const d=document.querySelector("#vCro .sonda .sdX.viva");if(!d)return;d.scrollIntoView({block:"start"});scrollBy(0,-70);setTimeout(()=>sdDescifra(d),500)},60)});
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-sdab],[data-sdgo]");if(!b)return;const e=b.closest(".sdX");if(b.matches("[data-sdab]"))return sdDescifra(e);sdIr()});
+// abre RAXXLA por la transmisión y la descifra
+function sdIr(){irCro("raxxla");setTimeout(()=>{const d=document.querySelector("#vCro .sonda .sdX.viva");if(!d)return;d.scrollIntoView({block:"start"});scrollBy(0,-70);setTimeout(()=>sdDescifra(d),500)},60)}
+// ---------- v2.62: SEÑAL ENTRANTE: 48 h después de cada transmisión, el símbolo de RAXXLA de la cabecera avisa ----------
+// Ciclo de 8 s: ruido, destello, ondas de radar y símbolo limpio. Alrededor, 16 luces: se apaga una cada 3 h. En el ordenador, además, un cartel.
+const RS_H=48;let rsReloj=0;
+const rsFin=p=>(p.t||Date.parse(p.fecha+"T05:00:00Z")/1000)+RS_H*3600;   // los partes sin hora («t», desde r1.9) cuentan desde las 6:00
+const rsQueda=()=>{const u=sondaVer()&&SONDA[0];return u?Math.min(RS_H,Math.ceil((rsFin(u)-Date.now()/1000)/3600)):0};
+const rsParte=()=>rsQueda()>0?SONDA[0]:null;
+function rsRevisa(){const h=rsQueda(),si=h>0,tx=si?`Transmisión ${sdNum(SONDA[0])} de la sonda: la señal se pierde en ${h} h. Toca para descifrarla`:"¿Dónde está RAXXLA?";
+  document.querySelectorAll(".raxS").forEach(b=>{b.classList.toggle("sen",si);b.title=tx;b.setAttribute("aria-label",tx);
+    if(si&&!b.querySelector("canvas"))b.insertAdjacentHTML("beforeend",'<canvas aria-hidden="true"></canvas><u class="rsP"></u>')});
+  const c=document.getElementById("blSen");c.hidden=!si;c.title=tx;c.onclick=sdIr;
+  if(!si){clearInterval(rsReloj);rsReloj=0}else if(sdQuieto()){clearInterval(rsReloj);rsReloj=0;rsPinta(5.8)}   // movimiento reducido: quieto, con la cuenta atrás
+  else if(!rsReloj)rsReloj=setInterval(()=>{if(!document.hidden)rsPinta(performance.now()/1000%8)},80)}
+setInterval(rsRevisa,60e3);
+function rsPinta(t){const h=rsQueda();document.querySelectorAll(".raxS.sen").forEach(b=>{if(b.clientWidth)rsDibuja(b.querySelector("canvas"),b.clientWidth,t,h)});
+  const c=document.getElementById("blSen");if(c.clientWidth)rsCartel(c,t,h)}
+const rsPz=SD_SIM.map(p=>new Path2D("M"+p+"Z")),rsO=document.createElement("canvas");
+function rsDibuja(c,S,t,h){const R=Math.random,D=Math.min(3,window.devicePixelRatio||1),W=S*2.3,px=Math.round(W*D);if(c.width!=px)c.width=c.height=px;
+  const x=c.getContext("2d"),n=t<2?1:t<2.4?1-(t-2)/.4:t<4.5?0:t<4.8?.5:t<7?0:Math.min(1,(t-7)/.7),roto=n>.4;   // n: cuánto ruido hay
+  x.setTransform(D,0,0,D,px/2,px/2);x.clearRect(-W/2,-W/2,W,W);
+  for(const t0 of[2.3,2.85,3.4]){const q=(t-t0)/1.3;if(q>0&&q<1){x.strokeStyle=`rgba(61,255,176,${(1-q)*.95})`;x.lineWidth=S*.075*(1-q*.5);x.beginPath();x.arc(0,0,S*(.55+q*.55),0,7);x.stroke()}}
+  // el símbolo se dibuja aparte para poder cortarlo en tiras
+  const P=Math.round(S*D);rsO.width=rsO.height=P;const y=rsO.getContext("2d"),fl=Math.max(0,1-Math.abs(t-2.5)/.45);
+  y.fillStyle=roto?"#06231a":`rgb(${5+45*fl|0},${138+117*fl|0},${99+77*fl|0})`;y.beginPath();y.roundRect?y.roundRect(0,0,P,P,P*.23):y.rect(0,0,P,P);y.fill();y.scale(P/1000,P/1000);
+  for(const p of rsPz){y.fillStyle=!roto?"#000":R()<.45?"#0b4a35":R()<.12?"#fff":"#2dffa8";y.fill(p)}
+  y.strokeStyle=roto?"#2dffa8":"#000";y.lineWidth=34;y.beginPath();y.arc(500,500,100,0,7);y.stroke();
+  y.fillStyle=roto?"#fff":`rgba(255,255,255,${n?.35:.68+.32*Math.sin(t*5)})`;y.beginPath();y.arc(500,500,52,0,7);y.fill();
+  if(n>.1)for(let i=0;i<1000;i+=125)for(let j=0;j<1000;j+=125)if(R()<.2*n){y.fillStyle=R()<.5?"#020504":R()<.5?"#d8ffe9":"#1fae7c";y.fillRect(i,j,125,69)}
+  if(n>.1)for(let u=0;u<P;){const a=Math.min(P-u,Math.max(1,Math.round(P*(.07+R()*.16)))),dx=R()<.6*n?(R()-.5)*S*.5*n:0;x.drawImage(rsO,0,u,P,a,-S/2+dx,-S/2+u/D,S,a/D);u+=a}
+  else{x.shadowColor=`rgba(45,255,168,${.55+.45*fl})`;x.shadowBlur=S*(.18+.4*fl)*D;x.drawImage(rsO,-S/2,-S/2,S,S);x.shadowBlur=0}
+  const viv=Math.ceil(h/3),col=h<=6?"#ff5a46":h<=24?"#ffc83c":"#7dffc8";
+  for(let i=0;i<16;i++){const a=-Math.PI/2-(i+.5)/8*Math.PI,on=i<viv;x.globalAlpha=!on?.28:i==viv-1&&Math.sin(t*Math.PI*2)<0?.2:1;x.fillStyle=on?col:"#5d6b64";x.beginPath();x.arc(Math.cos(a)*S*.76,Math.sin(a)*S*.76,S*(on?.052:.036),0,7);x.fill()}x.globalAlpha=1}
+// el cartel llega cifrado, se lee «SEÑAL RECIBIDA» y pasa a la cuenta atrás
+function rsCartel(c,t,h){const uno=t<4.65,s=uno?"SEÑAL RECIBIDA":`SE PIERDE EN ${h} H`,q=t<1.2?0:t<2.4?(t-1.2)/1.2:t<4.3?1:uno?1-(t-4.3)/.35:t<5.1?(t-4.65)/.45:t<7.3?1:1-(t-7.3)/.5;
+  const H=[...s].map((l,i)=>l==" "||(i+.5)/s.length<q?l:`<i><u>${String.fromCharCode(65+Math.random()*24|0)}</u></i>`).join("");if(c._h!=H)c.innerHTML=c._h=H;
+  c.classList.toggle("ca",!uno);c.style.opacity=t>2.5&&t<3.7&&Math.floor((t-2.5)/.3)%2?.35:1}
 // v2.44: entero en la portada solo el día en que sale; el resto de la semana, una línea que lleva a él.
 const sondaHoy=()=>sondaVer()&&SONDA.length&&SONDA[0].fecha==new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})?SONDA[0]:null;
 function sondaPortada(){if(!sondaVer()||!SONDA.length)return"";const u=SONDA[0];
