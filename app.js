@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.64";
+const VERSION="v2.65";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.65","26/12/2026",["💀 El escudo avisa cuando llega el SITREP: ojos verdes y «SITREP RECIBIDO» en la cabecera. Tócalo y vas directo al parte. Se apaga al leerlo o a las 12 horas"]],
  ["v2.64","26/12/2026",["💀 El escudo de la cabecera crece y cobra vida: ojos encendidos, halo dorado y un destello que lo cruza"]],
  ["v2.63","26/12/2026",["⚖ Aviso legal y créditos al pie de la web: de quién es el juego, de dónde salen los datos y quién hizo los dibujos","🔒 Privacidad y cookies: qué datos se guardan, para qué y cómo pedir que se borren. Está en «Acerca de»"]],
  ["v2.62","26/12/2026",["📡 Señal entrante: durante las 48 horas siguientes a cada transmisión de la sonda, el símbolo de RAXXLA de la cabecera se llena de ruido y lanza ondas de radar, con un anillo de luces que se va apagando. Al tocarlo se abre la transmisión y se descifra"]],
@@ -2317,12 +2318,38 @@ function botonCro(){const b=document.getElementById("fabCro"),pt=document.getEle
   const tp=p?(p.t||p.publicar_t||0):0,pn=!!p&&tp>v&&now()-tp<86400,r=p?(p.roto||p.perdido?"alto":(p.riesgo||"medio")):"";
   const n=N+(pn?1:0),g=b.querySelector("span");g.textContent=n>99?"99+":n;g.hidden=!n;
   b.className=pn?"late "+r:n?"nuevo":"";b.title=pn?"La Crónica de Sion: parte nuevo de la IA":n?`La Crónica de Sion: ${n} noticia${n==1?"":"s"} nueva${n==1?"":"s"}`:"La Crónica de Sion";
-  if(pt)pt.hidden=!pn}
+  sitRevisa();if(pt)pt.hidden=!pn||SIT_T>0}   // v2.65: con los ojos verdes sobra el punto amarillo
 document.getElementById("fabCro").onclick=()=>{vista("cro");scrollTo(0,0)};
-document.getElementById("logoCro").onclick=()=>{vista("cro");scrollTo(0,0)};
+document.getElementById("logoCro").onclick=()=>{if(SIT_T)return sitIr();vista("cro");scrollTo(0,0)};
 // v2.34: el escudo de la barra de La Crónica vuelve a su portada, y el símbolo verde lleva a «¿Dónde está RAXXLA?»
 const irCro=c=>{try{menuAbre(false)}catch(e){}vista("cro");CS=c;pintaCro();scrollTo(0,0)};
-document.getElementById("blLogo").onclick=()=>irCro("");
+document.getElementById("blLogo").onclick=()=>SIT_T?sitIr():irCro("");
+// v2.65: el escudo avisa del SITREP nuevo hasta que se lee (tocando el escudo o con el parte 5 s a la vista) o pasan 12 h.
+// Lo leído se guarda aparte de cdsn_cro_v, que cambia solo con abrir La Crónica.
+var SIT_T=0,SIT_VIS=0,SIT_ESC=0,SIT_IV=null;   // hora del parte sin leer; medios segundos a la vista; aviso escrito: 0 no, 1 escribiendo, 2 ya
+const SIT_H=12*3600,sitEl=()=>document.querySelector("#vCro .fija.intel");
+function sitPte(){let p=null;try{const H=parteHoy();p=H&&H.sel}catch(e){}if(!p)return 0;const t=Math.max(p.t||0,p.publicar_t||0);let v=0;try{v=+localStorage.getItem("cdsn_sit_v")||0}catch(e){}return t>v&&now()-t<SIT_H?t:0}
+function sitRevisa(){const t=sitPte();if(t==SIT_T)return;const nuevo=t>SIT_T;SIT_T=t;SIT_VIS=0;
+  document.querySelectorAll(".escB").forEach(e=>{e.classList.toggle("sit",!!t);if(!e.dataset.t)e.dataset.t=e.title;e.title=t?"SITREP recibido: toca para leerlo":e.dataset.t});
+  if(nuevo&&SIT_ESC!=1)SIT_ESC=0;if(t&&!SIT_IV)SIT_IV=setInterval(sitMira,500);if(!t&&SIT_IV){clearInterval(SIT_IV);SIT_IV=null}}
+function sitLeido(){try{localStorage.setItem("cdsn_sit_v",SIT_T)}catch(e){}botonCro();if(SIT_T){SIT_T=0;clearInterval(SIT_IV);SIT_IV=null;document.querySelectorAll(".escB").forEach(e=>{e.classList.remove("sit");e.title=e.dataset.t})}}
+function sitIr(){irCro("");sitLeido();setTimeout(()=>{const d=sitEl();if(d){d.scrollIntoView({block:"start"});scrollBy(0,-60)}},60)}
+function sitMira(){if(document.hidden)return;if(sitPte()!=SIT_T)return botonCro();
+  const encima=(e,x,y)=>{const q=document.elementFromPoint(x,y);return!!q&&e.contains(q)};   // nada lo tapa (arranque, avisos, buscador)
+  if(!SIT_ESC){const e=[...document.querySelectorAll(".escB")].find(x=>x.offsetWidth);if(!e)return;const r=e.getBoundingClientRect();if(r.bottom>0&&encima(e,r.left+r.width/2,r.top+r.height/2))sitEscribe();return}
+  if(SIT_ESC<2)return;   // hasta que el aviso no ha salido, no cuenta como leído
+  const d=sitEl();if(!d||!d.offsetHeight){SIT_VIS=0;return}
+  const r=d.getBoundingClientRect(),a=Math.max(r.top,50),b=Math.min(r.bottom,innerHeight),alto=b-a;
+  if(alto<Math.min(r.height*.9,innerHeight*.4)||!encima(d,r.left+r.width/2,a+alto/2)){SIT_VIS=0;return}
+  if(++SIT_VIS>=10)sitLeido()}
+function sitEscribe(){SIT_ESC=1;const N="CABALLEROS DE SION",S="SITREP RECIBIDO",B=[...document.querySelectorAll("#barLect>b,header>h1")];
+  document.querySelectorAll(".escB").forEach(e=>{e.classList.add("fog");setTimeout(()=>e.classList.remove("fog"),600)});
+  B.forEach(b=>{b.classList.add("sitB");b.innerHTML=N+'<span class="sitT" aria-hidden="true"><span></span></span>'});
+  const pon=(t,p,c)=>B.forEach(b=>{const x=b.lastChild;x.classList.toggle("p",p);x.firstChild.innerHTML=t+(c?"<i>▮</i>":"")}),fin=()=>{B.forEach(b=>{b.classList.remove("sitB");b.textContent=N});SIT_ESC=2};
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches){pon(S,true,false);return setTimeout(fin,5000)}
+  const pasos=[];for(let i=N.length;i>=0;i--)pasos.push([N.slice(0,i),false,true,28]);for(let i=1;i<=S.length;i++)pasos.push([S.slice(0,i),true,true,75]);
+  for(let i=0;i<8;i++)pasos.push([S,true,i%2==1,400]);for(let i=S.length;i>=0;i--)pasos.push([S.slice(0,i),true,true,28]);for(let i=1;i<=N.length;i++)pasos.push([N.slice(0,i),false,true,60]);
+  (function sig(){const q=pasos.shift();if(!q)return fin();pon(q[0],q[1],q[2]);setTimeout(sig,q[3])})()}
 // v2.59: símbolo dibujado pieza a pieza para poder animarlo (la animación está en index.html, .raxS)
 (function raxSimbolo(){const mz=(p,x,y)=>p.map(([a,b])=>[x?1000-a:a,y?1000-b:b]),
     A=[[273,107],[446,107],[446,266],[364,266],[325,336],[187,257]],B=[[132,350],[270,430],[230,500],[270,570],[132,650],[46,500]],
