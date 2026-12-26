@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.62";
+const VERSION="v2.63";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.63","26/12/2026",["⚖ Aviso legal y créditos al pie de la web: de quién es el juego, de dónde salen los datos y quién hizo los dibujos","🔒 Privacidad y cookies: qué datos se guardan, para qué y cómo pedir que se borren. Está en «Acerca de»"]],
  ["v2.62","26/12/2026",["📡 Señal entrante: durante las 48 horas siguientes a cada transmisión de la sonda, el símbolo de RAXXLA de la cabecera se llena de ruido y lanza ondas de radar, con un anillo de luces que se va apagando. Al tocarlo se abre la transmisión y se descifra"]],
  ["v2.61","26/12/2026",["📡 La sonda RAXXLA transmite cifrado: ruido, símbolos que cambian y un botón para descifrar el parte","🔗 Cada pista del parte lleva a la web donde se habla de ella, y al final está la señal original"]],
  ["v2.60","26/12/2026",["🔧 El concesionario estrena Taller: eliges nave y para qué la quieres, y te monta un equipo pieza a pieza con lo que cuesta de verdad, seguro incluido. Se abre ya montada en Coriolis o en EDSY","🔔 Y Novedades: qué estaciones de CDSN ganan o pierden naves, y la nave de la semana, una distinta cada lunes"]],
@@ -809,6 +810,8 @@ document.body.classList.remove("menuAb");try{menuAbre(false)}catch(e){}barLectur
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>vista(b.dataset.v));
 try{vista("cro")}catch(e){}   // v1.29: siempre abre en La Crónica
 document.getElementById("acerca").onclick=e=>{e.preventDefault();const a=document.getElementById("acd");a.hidden=!a.hidden;if(!a.hidden)a.scrollIntoView({behavior:"smooth"})};
+// v2.63: los enlaces legales del pie abren «Acerca de» en su apartado
+document.querySelectorAll("#legal a").forEach(b=>b.onclick=e=>{e.preventDefault();document.getElementById("acd").hidden=false;document.querySelector(b.getAttribute("href")).scrollIntoView()});
 const vl=document.getElementById("verl");vl.textContent=VERSION+" · novedades";vl.onclick=e=>{e.preventDefault();novedades()};
 document.getElementById("verA").textContent=VERSION+(NOVEDADES[0]?" · "+NOVEDADES[0][1]:"");
 // ---------- sin conexion ----------
