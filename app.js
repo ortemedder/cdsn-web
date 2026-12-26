@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.63";
+const VERSION="v2.64";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.64","26/12/2026",["💀 El escudo de la cabecera crece y cobra vida: ojos encendidos, halo dorado y un destello que lo cruza"]],
  ["v2.63","26/12/2026",["⚖ Aviso legal y créditos al pie de la web: de quién es el juego, de dónde salen los datos y quién hizo los dibujos","🔒 Privacidad y cookies: qué datos se guardan, para qué y cómo pedir que se borren. Está en «Acerca de»"]],
  ["v2.62","26/12/2026",["📡 Señal entrante: durante las 48 horas siguientes a cada transmisión de la sonda, el símbolo de RAXXLA de la cabecera se llena de ruido y lanza ondas de radar, con un anillo de luces que se va apagando. Al tocarlo se abre la transmisión y se descifra"]],
  ["v2.61","26/12/2026",["📡 La sonda RAXXLA transmite cifrado: ruido, símbolos que cambian y un botón para descifrar el parte","🔗 Cada pista del parte lleva a la web donde se habla de ella, y al final está la señal original"]],
