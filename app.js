@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.67";
+const VERSION="v2.68";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.68","26/12/2026",["🌿 El Cuaderno de campo dice qué especie es cada planta y cuánto paga, y «Dónde se cobra más» reúne los cinco planetas más rentables cerca de nuestros sistemas","🌌 Y estrena fondo: una selva de noche con plantas que brillan"]],
  ["v2.67","26/12/2026",["🔭 Excursiones cerca de casa: seis lugares a menos de 420 años luz de Catun se turnan con los viajes largos, cada uno con su dibujo. El primero sale el lunes 28"]],
  ["v2.66","26/12/2026",["⚖ Consejos al día con Law & Disorder: nueva sección «Delitos y mala fama», con los niveles de delito y cómo se limpia cada uno. El escáner de órdenes de muerte ya no existe en el juego"]],
  ["v2.65","26/12/2026",["💀 El escudo avisa cuando llega el SITREP: ojos verdes y «SITREP RECIBIDO» en la cabecera. Tócalo y vas directo al parte. Se apaga al leerlo o a las 12 horas"]],
@@ -1796,6 +1797,24 @@ let COD=null,COD_T=0,COD_C=false,COD_TODO=false;
 function cargaCod(){if(COD_C||COD&&Date.now()-COD_T<10*60e3)return;COD_C=true;
   fresco(DAT_RAW+"codice.json").then(r=>r.ok?r.json():null).then(j=>{if(j&&(j.hallazgos||[]).length)COD=j.hallazgos}).catch(()=>{}).finally(()=>{COD_C=false;COD_T=Date.now();if(!COD)COD=[];if(VACT=="cro"&&CS=="campo")pintaCro()})}
 const COD_VIDA={Bacterial:"Bacterium",Cactoid:"Cactoida",Fungoids:"Fungoida",Tussocks:"Tussock",Conchas:"Concha",Shrubs:"Frutexa",Fonticulus:"Fonticulua",Aleoids:"Aleoida",Fumerolas:"Fumerola",Electricae:"Electricae"};
+// precio base de Vista Genomics por especie, en el orden del códice (Stratum 07 = la 7.ª). Fuente: ed-dsn.net, contrastada con ArtemisScannerTracker
+const COD_CR={Aleoids:"Arcus 7252500,Coronamus 6284600,Spica 3385200,Laminiae 3385200,Gravis 12934900",
+ Bacterial:"Aurasus 1000000,Nebulus 5289900,Scopulum 4934500,Acies 1000000,Vesicula 1000000,Alcyoneum 1658500,Tela 1949000,Informem 8418000,Volu 7774700,Bullaris 1152500,Omentum 4638900,Cerbrus 1689800,Verrata 3897000",
+ Cactoid:"Cortexum 3667600,Lapis 2483600,Vermis 16202800,Pullulanta 3667600,Peperatis 2483600",
+ Clypeus:"Lacrimam 8418000,Margaritus 11873200,Speculumi 16202800",
+ Conchas:"Renibus 4572400,Aureolas 7774700,Labiata 2352400,Biconcavis 19010800",
+ Electricae:"Pluma 6284600,Radialem 6284600",
+ Fonticulus:"Segmentatus 19010800,Campestris 1000000,Upupam 5727600,Lapida 3111000,Fluctus 20000000,Digitos 1804100",
+ Fumerolas:"Carbosis 6284600,Extremus 16202800,Nitris 7500900,Aquatis 6284600",
+ Fungoids:"Setisis 1670100,Stabitis 2680300,Bullarum 3703200,Gelata 3330300",
+ Osseus:"Fractus 4027800,Discus 12934900,Spiralis 2404700,Pumice 3156300,Cornibus 1483000,Pellebantus 9739000",
+ Recepta:"Umbrux 12934900,Deltahedronix 16202800,Conditivus 14313700",
+ Shrubs:"Flabellum 1808900,Acus 7774700,Metallicum 1632500,Flammasis 10326000,Fera 1632500,Sponsae 5988000,Collum 1639800",
+ Stratum:"Excutitus 2448900,Paleas 1362000,Laminamus 2788300,Araneamus 2448900,Limaxus 1362000,Cucumisis 16202800,Tectonicas 19010800,Frigus 2637500",
+ Tubus:"Conifer 2415500,Sororibus 5727600,Cavas 11873200,Rosarium 2637500,Compagibus 7774700",
+ Tussocks:"Pennata 5853800,Ventusa 3227700,Ignis 1849000,Cultro 1766600,Catena 1766600,Pennatis 1000000,Serrati 4447100,Albata 3252500,Propagito 1000000,Divisa 1766600,Caputus 3472400,Triticum 7774700,Stigmasis 19010800,Virgam 14313700,Capillum 7025800"};
+function codEsp(x){if(x.sub!="Organic Structures")return null;const[g,i]=String(x.n||"").split(" "),e=COD_CR[g]&&COD_CR[g].split(",")[+i-1];if(!e)return null;const[n,c]=e.split(" ");return{n:`${COD_VIDA[g]||g} ${n}`,cr:+c}}
+const codM=c=>(c/1e6).toLocaleString("es-ES",{minimumFractionDigits:1,maximumFractionDigits:1})+" M";
 const COD_GEO=[[/^IceFumarole/,"fumarolas de hielo"],[/^Fumarole/,"fumarolas"],[/^IceGeysers/,"géiseres de hielo"],[/^Geysers/,"géiseres"],[/^Gas Vents/,"respiraderos de gas"],[/^Lava Spouts/,"surtidores de lava"]];
 const COD_MAT=[[/SulphurDioxide/,"azufre"],[/SilicateVapour/,"silicatos"],[/Water/,"agua"],[/Ammonia/,"amoníaco"],[/Iron/,"hierro"],[/Nitrogen/,"nitrógeno"],[/CarbonDioxide/,"dióxido de carbono"],[/Methane/,"metano"]];
 const COD_MUN=[["Earth Likes","mundo como la Tierra"],["Water Worlds","mundo acuático"],["Ammonia Worlds","mundo de amoníaco"],["High Metal Content","mundo rico en metal"],["Metal Rich","mundo metálico"],["Rocky Ice","mundo de roca y hielo"],["Rocky","mundo rocoso"],["Ice","mundo helado"]];
@@ -1818,13 +1837,16 @@ function campoHTML(){cargaCod();const cab=hjCab("🌿 CUADERNO DE CAMPO","Vida y
   const L=[...K.values()].sort((a,b)=>b.t-a.t);if(!L.length)return cab+sinNovedad("campo");
   const G=new Map();for(const x of L){if(!G.has(x.sys))G.set(x.sys,[]);G.get(x.sys).push(x)}
   const gen=new Set(L.filter(x=>x.sub=="Organic Structures").map(x=>codNom(x)[1])),R=L.filter(x=>L[0].t-x.t<14*86400).map(x=>[x,codNom(x)]).sort((a,b)=>b[1][2]-a[1][2]||b[0].t-a[0].t)[0];
+  const Q=new Map();for(const x of L){const e=codEsp(x);if(!e||!x.cuerpo)continue;const k=x.sys+"|"+x.cuerpo;if(!Q.has(k))Q.set(k,{x,E:new Map()});Q.get(k).E.set(e.n,e.cr)}   // lo que suma cada cuerpo
+  const P=[...Q.values()].map(q=>({...q,cr:[...q.E.values()].reduce((a,b)=>a+b,0)})).sort((a,b)=>b.cr-a.cr||b.x.t-a.x.t).slice(0,5);
   const S=[...G],V=COD_TODO?S:S.slice(0,6),cu=(x,n)=>x.cuerpo?x.cuerpo.startsWith(n+" ")?x.cuerpo.slice(n.length+1):x.cuerpo==n?"":x.cuerpo:"";
-  return cab+`<div class="hjP"><div class="hjK">— ${cr(L.length)} HALLAZGOS DESDE EL ${codDia(L[L.length-1].t)} —</div><p class="hjS">${G.size} sistemas · ${gen.size} géneros de vida distintos</p>
+  return cab+`<div class="hjP cmE"><div class="hjK">— ${cr(L.length)} HALLAZGOS DESDE EL ${codDia(L[L.length-1].t)} —</div><p class="hjS">${G.size} sistemas · ${gen.size} géneros de vida distintos</p>
   ${R&&R[1][2]>1?`<div class="cmR"><div class="hjK">★ LA RAREZA</div><b>${R[1][0]} ${esc(R[1][1].charAt(0).toUpperCase()+R[1][1].slice(1))}</b><div>${R[0].cuerpo&&R[0].cuerpo!=R[0].sys?esc(R[0].cuerpo)+`<button class="cp" data-cp="${esc(R[0].sys)}" title="Copiar sistema" aria-label="Copiar ${esc(R[0].sys)}">⧉</button>`:codSis(R[0].sys,1)} · ${codCer(R[0])} · visto el ${codDia(R[0].t)}</div></div>`:""}
-  ${V.map(([n,X])=>{const C=new Map();for(const x of X){const k=cu(x,n),[i,t]=codNom(x);if(!C.has(k))C.set(k,new Set());C.get(k).add(i=="🌱"?t:i+" "+t)}
-    return`<div class="cmF"><div class="cmH"><b>${codSis(n,1)}</b><span>${X.length} hallazgo${X.length==1?"":"s"} · ${codDia(X[0].t)}</span></div><i>${codCer(X[0])}</i>${[...C].sort((a,b)=>a[0].localeCompare(b[0],"es",{numeric:true})).map(([k,T])=>`<p>${k?`<em>${esc(k)}</em> `:""}${[...T].map(esc).join(" · ")}</p>`).join("")}</div>`}).join("")}
+  ${P.length?`<div class="cmR cmT"><div class="hjK">💰 DÓNDE SE COBRA MÁS</div>${P.map(p=>`<div class="cmL"><b class="cmP cmX">${codM(p.cr)}</b><span><b>${esc(p.x.cuerpo)}</b><button class="cp" data-cp="${esc(p.x.sys)}" title="Copiar sistema" aria-label="Copiar ${esc(p.x.sys)}">⧉</button><br>${[...p.E.keys()].map(esc).join(" · ")}<br><i>${codCer(p.x)}</i></span></div>`).join("")}</div>`:""}
+  ${V.map(([n,X])=>{const C=new Map();for(const x of X){const k=cu(x,n),[i,t]=codNom(x);const e=codEsp(x);if(!C.has(k))C.set(k,new Set());C.get(k).add(e?`${esc(e.n)} <b class="cmP${e.cr>=1e7?" cmX":""}">${codM(e.cr)}</b>`:esc(i=="🌱"?t:i+" "+t))}
+    return`<div class="cmF"><div class="cmH"><b>${codSis(n,1)}</b><span>${X.length} hallazgo${X.length==1?"":"s"} · ${codDia(X[0].t)}</span></div><i>${codCer(X[0])}</i>${[...C].sort((a,b)=>a[0].localeCompare(b[0],"es",{numeric:true})).map(([k,T])=>`<p>${k?`<em>${esc(k)}</em> `:""}${[...T].join(" · ")}</p>`).join("")}</div>`}).join("")}
   ${S.length>6?`<button class="hjB" data-cmtodo>${COD_TODO?"Ver solo los últimos 6 sistemas":`Ver los ${S.length-6} sistemas anteriores`}</button>`:""}
-  <div class="hjF">Hallazgos del códice que mandan los pilotos por EDDN, a 20 al o menos de nuestros sistemas. No se sabe quién los encontró. Si fuiste tú, cuéntaselo al almirante.</div></div>`}
+  <div class="hjF">Hallazgos del códice que mandan los pilotos por EDDN, a 20 al o menos de nuestros sistemas. No se sabe quién los encontró. Si fuiste tú, cuéntaselo al almirante.<br>Precio base de Vista Genomics en millones de créditos, por las tres muestras de cada especie. Si eres el primero en registrarla en ese planeta, se cobra unas 5 veces más. Precios de la comunidad (<a href="https://ed-dsn.net/en/vista-genomics-values/" target="_blank" rel="noopener">Deep Space Network</a>): pueden cambiar.</div></div>`}
 // --- 🔭 La excursión de la semana (excursiones.txt de cdsn-datos, a mano): cambia cada lunes
 let EXC={ini:0,L:[]};
 function excLee(t){const E={ini:0,L:[]};for(const b of String(t||"").split(/^---\s*$/m)){const e={tit:"",txt:[]};let off=false;
