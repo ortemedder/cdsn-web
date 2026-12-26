@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.60";
+const VERSION="v2.61";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.61","26/12/2026",["📡 La sonda RAXXLA transmite cifrado: ruido, símbolos que cambian y un botón para descifrar el parte","🔗 Cada pista del parte lleva a la web donde se habla de ella, y al final está la señal original"]],
  ["v2.60","26/12/2026",["🔧 El concesionario estrena Taller: eliges nave y para qué la quieres, y te monta un equipo pieza a pieza con lo que cuesta de verdad, seguro incluido. Se abre ya montada en Coriolis o en EDSY","🔔 Y Novedades: qué estaciones de CDSN ganan o pierden naves, y la nave de la semana, una distinta cada lunes"]],
  ["v2.59","25/12/2026",["🌀 El símbolo de RAXXLA de la cabecera cobra vida: las piezas se abren, giran, encajan y se iluminan, y luego se convierte en un interrogante y en la sonda","🛡 En el ordenador, la barra de La Crónica enseña el estado del escuadrón: sistemas controlados, alertas graves y pilotos de hoy. Al tocarlo se va a Hoy"]],
  ["v2.58","25/12/2026",["⚖ El concesionario compara dos naves, cara a cara, y te dice la estación de CDSN más cercana que vende cada una","🛒 Y si dudas, «¿Cuál me compro?»: pones el presupuesto y a qué te dedicas, y te propone tres naves de las que vendemos"]],
@@ -1504,7 +1505,7 @@ function busIr(r){const tx=s=>busNorm(sinMarcas(String(s||"")).replace(/\[\[|\]\
   else if(r.k=="t"){irCro("tablon");el=busca("#vCro .anunc, #vCro .tabH, #vCro [data-an]",(ANUN[r.i]||{}).t)}
   else if(r.k=="b"){irCro("bitacora");el=busca("#vCro .bz",r.e.titulo||r.e.texto)}
   else if(r.k=="p"){irCro("raxxla");PAD_TAB=r.sk;padAbre();el=busca("#padLB article",r.e.t)}
-  else if(r.k=="r"){irCro("raxxla");el=busca("#vCro .sonda .sdP",sdFechas(r.p));let d=el&&el.closest("details");while(d){d.open=true;d=d.parentElement&&d.parentElement.closest("details")}}
+  else if(r.k=="r"){SD_AB.add(r.p.n);irCro("raxxla");el=document.querySelector(`#vCro .sonda .sdX[data-n="${+r.p.n||0}"]`);let d=el&&el.closest("details");while(d){d.open=true;d=d.parentElement&&d.parentElement.closest("details")}}
   if(!el)return;if(r.k=="s")el.querySelector(".anaP")?.setAttribute("open","");el.closest(".diasP")?.setAttribute("open","");
   setTimeout(()=>{el.style.scrollMarginTop="70px";el.scrollIntoView({block:el.offsetHeight>innerHeight*.7?"start":"center"});el.classList.remove("busVisto");void el.offsetWidth;el.classList.add("busVisto");setTimeout(()=>el.classList.remove("busVisto"),3500)},60)}
 function busNot(){return[...(D.noticias||[]),...EXTRA].filter(n=>n[2]!="escucha"&&raxNotVale(n)).sort((a,b)=>b[0]-a[0])}
@@ -1560,7 +1561,7 @@ function busPinta(){const o=document.getElementById("busFS");if(!o||o.hidden)ret
     +(tot?`<div class="busD" style="margin:10px 0">Toca una línea para leerla entera.</div>`:"")}
 function busDet(r){const ng=negritas;if(r.k=="n")return`<div>${ng(r.n[1])}</div>${r.n[5]?`<div class="bfT2">${ng(r.n[5]).replace(/\n/g,"<br>")}</div>`:""}`;
   if(r.k=="s")return parteCuerpo(r.p);if(r.k=="c")return`<div><b>${ng(r.c.t)}</b></div>${fijImg(r.c.I)}${r.c.x?`<div class="bfT2">${ng(r.c.x).replace(/\n/g,"<br>")}</div>`:""}`;
-  if(r.k=="t")return anuncioHTML([{...ANUN[r.i],img:""}],0);if(r.k=="p")return`<div class="bfT2">📓 ${esc(r.nom)}</div><div><b>${negritas(r.e.t)}</b></div><div>${padTexto(r.e.x)}</div>`;if(r.k=="r")return`<section class="sonda"><div class="sdP">${sdCab(r.p)}${sdCuerpo(r.p)}</div></section>`;if(r.k=="b")return`<div><b>${ng(r.e.titulo||"")}</b>${r.e.sistema?` · ${esc(r.e.sistema)}`:""}</div><div class="bfT2">${ng(r.e.texto||"").replace(/\n/g,"<br>")}</div>`;return""}
+  if(r.k=="t")return anuncioHTML([{...ANUN[r.i],img:""}],0);if(r.k=="p")return`<div class="bfT2">📓 ${esc(r.nom)}</div><div><b>${negritas(r.e.t)}</b></div><div>${padTexto(r.e.x)}</div>`;if(r.k=="r")return`<section class="sonda">${sdPagina(r.p)}</section>`;if(r.k=="b")return`<div><b>${ng(r.e.titulo||"")}</b>${r.e.sistema?` · ${esc(r.e.sistema)}`:""}</div><div class="bfT2">${ng(r.e.texto||"").replace(/\n/g,"<br>")}</div>`;return""}
 // v2.46: qué filtros valen con cada listado; si no casan, manda la última tecla (antes daban siempre «Archivo no encontrado»)
 const busCasan=(m,f)=>!f||!BUS_MODOS.includes(m)||(m=="sit"||m=="com")&&f!="gue";
 function busTecla(c){if(c=="salir")return busCierra();if(BUS_V)busAtras();if(c=="ayuda")BUS_AYUDA=!BUS_AYUDA;
@@ -1593,7 +1594,7 @@ function busMarca(v){const q=busNorm(BUS_Q.trim());if(!q)return;
     for(;k>=0;k=n.indexOf(q,k+q.length)){f.append(s.slice(a,k));const m=document.createElement("mark");m.className="bfMk";m.textContent=s.slice(k,k+q.length);f.append(m);a=k+q.length}
     f.append(s.slice(a));t.replaceWith(f)}}
 document.getElementById("vCro").addEventListener("toggle",e=>{const c=e.target.classList;if(c.contains("anaP"))ANA_AB=e.target.open;else if(c.contains("diasP"))DIAS_AB=e.target.open},true);
-document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax,.sdAv,.sdMas,.exAv");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR")||b.classList.contains("sdAv")||b.classList.contains("sdMas")||b.classList.contains("exAv"))scrollTo(0,0);return}
+document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec button,.raxR,.padAv,.parRax,.sdAv,.exAv");if(b&&typeof menuAbre=="function")menuAbre(false);if(b&&b.classList.contains("padAv")){CS="raxxla";pintaCro();scrollTo(0,0);padAbre();return}if(b){CS=b.dataset.c;pintaCro();if(b.classList.contains("raxR")||b.classList.contains("sdAv")||b.classList.contains("exAv"))scrollTo(0,0);return}
   const nv=e.target.closest("[data-nvm],[data-nvir],[data-nvcmp]");   // v2.58
   if(nv){const d=nv.dataset;if(d.nvm)NAV_M=d.nvm;else if(d.nvir){NAV=d.nvir;NAV_M="cat"}else{[NAV,NAV2]=d.nvcmp.split(",");NAV_M="cmp"}NAV_TODO=false;navGuarda();pintaCro();
     if(d.nvm)document.querySelector(`.nvT [data-nvm="${NAV_M}"]`)?.focus();else document.querySelector(".nvT")?.scrollIntoView({block:"center"});return}
@@ -2502,25 +2503,68 @@ const SD_NIV=["","Silencio en todas las frecuencias","Eco débil","Señal interm
 const SD_MES=["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
 function sdFechas(p){const f=s=>{const[a,m,d]=String(s||"").split("-").map(Number);return a?{a:a+1286,m:SD_MES[m-1],d}:null},A=f(p.desde),B=f(p.hasta);
   if(!B)return"";if(!A)return`${B.d} ${B.m} ${B.a}`;return A.m==B.m&&A.a==B.a?`DEL ${A.d} AL ${B.d} ${B.m} ${B.a}`:`DEL ${A.d} ${A.m} AL ${B.d} ${B.m} ${B.a}`}
-function sdCuerpo(p){const ng=typeof negritas=="function"?negritas:esc,n=Math.max(1,Math.min(5,+p.nivel||1)),li=(L,i)=>L.map(x=>`<li>${ng(x)}</li>`).join("");
-  const fila=(ico,tit,cuerpo)=>cuerpo?`<div class="sdL"><span class="sdI">${ico}</span><div><div class="sdK">${tit}</div>${cuerpo}</div></div>`:"";
-  const ex=[...(p.nuevas||[]).map(t=>`<li>🆕 ${ng(t)}</li>`),...(p.actualizadas||[]).map(t=>`<li>🔄 ${ng(t)}</li>`)].join("");
-  return fila("🛰️","Frecuencias barridas",(p.frecuencias||[]).length?`<div class="sdFr">${p.frecuencias.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:"")
-    +fila("🔭","Señal principal",p.senal?`<p>${ng(p.senal)}</p>`:"")
-    +fila("🧭","Pistas abiertas",(p.abiertas||[]).length?`<ul>${li(p.abiertas)}</ul>`:"")
-    +fila("🗝️","Pistas cerradas",(p.cerradas||[]).length?`<ul>${li(p.cerradas)}</ul>`:"")
-    +fila("📜","Expedientes del archivo",ex?`<ul class="sdEx">${ex}</ul>`:"")
-    +(p.frase?`<div class="sdPa">${AV("MK1 EL PADRINO",38)}<div><i>«${esc(p.frase)}»</i><span>— MK1 EL PADRINO</span></div></div>`:"")
-    +`<div class="sdNv"><span class="sdK">Nivel de señal</span><span class="sdBar" title="${n} de 5">${"▮".repeat(n)}<s>${"▮".repeat(5-n)}</s></span><span>${SD_NIV[n]}</span></div>`
-    +`<div class="sdFin">— fin de la transmisión —</div>`}
-function sdCab(p){return`<div class="sdSel">EXP. RX-${String(p.n||0).padStart(3,"0")}<br>CLASIFICACIÓN: ABIERTA</div><div class="sdT">📡 PARTE SEMANAL DE LA SONDA</div>
-  <div class="sdS">TRANSMISIÓN N.º ${String(p.n||0).padStart(3,"0")} · ${sdFechas(p)}</div><div class="sdFil">✦ ⋆ ✧ ⋆ ✦</div>`}
+// ---------- v2.61: el parte de la sonda es una TRANSMISIÓN INTERCEPTADA: llega cifrada, entre ruido, y se descifra con un botón ----------
+// Los signos son letra propia (cdsn-cifra.woff2, la hace tools/cifra.py: van en las letras A a X).
+const SD_AB=new Set(),sdNiv=p=>Math.max(1,Math.min(5,+p.nivel||1)),sdNum=p=>String(p.n||0).padStart(3,"0");   // SD_AB: transmisiones ya descifradas en esta visita
+const SD_PZ=["","Una pieza encendida","Dos piezas encendidas","Tres piezas encendidas","Cuatro piezas encendidas","Cinco piezas encendidas"];
+const SD_SIM=(()=>{const mz=(p,x,y)=>p.map(([a,b])=>[x?1000-a:a,y?1000-b:b]),A=[[273,107],[446,107],[446,266],[364,266],[325,336],[187,257]],B=[[132,350],[270,430],[230,500],[270,570],[132,650],[46,500]];
+  return[mz(A,1,0),mz(B,1,0),mz(A,1,1),mz(A,0,1),B,A].map(p=>p.join(" "))})();   // la última (arriba a la izquierda) no se enciende nunca
+function sdSimbolo(n){return`<svg class="sdXs" viewBox="0 0 1000 1000" role="img" aria-label="Símbolo de Raxxla: ${SD_PZ[n].toLowerCase()} de seis">${SD_SIM.map((p,i)=>`<polygon points="${p}" class="${i<n?"on":""}"/>`).join("")}<g><polygon points="379,290 621,290 742,500 621,710 379,710 258,500" stroke-dasharray="22 22"/><circle cx="500" cy="500" r="97"/><path d="M431 381A137 137 0 0 1 569 381M363 500A137 137 0 0 0 431 619M637 500A137 137 0 0 1 569 619"/><circle class="pu" cx="500" cy="500" r="12"/></g></svg>`}
+function sdFrase(p){const f=x=>{const[a,m,d]=String(x||"").split("-").map(Number);return a?{a:a+1286,m:new Date(2000,m-1,1).toLocaleDateString("es-ES",{month:"long"}),d}:null},A=f(p.desde),B=f(p.hasta);if(!B)return"";
+  return A?`Captada entre el ${A.d}${A.m==B.m?"":` de ${A.m}`}${A.a==B.a?"":` de ${A.a}`} y el ${B.d} de ${B.m} de ${B.a}.`:`Captada el ${B.d} de ${B.m} de ${B.a}.`}
+const sdDom=u=>{try{const h=new URL(u).hostname.replace(/^www\./,"");return/^https?:$/.test(new URL(u).protocol)?h:""}catch(e){return""}};
+const sdEnl=(u,t)=>sdDom(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${t(sdDom(u))}</a>`:"";
+function sdCabeza(p,viva){const n=sdNiv(p);return`${viva?`<canvas width="640" height="430" aria-hidden="true"></canvas>`:""}<div class="sdXt"><span>RX-${sdNum(p)}</span><span>Sonda de Sion</span></div>${sdSimbolo(n)}
+  <div class="sdXi"><h3>Transmisión ${sdNum(p)}</h3><p class="sdXc">${sdFrase(p)}<br>${SD_PZ[n]}. ${SD_NIV[n]}.</p>`}
+// viva: con ruido y cifrada hasta que se pulsa el botón. Sin viva (buscador y transmisiones anteriores): se lee directamente.
+function sdPagina(p,viva){const ng=typeof negritas=="function"?negritas:esc,foro=u=>u=="forums.frontier.co.uk"?"en el foro":"en "+esc(u);
+  const pistas=(T,L,U,c)=>(L||[]).length?`<div class="${c}"><h4>${T}</h4>${L.map((x,i)=>`<div class="sdXd">${ng(x)}${sdEnl((U||[])[i],h=>`Ir a la señal, ${foro(h)}\u00a0↗`)}</div>`).join("")}</div>`:"",E=p.enlaces||{},N=[...(p.nuevas||[]),...(p.actualizadas||[])];
+  const hay=[...(p.abiertas_url||[]),...(p.cerradas_url||[]),...Object.values(E)].some(sdDom);if(viva)setTimeout(sdArranca);
+  return`<div class="sdX${viva?" viva":""}${viva&&!SD_AB.has(p.n)?" cif":""}" data-n="${+p.n||0}">${sdCabeza(p,viva)}
+  <div class="sdXo">Origen: <b style="width:118px"></b><br>Destinatario: <b style="width:60px"></b> <b style="width:84px"></b></div>
+  ${viva?`<div class="sdXz"><div class="sdXg" aria-hidden="true"></div><button type="button" data-sdab>Descifrar la transmisión</button></div>`:""}
+  <div class="sdXa"><p class="sdXp" tabindex="-1">${ng(p.senal||"")}</p>${pistas("Puertas entreabiertas",p.abiertas,p.abiertas_url,"")}${pistas("Puertas selladas",p.cerradas,p.cerradas_url,"no")}
+  ${N.length?`<div class="sdXf"><h4>La señal original</h4>${N.map(t=>sdEnl(E[t],h=>`${ng(t)}<span>${esc(h)}\u00a0↗</span>`)||`<div class="sdXd">${ng(t)}</div>`).join("")}</div>`:""}${hay?`<p class="sdXn">Lo que hay al otro lado está casi siempre en inglés.</p>`:""}
+  ${p.frase?`<div class="sdXq">${AV("MK1 EL PADRINO",60)}<div><q>${esc(p.frase)}</q><span>MK1 El Padrino</span></div></div>`:""}
+  <p class="sdXe">Fin de la transmisión.<br>La sexta pieza no se ha encendido nunca.</p></div></div></div>`}
+// El ruido: un solo reloj para todas las transmisiones vivas que estén a la vista
+let sdReloj=0;const sdQuieto=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+function sdArranca(){clearInterval(sdReloj);const L=[...document.querySelectorAll(".sdX.viva")].map(e=>({e,m:null}));if(!L.length)return;
+  const pasa=()=>{if(document.hidden)return;let vivo=false;for(const o of L){if(!o.e.isConnected)continue;vivo=true;const b=o.e.getBoundingClientRect();if(!b.width||b.bottom<0||b.top>innerHeight)continue;
+      if(!o.m){o.m=sdMonta(o.e);o.m();if(sdQuieto())o.fin=true}else if(!o.fin)o.m()}if(!vivo)clearInterval(sdReloj)};
+  pasa();sdReloj=setInterval(pasa,90)}
+function sdMonta(e){const R=Math.random,cv=e.querySelector("canvas"),x=cv.getContext("2d"),g=()=>String.fromCharCode(65+(R()*24|0)),Z=e.querySelector(".sdXg"),PZ=[...e.querySelectorAll(".sdXs>polygon")],niv=PZ.filter(p=>p.classList.contains("on")).length;
+  const EN=[0,1,2,3,4].slice(0,niv),br=PZ.map((_,i)=>i<niv?1:0);let k=0,F=[],PAL=[],aso=null,banda=-9;e.sdDes=-1;
+  const fila=(y,t)=>{x.fillStyle="#020504";x.fillRect(0,y,640,2);for(let i=0;i<640;i+=2){const f=i/640,h=Math.exp(-Math.pow((f-.5-.03*Math.sin(t/18))*3.1,2)),l=[.13,.31,.72,.88].some(a=>Math.abs(f-a-.004*Math.sin(t/9+a*40))<.004)&&Math.sin(t/5+f*30)>-.2,v=R()*R()*(.12+.5*h)+(l?.38*R():0);
+      if(v>.05){x.fillStyle=`rgba(${20+60*v|0},${120+130*v|0},${95+90*v|0},${Math.min(.85,v)})`;x.fillRect(i,y,2,2)}}};
+  for(let y=0;y<430;y+=2)fila(y,-y/2);
+  if(Z&&Z.offsetWidth){const N=Math.max(18,Math.floor(Z.offsetWidth/10.6)),L=[""];for(const w of (e.dataset.txt||e.querySelector(".sdXp").textContent).split(" ")){const u=L[L.length-1];if((u+" "+w).trim().length>N)L.push(w);else L[L.length-1]=(u+" "+w).trim()}
+    const LL=L.slice(0,+e.dataset.filas||10);Z.style.gridTemplateColumns=`repeat(${N},1fr)`;Z.innerHTML="<i></i>".repeat(N*LL.length);
+    F=[...Z.children].map((c,i)=>({c,x:i%N,y:i/N|0,r:LL[i/N|0][i%N]||"",s:R()<.12?"":g(),o:.45+.55*R(),u:R()}));
+    LL.forEach((l,y)=>{for(const m of l.matchAll(/\p{L}{6,}/gu))PAL.push([y,m.index,m[0].length])})}
+  return()=>{k++;
+    // los lados encendidos van saltando entre cinco piezas; siempre hay tantos como el nivel
+    if(niv<5&&k%11==0){const lib=[0,1,2,3,4].filter(i=>!EN.includes(i));EN.push(lib[R()*lib.length|0]);EN.shift()}
+    PZ.forEach((p,i)=>{const d=EN.includes(i)?1:0;br[i]+=(d-br[i])*.42;let v=br[i];if(d&&!sdQuieto()&&R()<.06)v*=.45;p.style.fill=`rgb(${4+43*v|0},${17+207*v|0},${12+154*v|0})`;p.style.stroke=v>.5?"#b9ffe6":"#2a7a60"});
+    if(!e.classList.contains("cif"))return;
+    x.drawImage(cv,0,0,640,428,0,2,640,428);fila(0,k);
+    // de vez en cuando asoma una palabra de verdad; una interferencia barre las líneas
+    if(k%26==8&&PAL.length)aso=[...PAL[R()*PAL.length|0],k+9];if(aso&&k>aso[3])aso=null;if(R()<.09)banda=0;else if(banda>-5)banda+=1.3;
+    const golpe=R()<.05,q=e.sdDes<0?0:(e.sdDes++)/22;
+    for(const f of F){const c=f.c,st=c.style;if(q&&f.u<q*1.25-.025*f.y){if(f.d)continue;f.d=1;c.textContent=f.r;c.className="l";st.opacity=1;st.transform="";continue}
+      const v=R(),b=Math.abs(f.y-banda)<.8;if(v<.05)f.s="";else if(v<(b?.7:.13))f.s=g();if(R()<.12)f.o=R()<.25?.08:.4+.6*R();
+      const as=aso&&f.y==aso[0]&&f.x>=aso[1]&&f.x<aso[1]+aso[2]&&R()>.12;c.textContent=as?f.r:f.s;c.className=as?"l":b||v<.03?"f":"";st.opacity=as?1:golpe?.25*f.o:f.o;st.transform=b?`translateX(${(R()*8-4).toFixed(1)}px)`:""}
+    if(q>1.35)sdAbre(e)}}
+function sdAbre(e){e.classList.remove("cif");e.querySelector(".sdXp")?.focus({preventScroll:true})}
+function sdDescifra(e){const n=+e.dataset.n;if(!e.classList.contains("cif")||e.sdDes>0)return;SD_AB.add(n);const b=e.querySelector("[data-sdab]");if(sdQuieto()||e.sdDes===undefined)return sdAbre(e);e.sdDes=1;b.textContent="Descifrando…";b.disabled=true}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-sdab],[data-sdgo]");if(!b)return;const e=b.closest(".sdX");if(b.matches("[data-sdab]"))return sdDescifra(e);
+  irCro("raxxla");setTimeout(()=>{const d=document.querySelector("#vCro .sonda .sdX.viva");if(!d)return;d.scrollIntoView({block:"start"});scrollBy(0,-70);setTimeout(()=>sdDescifra(d),500)},60)});
 // v2.44: entero en la portada solo el día en que sale; el resto de la semana, una línea que lleva a él.
 const sondaHoy=()=>sondaVer()&&SONDA.length&&SONDA[0].fecha==new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"})?SONDA[0]:null;
-const sdBarra=p=>{const n=Math.max(1,Math.min(5,+p.nivel||1));return`<span class="sdBar">${"▮".repeat(n)}<s>${"▮".repeat(5-n)}</s></span>`};
 function sondaPortada(){if(!sondaVer()||!SONDA.length)return"";const u=SONDA[0];
-  if(!sondaHoy())return`<div class="sdAv" data-c="raxxla">📡 <b>Parte semanal de la sonda</b> · N.º ${String(u.n||0).padStart(3,"0")} · ${sdBarra(u)} ${esc(SD_NIV[Math.max(1,Math.min(5,+u.nivel||1))])} · <u>leer la transmisión</u></div>`;
-  return`<section class="sonda" data-sdp="1"><div class="sdP">${sdCab(u)}${sdCuerpo(u)}<div class="sdMas" data-c="raxxla">🌀 Más en «¿Dónde está RAXXLA?» · transmisiones anteriores</div></div></section>`}
+  if(!sondaHoy())return`<div class="sdAv" data-c="raxxla">📡 <b>Transmisión ${sdNum(u)} de la sonda</b> · ${esc(SD_NIV[sdNiv(u)])} · <u>${SD_AB.has(u.n)?"leerla otra vez":"descifrarla"}</u></div>`;
+  setTimeout(sdArranca);   // v2.61: el día que sale, solo el símbolo, un trozo cifrado y el botón
+  return`<section class="sonda"><div class="sdX viva cif" data-filas="3" data-n="${+u.n||0}" data-txt="${esc(u.senal||"")}">${sdCabeza(u,true)}<div class="sdXz"><div class="sdXg" aria-hidden="true"></div><button type="button" data-sdgo>${SD_AB.has(u.n)?"Volver a la transmisión":"Descifrar la transmisión"}</button></div></div></div></section>`}
 // v2.52: el lanzamiento (21-dic, del anuncio de la sonda), siempre el último de la lista: el origen de la misión. Fijo aquí para que siga aunque se quite el anuncio.
 const SD_LANZA=[
  "Sala de control del escuadrón, hora de despegue. **MK1 El Padrino**, director del Proyecto RAXXLA, levantó el brazo, apuntó a la galaxia y dijo solo una palabra: «Suéltenla». Y la sonda salió disparada hacia lo desconocido con más ilusión que combustible.",
@@ -2533,7 +2577,7 @@ function sondaLanza(){return`<section class="sonda sdLz"><div class="sdP"><div c
   <h3>¡LANZADA LA SONDA! RUMBO: RAXXLA</h3><div class="sdLzS">El Padrino señala, la sala aplaude y uno se lo pierde en el baño</div><a class="sdLzI" href="anuncio-sonda-hd.jpg" target="_blank" rel="noopener" title="Ver el dibujo en grande"><img src="anuncio-sonda.jpg" alt="Lanzamiento de la sonda rumbo a Raxxla" loading="lazy"></a>
   <details><summary>leer la crónica del lanzamiento</summary>${SD_LANZA.map(l=>`<p>${negritas(l)}</p>`).join("")}</details><div class="sdLzP">Rumbo: desconocido · Combustible: optimismo · Retorno: cuando haya noticias</div></div></section>`}
 function sondaHTML(forzar){if(!(forzar||sondaVer())||!SONDA.length)return"";const[u,...v]=SONDA;
-  return`<section class="sonda"><div class="sdP">${sdCab(u)}${sdCuerpo(u)}</div>${v.length?`<details class="sdH"><summary>🗄 Transmisiones anteriores · ${v.length}</summary>${v.map(p=>`<details class="sdO"><summary>N.º ${String(p.n||0).padStart(3,"0")} · ${sdFechas(p)} · ${"▮".repeat(Math.max(1,Math.min(5,+p.nivel||1)))}</summary><div class="sdP">${sdCab(p)}${sdCuerpo(p)}</div></details>`).join("")}</details>`:""}</section>`}
+  return`<section class="sonda">${sdPagina(u,true)}${v.length?`<details class="sdH"><summary>Transmisiones anteriores · ${v.length}</summary>${v.map(p=>`<details class="sdO"><summary>Transmisión ${sdNum(p)} · ${sdFechas(p)} · ${SD_NIV[sdNiv(p)]}</summary>${sdPagina(p)}</details>`).join("")}</details>`:""}</section>`}
 // v2.21/v2.22: BITÁCORA DE MK1 EL PADRINO: botón con su retrato y, al abrirla, 4 secciones (dossier, sistemas, hipótesis, espectrogramas con imágenes y audios)
 const PAD_MEDIA="";
 // v2.25: 🛰 ARCHIVO DE LA RED (🔒 secreto, en preparación): lo que Claude encuentra en la red sobre Raxxla (raxxla_red.txt en cdsn-datos).
