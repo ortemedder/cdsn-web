@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.65";
+const VERSION="v2.66";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.66","26/12/2026",["⚖ Consejos al día con Law & Disorder: nueva sección «Delitos y mala fama», con los niveles de delito y cómo se limpia cada uno. El escáner de órdenes de muerte ya no existe en el juego"]],
  ["v2.65","26/12/2026",["💀 El escudo avisa cuando llega el SITREP: ojos verdes y «SITREP RECIBIDO» en la cabecera. Tócalo y vas directo al parte. Se apaga al leerlo o a las 12 horas"]],
  ["v2.64","26/12/2026",["💀 El escudo de la cabecera crece y cobra vida: ojos encendidos, halo dorado y un destello que lo cruza"]],
  ["v2.63","26/12/2026",["⚖ Aviso legal y créditos al pie de la web: de quién es el juego, de dónde salen los datos y quién hizo los dibujos","🔒 Privacidad y cookies: qué datos se guardan, para qué y cómo pedir que se borren. Está en «Acerca de»"]],
@@ -1951,8 +1952,20 @@ const CONS_TXT=`<h3>Subir la influencia de CDSN</h3><ul>
 <li>Fallar o abandonar misiones de CDSN.</li>
 <li>Vender con <b>pérdidas</b> o en el <b>mercado negro</b> de sus estaciones.</li>
 <li>Cometer delitos en sus sistemas.</li>
-<li>Cobrar en sus sistemas recompensas emitidas por <b>otras facciones</b> (escáner de órdenes de muerte): la influencia va a la facción que <b>emitió</b> la recompensa, no a CDSN ni al dueño de la estación.</li>
+<li>Cobrar en sus sistemas recompensas emitidas por <b>otras facciones</b>: la influencia va a la facción que <b>emitió</b> la recompensa, no a CDSN ni al dueño de la estación. <i>(Pendiente de investigación: puede haber cambiado con Law & Disorder.)</i></li>
 <li>Matar <b>naves de seguridad</b> (Autoridad del Sistema) en sistemas de CDSN: es de lo que más hunde a la facción que controla y puede traer <b>Disturbios</b> o <b>Confinamiento</b>.</li></ul>
+<h3>⚖ Delitos y mala fama</h3>
+<p>Cambió con <b>Law & Disorder</b> (9/12/2026). El <b>escáner de órdenes de muerte</b> (Kill Warrant Scanner) ya no existe: te devolvieron su precio en créditos.</p><ul>
+<li><b>Aún puedes librarte</b>: un delito empieza como recompensa <b>sin confirmar</b> (Unconfirmed Bounty). Si te vas antes de que la autoridad te escanee, se borra. Si te escanean, queda confirmada.</li>
+<li>Atacar a <b>otro comandante</b> es distinto: la recompensa es inmediata, salvo que tenga apagado el aviso de delitos, el sistema esté deshabitado o seáis de potencias rivales.</li>
+<li>La <b>mala fama</b> (Notoriety) ahora es de la <b>nave</b>, no tuya. El nivel de delito (Crime Tier) sí es tuyo, y va aparte con cada facción.</li></ul>
+<div class="tw" style="padding:0"><table><tr><th>Nivel</th><th>Cómo se limpia</th></tr>
+<tr><td class=num>0</td><td>Estás limpio</td></tr>
+<tr><td class=num>1 y 2</td><td>Pagando en un <b>contacto administrativo</b> (Administrative Contact), o cuando te escanea la autoridad</td></tr>
+<tr><td class=num>3</td><td>Entregándote: vas a prisión</td></tr>
+<tr><td class=num>4 y 5</td><td>Solo con un <b>limpiador de antecedentes</b> (Record Cleaner). Los hay en algunos sistemas <b>Criminales</b> de seguridad media o alta. Mientras tanto, la autoridad dispara</td></tr></table></div>
+<ul><li>Los <b>Factores Interestelares</b> (Interstellar Factors) ya no existen: no cuentes con ellos para pagar.</li>
+<li>Antes de trabajar para CDSN, mira que <b>no debas nada</b> en ese sistema.</li></ul>
 <h3>⚔ Guerras</h3><ul>
 <li>Duran de 4 a 7 días. Gana el primero que gana <b>4 días</b>, o el que ya no puede ser alcanzado. El marcador sale en la tabla y en Hoy.</li>
 <li>Cada día va de tick a tick y lo gana el bando con más actividad de guerra: <b>zonas de conflicto ganadas</b>, bonos de combate y misiones de combate.</li>
