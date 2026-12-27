@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.70";
+const VERSION="v2.71";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.71","27/12/2026",["🔊 Ahora se puede escuchar todo: cada mensaje de La Crónica (comunicados, SITREP, noticias, sonda, bitácora, anuncios y cuaderno del Padrino) lleva su icono","📰 Al final de La Crónica, un botón la lee entera, y eliges qué apartados. Abajo sale una barra con pausa, saltos y velocidad"]],
  ["v2.70","27/12/2026",["🎄 La web se viste de Navidad: guirnalda, luces, cintas y muérdago en la cabecera. Hasta el 6 de enero"]],
  ["v2.69","26/12/2026",["🔧 Hoja nueva: Ingenieros (en ☰ › Qué hacer). Eliges qué quieres mejorar y te dice quién lo hace, dónde está, qué pide y qué hay que llevarle. Están los 38, de nave y de a pie","📐 Con dos apartados más: qué poner en cada módulo según el uso de la nave, y dónde conseguir y cambiar los materiales. En proceso de estudio"]],
  ["v2.68","26/12/2026",["🌿 El Cuaderno de campo dice qué especie es cada planta y cuánto paga, y «Dónde se cobra más» reúne los cinco planetas más rentables cerca de nuestros sistemas","🌌 Y estrena fondo: una selva de noche con plantas que brillan"]],
@@ -419,7 +420,7 @@ const SINNOV={"":["SIN NOVEDAD","Nada que contar por ahora. Buena señal."],tabl
   thargoides:["ZONA LIMPIA","Ni rastro de los bichos. Que siga así.",1],resumen:["PENDIENTE","El resumen llegará con el próximo tick."],naves:["ASTILLERO CERRADO","Aún no sabemos qué naves venden nuestras estaciones."],campo:["CUADERNO EN BLANCO","Nadie ha encontrado nada todavía. Salga a mirar."],excursion:["SIN EXCURSIÓN","El guía está de vacaciones."],bitacora:["BITÁCORA EN BLANCO","El almirante aún no ha aprobado ninguna entrada."]};
 function sinNovedad(k){const x=SINNOV[k]||SINNOV[""];return`<div class="sinnov"><div class="snS${x[2]?" ok":""}">${esc(x[0])}</div><div class="snF">${esc(x[1])}</div></div>`}
 function flashHTML(){const F=flashes();if(!F.length)return"";
-  return`<div class="flash"><div class="flT">🚨 FLASH · ${F.length==1?"SITUACIÓN GRAVE EN UN BASTIÓN":F.length+" BASTIONES EN PELIGRO"}</div>`+F.map(([s,a])=>`<div class="flL" data-s="${esc(s.sys)}"><b>${esc(s.sys)}</b> ${nivImp(s.sys)==1?"◆":"◇"} · <b>${esc(a[1])}</b> · ${esc(a[2])}</div>`).join("")+`<div class="flP">Toca un sistema para ver su ficha y qué hacer.</div></div>`}
+  return`<div class="flash"><div class="flT">🚨 FLASH · ${F.length==1?"SITUACIÓN GRAVE EN UN BASTIÓN":F.length+" BASTIONES EN PELIGRO"}${vzB("fla")}</div>`+F.map(([s,a])=>`<div class="flL" data-s="${esc(s.sys)}"><b>${esc(s.sys)}</b> ${nivImp(s.sys)==1?"◆":"◇"} · <b>${esc(a[1])}</b> · ${esc(a[2])}</div>`).join("")+`<div class="flP">Toca un sistema para ver su ficha y qué hacer.</div></div>`}
 const alertaLocal=s=>conEdad(s,alertaNiv(s));
 function alertaNiv(s){const a=alerta0(s),nv=nivImp(s.sys);
   if(nv==2){if(a[0]==2)return a;   // v1.33: nivel 2 = no perder presencia
@@ -1452,15 +1453,15 @@ function pintaCro(){
         if(nd==2&&ant)h+=`</div><details class="diasP"${DIAS_AB?" open":""}><summary>▸ Días anteriores (${ant} noticia${ant==1?"":"s"})</summary><div class="crol">`;
         h+=`<div class="crod"><img src="icon-192.png" alt="">${esc(d.charAt(0).toUpperCase()+d.slice(1))}</div>`}
       const k_=tipoNot(n),gr=["guerra","elecciones","retirada","llega","vecindario"].includes(k_),di=gr?datosImg(n,260):"",ac=gr||k_=="resumen"?accion(n):"";
-      h+=`<div data-nf="${NFILA.push(n)-1}" class="cron s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span></div>`}
+      h+=`<div data-nf="${NFILA.push(n)-1}" class="cron${vzHay?" crV":""} s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span>${vzB("not|"+n[0]+"|"+n[1])}</div>`}
     h+=`</div>`;if(!ant)h+=masV;else h+=masV+`</details>`}
   if(!L.length&&viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
   if(HOJAS.has(CS)){v.innerHTML=h+pieCro()+`</div>`;teleVel(v);return}   // v2.55
   h+=hemeroteca();
-  v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+pieCro()+`</div>`;teleVel(v);
+  v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+(CS?"":vzTodoHTML())+pieCro()+`</div>`;teleVel(v);
 }
 // v2.30: el teletipo corre a velocidad fija (unos 70 px/s; antes, con 70 s fijos, iba a más de 180 px/s), sea cual sea el largo de los titulares
-function teleVel(v){v.querySelectorAll(".tele span").forEach(s=>{const w=s.scrollWidth;if(w)s.style.animationDuration=Math.max(30,w/70)+"s"})}
+function teleVel(v){v.querySelectorAll(".tele span").forEach(s=>{const w=s.scrollWidth;if(w)s.style.animationDuration=Math.max(30,w/70)+"s"});vzMarca()}
 let CRO_TODO=false;
 // ---------- v2.38: BUSCADOR RETRO de La Crónica (pantalla azul «Amiga OS»): filtra las noticias y resalta la palabra ----------
 let BUS_Q="",BUS_F="",BUS_AYUDA=false;
@@ -1615,8 +1616,7 @@ document.getElementById("vCro").onclick=e=>{const b=e.target.closest(".csec butt
   if(e.target.closest("[data-cmtodo]")){COD_TODO=!COD_TODO;pintaCro();return}   // v2.55
   if(e.target.id=="croTodo"){CRO_TODO=true;pintaCro();return}
   if(e.target.closest(".busLz")){busAbre();return}   // v2.42
-  const vz=e.target.closest("[data-voz]");if(vz){voz(vz.dataset.voz);return}
-  const pm=e.target.closest("[data-pm]");if(pm){vozPara();PARTE_M=pm.dataset.pm;pintaCro();return}
+  const pm=e.target.closest("[data-pm]");if(pm){vzCierra();PARTE_M=pm.dataset.pm;pintaCro();return}
   const pa=e.target.closest("[data-pa]");if(pa){PARTE_ANT=PARTE_ANT==pa.dataset.pa?"":pa.dataset.pa;pintaCro();return}
   const n=e.target.closest("[data-s]");if(n&&(D.sistemas||{})[n.dataset.s])abreFicha(n.dataset.s)};
 
@@ -2059,8 +2059,8 @@ function hemeroteca(){
   const f=t=>new Date(t*1000).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"2-digit"}),H=hemLee();
   let h=`<div class="heme"><div class="hemeT">HEMEROTECA · Comunicados del Almirante</div>`;
   const desde=(D.fija||{}).desde;
-  for(const[t]of FIJA.slice().reverse())h+=`<div class="hemeI"><span class="hemeF">📌 AHORA${desde?"<br>desde "+f(desde):""}</span><span><b>${negritas(t)}</b></span></div>`;
-  for(const x of H){const tx=x.txt,I=x.I;h+=`<div class="hemeI"><span class="hemeF">${f(x.desde)}<br>– ${f(x.hasta)}</span><details><summary><b>${negritas(x.tit)}</b> <span class="sub">▸ leer</span></summary><div class="porE" style="margin-top:4px">${fijImg(I)}${negritas(tx).replace(/\n/g,"<br>")||(I.length?"":"<i>(sin texto)</i>")}</div>${pdfBtn(x.tit)}</details></div>`}
+  for(const[t]of FIJA.slice().reverse())h+=`<div class="hemeI"><span class="hemeF">📌 AHORA${desde?"<br>desde "+f(desde):""}${vzB("com|"+t)}</span><span><b>${negritas(t)}</b></span></div>`;
+  for(const x of H){const tx=x.txt,I=x.I;h+=`<div class="hemeI"><span class="hemeF">${f(x.desde)}<br>– ${f(x.hasta)}${vzB("com|"+x.tit)}</span><details><summary><b>${negritas(x.tit)}</b> <span class="sub">▸ leer</span></summary><div class="porE" style="margin-top:4px">${fijImg(I)}${negritas(tx).replace(/\n/g,"<br>")||(I.length?"":"<i>(sin texto)</i>")}</div>${pdfBtn(x.tit)}</details></div>`}
   if(!FIJA.length&&!H.length)h+=`<p class="sub">Aún no hay comunicados guardados${D.hemeroteca?"":" (la hemeroteca la guarda el escucha v11.7)"}.</p>`;
   return h+`</div>`}
 
@@ -2559,12 +2559,13 @@ function leeAnuncios(t,todos){return String(t||"").split(/^---\s*$/m).map(b=>b.s
   .filter(a=>a.t&&(todos||!a.off))}   // v1.71: [off] = apagado
 function anuncioHTML(A,i,modo){if(!A&&!ON("anuncios"))return"";A=A||ANUN;if(!A.length)return"";const k=i!=null?i%A.length:rot(A.length,"anuncio"),a=A[k];
   const K=`<div class="anK">— ANUNCIO${modo?"":" · PUBLICIDAD OFICIAL DEL ALMIRANTAZGO"} —</div>`,C=a.c.length?`<div class="anC">${a.c.map(l=>anEnl(negritas(l))).join("<br>")}</div>`:"",P=a.p?`<div class="anP">${negritas(a.p)}</div>`:"";
+  const V=ANUN.some(x=>x.t==a.t)?vzB("anu|"+a.t):"";
   const I=(c)=>a.img?`<img class="${c}" src="${esc(a.img)}" alt="${esc(sinMarcas(a.t))}" loading="lazy">`:"";
   if(modo=="a")   // v2.06: recuadro a una columna, al lado del texto
-    return`<div class="anunc anA" data-an="${k}">${K}<div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${I("anI")}${C}${P}</div>`;
+    return`<div class="anunc anA" data-an="${k}">${V}${K}<div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${I("anI")}${C}${P}</div>`;
   if(modo=="b")   // v2.06: faja baja estilo clasificados; «leer más» lo despliega entero
-    return`<details class="anunc anB" data-an="${k}"><summary>${I("anM")}<span>${K}<b class="anT">${negritas(a.t)}</b>${a.s?` <i>${negritas(a.s)}</i>`:""} <span class="anMas">▸ LEER MÁS</span></span></summary>${I("anI")}${C}${P}</details>`;
-  return`<div class="anunc">${K}<div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${I("anI")}${C}${P}</div>`}
+    return`<details class="anunc anB" data-an="${k}"><summary>${I("anM")}<span>${K}<b class="anT">${negritas(a.t)}</b>${a.s?` <i>${negritas(a.s)}</i>`:""} <span class="anMas">▸ LEER MÁS</span></span></summary>${V}${I("anI")}${C}${P}</details>`;
+  return`<div class="anunc">${V}${K}<div class="anT">${negritas(a.t)}</div>${a.s?`<div class="anS">${negritas(a.s)}</div>`:""}${I("anI")}${C}${P}</div>`}
 
 // v2.29: enlaces dentro de la web en los anuncios: [texto](#raxxla) lleva a esa sección de La Crónica; [texto](#padrino) abre además la bitácora del Padrino
 const anEnl=h=>h.replace(/\[([^\]]+)\]\(#([a-z]+)\)/g,(m,t,c)=>c=="padrino"||SECS.some(x=>x[0]==c)?`<a class="anLnk" href="#" data-c="${c}">${t}</a>`:t);
@@ -2699,7 +2700,7 @@ function sdPagina(p,viva){const ng=typeof negritas=="function"?negritas:esc,foro
   return`<div class="sdX${viva?" viva":""}${viva&&!SD_AB.has(p.n)?" cif":""}" data-n="${+p.n||0}">${sdCabeza(p,viva)}
   <div class="sdXo">Origen: <b style="width:118px"></b><br>Destinatario: <b style="width:60px"></b> <b style="width:84px"></b></div>
   ${viva?`<div class="sdXz"><div class="sdXg" aria-hidden="true"></div><button type="button" data-sdab>Descifrar la transmisión</button></div>`:""}
-  <div class="sdXa"><p class="sdXp" tabindex="-1">${ng(p.senal||"")}</p>${pistas("Puertas entreabiertas",p.abiertas,p.abiertas_url,"")}${pistas("Puertas selladas",p.cerradas,p.cerradas_url,"no")}
+  <div class="sdXa">${vzB("son|"+p.n)}<p class="sdXp" tabindex="-1">${ng(p.senal||"")}</p>${pistas("Puertas entreabiertas",p.abiertas,p.abiertas_url,"")}${pistas("Puertas selladas",p.cerradas,p.cerradas_url,"no")}
   ${N.length?`<div class="sdXf"><h4>La señal original</h4>${N.map(t=>sdEnl(E[t],h=>`${ng(t)}<span>${esc(h)}\u00a0↗</span>`)||`<div class="sdXd">${ng(t)}</div>`).join("")}</div>`:""}${hay?`<p class="sdXn">Lo que hay al otro lado está casi siempre en inglés.</p>`:""}
   ${p.frase?`<div class="sdXq">${AV("MK1 EL PADRINO",60)}<div><q>${esc(p.frase)}</q><span>MK1 El Padrino</span></div></div>`:""}
   <p class="sdXe">Fin de la transmisión.<br>La sexta pieza no se ha encendido nunca.</p></div></div></div>`}
@@ -2731,7 +2732,7 @@ function sdMonta(e){const R=Math.random,cv=e.querySelector("canvas"),x=cv.getCon
       const v=R(),b=Math.abs(f.y-banda)<.8;if(v<.05)f.s="";else if(v<(b?.7:.13))f.s=g();if(R()<.12)f.o=R()<.25?.08:.4+.6*R();
       const as=aso&&f.y==aso[0]&&f.x>=aso[1]&&f.x<aso[1]+aso[2]&&R()>.12;c.textContent=as?f.r:f.s;c.className=as?"l":b||v<.03?"f":"";st.opacity=as?1:golpe?.25*f.o:f.o;st.transform=b?`translateX(${(R()*8-4).toFixed(1)}px)`:""}
     if(q>1.35)sdAbre(e)}}
-function sdAbre(e){e.classList.remove("cif");e.querySelector(".sdXp")?.focus({preventScroll:true})}
+function sdAbre(e){e.classList.remove("cif");e.querySelector(".sdXp")?.focus({preventScroll:true});vzTodoPinta()}
 function sdDescifra(e){const n=+e.dataset.n;if(!e.classList.contains("cif")||e.sdDes>0)return;SD_AB.add(n);const b=e.querySelector("[data-sdab]");if(sdQuieto()||e.sdDes===undefined)return sdAbre(e);e.sdDes=1;b.textContent="Descifrando…";b.disabled=true}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-sdab],[data-sdgo]");if(!b)return;const e=b.closest(".sdX");if(b.matches("[data-sdab]"))return sdDescifra(e);sdIr()});
 // abre RAXXLA por la transmisión y la descifra
@@ -2787,7 +2788,7 @@ const SD_LANZA=[
 ];
 function sondaLanza(){return`<section class="sonda sdLz"><div class="sdP"><div class="sdSel">EXP. RX-000<br>CLASIFICACIÓN: ABIERTA</div><div class="sdT">🚀 LANZAMIENTO DE LA SONDA</div><div class="sdS">ORIGEN DE LA MISIÓN · 21 DIC 3312</div><div class="sdFil">✦ ⋆ ✧ ⋆ ✦</div>
   <h3>¡LANZADA LA SONDA! RUMBO: RAXXLA</h3><div class="sdLzS">El Padrino señala, la sala aplaude y uno se lo pierde en el baño</div><a class="sdLzI" href="anuncio-sonda-hd.jpg" target="_blank" rel="noopener" title="Ver el dibujo en grande"><img src="anuncio-sonda.jpg" alt="Lanzamiento de la sonda rumbo a Raxxla" loading="lazy"></a>
-  <details><summary>leer la crónica del lanzamiento</summary>${SD_LANZA.map(l=>`<p>${negritas(l)}</p>`).join("")}</details><div class="sdLzP">Rumbo: desconocido · Combustible: optimismo · Retorno: cuando haya noticias</div></div></section>`}
+  ${vzB("lan")}<details><summary>leer la crónica del lanzamiento</summary>${SD_LANZA.map(l=>`<p>${negritas(l)}</p>`).join("")}</details><div class="sdLzP">Rumbo: desconocido · Combustible: optimismo · Retorno: cuando haya noticias</div></div></section>`}
 function sondaHTML(forzar){if(!(forzar||sondaVer())||!SONDA.length)return"";const[u,...v]=SONDA;
   return`<section class="sonda">${sdPagina(u,true)}${v.length?`<details class="sdH"><summary>Transmisiones anteriores · ${v.length}</summary>${v.map(p=>`<details class="sdO"><summary>Transmisión ${sdNum(p)} · ${sdFechas(p)} · ${SD_NIV[sdNiv(p)]}</summary>${sdPagina(p)}</details>`).join("")}</details>`:""}</section>`}
 // v2.21/v2.22: BITÁCORA DE MK1 EL PADRINO: botón con su retrato y, al abrirla, 4 secciones (dossier, sistemas, hipótesis, espectrogramas con imágenes y audios)
@@ -2818,7 +2819,7 @@ function padMedia(m){const u=f=>/^https?:/i.test(f)?f:PAD_MEDIA+f.replace(/^\/+/
   return m.length?`<div class="padMd">${m.map(([t,f])=>t=="audio"?`<div class="padAu"><span>🔊 ${esc(f.split("/").pop())}</span><audio controls preload="none" src="${esc(u(f))}"></audio></div>`:`<a href="${esc(u(f))}" target="_blank" rel="noopener" class="padIm"><img src="${esc(u(f))}" alt="${esc(f.split("/").pop())}" loading="lazy"></a>`).join("")}</div>`:""}
 function padPinta(){const v=document.getElementById("padLB");if(!v)return;const ng=typeof negritas=="function"?negritas:esc,L=PADRINO[PAD_TAB]||[];
   v.querySelector(".padTabs").innerHTML=PAD_SEC.map(([k,n])=>`<button data-pt="${k}" class="${k==PAD_TAB?"on":""}">${n}${PADRINO[k].length?` <small>${PADRINO[k].length}</small>`:""}</button>`).join("");
-  v.querySelector(".padE").innerHTML=L.length?L.map(e=>`<article><h3>${ng(e.t)}</h3>${e.x?`<p>${padTexto(e.x)}</p>`:""}${padMedia(e.m)}</article>`).join(""):`<p class="padV">${PAD_TAB=="esp"?"Aún no hay grabaciones ni espectrogramas. El Padrino sigue escuchando.":"Las páginas de esta sección siguen en blanco. El Padrino aún está en ello."}</p>`}
+  v.querySelector(".padE").innerHTML=L.length?L.map(e=>`<article>${vzB("pad|"+PAD_TAB+"|"+e.t)}<h3>${ng(e.t)}</h3>${e.x?`<p>${padTexto(e.x)}</p>`:""}${padMedia(e.m)}</article>`).join(""):`<p class="padV">${PAD_TAB=="esp"?"Aún no hay grabaciones ni espectrogramas. El Padrino sigue escuchando.":"Las páginas de esta sección siguen en blanco. El Padrino aún está en ello."}</p>`}
 function padAbre(){let v=document.getElementById("padLB");if(!v){v=document.createElement("div");v.id="padLB";document.body.appendChild(v)}
   if(!PADRINO[PAD_TAB].length){const k=PAD_SEC.find(([k])=>PADRINO[k].length);if(k)PAD_TAB=k[0]}
   v.innerHTML=`<div class="padC" role="dialog" aria-label="Bitácora de MK1 EL PADRINO"><button class="tabX padX" aria-label="Cerrar">✕</button>
@@ -2848,7 +2849,7 @@ function raxMapa(L,S7){const P=L.filter(x=>x.pos);if(!P.length)return"";const W=
 function raxPie(){return`<div class="raxP">🟢 broma de piloto: nombres que pone un comandante · 🟡 curioso: señales con palabras de la leyenda · 🔴 ANÓMALO: la palabra la pone el propio juego (códice o cuerpo celeste). Las estaciones cuentan como 🟡 porque las puede bautizar quien coloniza el sistema.<br>Ninguna interceptación demuestra nada: son nombres que contienen la palabra. Si un día sale un 🔴, irá a portada.</div>`}
 function tablonHTML(F){const T=F||tablonA();if(!T.length)return sinNovedad("tablon");
   const g=i=>((i*37)%7-3)*.6;   // inclinación de cada hoja, siempre la misma
-  return`<div class="tabl"><div class="tablK">🗒 TABLÓN DE ANUNCIOS · LOS COMANDANTES DE CDSN EN LA PRENSA</div>${T.map((x,j)=>`<div class="tabH" data-tbl="${x.i}" style="transform:rotate(${g(j)}deg)"><span class="tabC">📌</span>${x.a.img?`<img src="${esc(x.a.img)}" alt="${esc(sinMarcas(x.a.t))}" loading="lazy">`:""}<b>${negritas(x.a.t)}</b>${x.a.s?`<i>${negritas(x.a.s)}</i>`:""}<span class="tabN">${x.c.map(n=>`<span class="tabP">${esc(n)}</span>`).join("")}</span></div>`).join("")}</div>`}
+  return`<div class="tabl"><div class="tablK">🗒 TABLÓN DE ANUNCIOS · LOS COMANDANTES DE CDSN EN LA PRENSA</div>${T.map((x,j)=>`<div class="tabH" data-tbl="${x.i}" style="transform:rotate(${g(j)}deg)"><span class="tabC">📌</span>${vzB("anu|"+x.a.t)}${x.a.img?`<img src="${esc(x.a.img)}" alt="${esc(sinMarcas(x.a.t))}" loading="lazy">`:""}<b>${negritas(x.a.t)}</b>${x.a.s?`<i>${negritas(x.a.s)}</i>`:""}<span class="tabN">${x.c.map(n=>`<span class="tabP">${esc(n)}</span>`).join("")}</span></div>`).join("")}</div>`}
 // v2.08: al tocar un anuncio del tablón, sale el original: el dibujo a tamaño completo (…-hd.jpg si existe) y el anuncio entero
 function tablonAbre(i){const a=ANUN[i];if(!a)return;let v=document.getElementById("tabLB");if(!v){v=document.createElement("div");v.id="tabLB";document.body.appendChild(v)}
   const hd=a.img?a.img.replace(/(\.\w+)$/,"-hd$1"):"";
@@ -2874,7 +2875,7 @@ function leeBitacora(t){const des=new Set(),E=[];
   E.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));return{des,E}}
 const fGal=f=>{const m=String(f||"").match(/^(\d{4})-(\d\d)-(\d\d)/);return m?`${m[3]}.${m[2]}.${+m[1]+1286}`:esc(f||"")};
 function bitPanel(e,sig){return`<div class="bz"><div class="bsc"><div class="bpn">
-<div class="btop"><div><div class="bca">Conectado a</div><div class="bnm">Bitácora CDSN</div><div class="bsb">${e.sistema?`<span data-s="${esc(e.sistema)}" class="bsys">${esc(e.sistema)}</span> · `:""}Entrada ${fGal(e.fecha)}</div></div><div class="best">Estado de registro<b>APROBADO</b></div></div>
+<div class="btop"><div><div class="bca">Conectado a</div><div class="bnm">Bitácora CDSN</div><div class="bsb">${e.sistema?`<span data-s="${esc(e.sistema)}" class="bsys">${esc(e.sistema)}</span> · `:""}Entrada ${fGal(e.fecha)}</div></div><div class="best">Estado de registro<b>APROBADO</b></div>${vzB("bit|"+e.fecha+"|"+e.titulo)}</div>
 <div class="bmsg"><div class="bav">${esc(e.icono||"📖")}</div><div><div class="bmt">${negritas(e.titulo||"")}</div><div class="bmx">${negritas(e.texto||"").replace(/\n/g,"<br>")}</div></div></div>
 <div class="bpie"><div class="binf">${e.quien?`${e.id?"REGISTRADO":"PROTAGONISTA"} · ${esc(e.quien)}`:"ARCHIVO DEL ALMIRANTAZGO"}</div>${sig?'<button class="bbtn" data-bsig="1">▸ Siguiente</button>':""}</div>
 </div><div class="bled"><i></i><i></i><i></i><i></i></div></div></div>`}
@@ -2894,18 +2895,16 @@ function parteHTML(){if(!PARTE)return"";const H=parteHoy();if(!H)return"";
   const hoy=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),pub=H.sel.publicar_t||0;
   const tarde=H.f<hoy&&now()>pub+86400;   // ya deberia haber salido el de hoy
   const nu=H.sel.numero?` · PARTE N.º ${H.sel.numero}${H.sel.edicion?" · "+H.sel.edicion:""}`:"";
-  let h=`<div class="fija intel${H.sel.edicion=="FLASH"?" intelF":""}"><div class="intelK"><span>${H.sel.edicion=="FLASH"?"🚨":H.sel.edicion=="ESP"?"📡":"🛰"} ${H.sel.edicion?SITREP_C[H.sel.edicion]||H.sel.edicion:"INFORME DE INTELIGENCIA"} · ${esc(diaTit(pub).toUpperCase())}${H.sel.edicion?"":nu}${tarde?' · <span style="color:#ffd228">EL DE HOY LLEGA CON RETRASO</span>':""}</span></div>${sello(H.sel,pub)}
-  ${!parteRoto(H.sel)&&!H.sel.perdido&&("speechSynthesis" in window)?`<div class="vozb"><button data-voz="leer" class="favb">🔊 Escuchar parte</button><button data-voz="pausa" class="favb">Pausa</button><button data-voz="parar" class="favb">Parar</button></div>`:""}`;
+  let h=`<div class="fija intel${H.sel.edicion=="FLASH"?" intelF":""}"><div class="intelK"><span>${H.sel.edicion=="FLASH"?"🚨":H.sel.edicion=="ESP"?"📡":"🛰"} ${H.sel.edicion?SITREP_C[H.sel.edicion]||H.sel.edicion:"INFORME DE INTELIGENCIA"} · ${esc(diaTit(pub).toUpperCase())}${H.sel.edicion?"":nu}${tarde?' · <span style="color:#ffd228">EL DE HOY LLEGA CON RETRASO</span>':""}</span>${vzB(vzSit(H.sel))}</div>${sello(H.sel,pub)}`;
   if(H.L.length>1)h+=`<div class="vper" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:4px">${H.L.map(p=>`<button data-pm="${esc(p.modelo)}" class="${p===H.sel?"on":""}">${esc(PARTE_NOM[p.modelo]||p.modelo)}</button>`).join("")}</div><div class="sub" style="margin-bottom:4px">Prueba: el mismo parte escrito por ${H.L.length} modelos, para elegir.</div>`;
-  PARTE_VOZ=H.sel;
   const sinAn=parteRoto(H.sel)||H.sel.perdido;   // v2.06: un recuadro al lado del parte y una faja al final
   const an=sinAn?"":anuncioHTML(null,anuncioN(0),"a"),movil=matchMedia("(max-width:600px)").matches;   // v2.44: en el móvil, detrás del análisis; en pantallas anchas sigue al lado del texto
   h+=(movil?"":an)+parteCuerpo(H.sel,true,movil?an:"")+`<div style="clear:both"></div>`+(sinAn||movil||anuncioN(1)==null?"":anuncioHTML(null,anuncioN(1),"b"));   // en el móvil, sin la segunda faja: quedarían dos anuncios seguidos
   for(const q of H.otros){const r=q.roto||q.perdido?"interceptado":"riesgo "+(q.riesgo||"medio"),ha=new Date((q.t||q.publicar_t)*1000);
-    h+=`<details class="sitam"><summary>▸ ${SITREP[q.edicion]||q.edicion} · ${String(ha.getHours()).padStart(2,"0")}:${String(ha.getMinutes()).padStart(2,"0")} · ${esc(r)}</summary>${parteCuerpo(q)}</details>`}
+    h+=`<details class="sitam"><summary>▸ ${SITREP[q.edicion]||q.edicion} · ${String(ha.getHours()).padStart(2,"0")}:${String(ha.getMinutes()).padStart(2,"0")} · ${esc(r)}</summary>${vzB(vzSit(q))}${parteCuerpo(q)}</details>`}
   const ant=[...new Set(partesVisibles().map(p=>p.fecha))].sort().reverse().filter(f=>f!=H.f).slice(0,14);
   if(ant.length)h+=`<details style="margin-top:8px"><summary class="sub" style="cursor:pointer">Partes anteriores (${ant.length})</summary>${ant.map(f=>{const L=partesVisibles().filter(p=>p.fecha==f),p=L.find(x=>x.modelo==(PARTE||{}).modelo)||L[0];
-    return`<div style="margin:6px 0"><span data-pa="${f}" style="cursor:pointer"><b>${esc(f.split("-").reverse().join("/"))}</b> · ${marcaSis(p.titular,p.dudosos)} ${PARTE_ANT==f?"▾":"▸"}</span>${PARTE_ANT==f?`<div style="margin:6px 0 0 8px">${parteCuerpo(p)}</div>`:""}</div>`}).join("")}</details>`;
+    return`<div style="margin:6px 0"><span data-pa="${f}" style="cursor:pointer"><b>${esc(f.split("-").reverse().join("/"))}</b> · ${marcaSis(p.titular,p.dudosos)} ${PARTE_ANT==f?"▾":"▸"}</span>${PARTE_ANT==f?`<div style="margin:6px 0 0 8px">${vzB(vzSit(p))}${parteCuerpo(p)}</div>`:""}</div>`}).join("")}</details>`;
   return h+`</div>`}
 function parteFranja(){if(!PARTE)return"";const H=parteHoy();if(!H)return"";
   return`<div class="pfr" style="cursor:pointer;border:1px solid #66cbff;border-radius:8px;padding:8px 10px;margin-bottom:10px;background:rgba(102,203,255,.07)">🧠 <b style="color:#66cbff">Parte del día:</b> ${marcaSis(H.sel.titular,[]).replace(/data-s="[^"]*"/g,"")} <span class="sub">· leer en La Crónica ➜</span></div>`}
@@ -2924,7 +2923,6 @@ function sello(p,t){   // v1.40: cinta baja: sello mini + linea principal + pie 
   return`<div class="sig ${r}"><img class="sigI" src="sello-cdsn.png" alt="" style="transform:rotate(${-5-k%8}deg)"><div class="sigX"><div class="sigL">SIGINT // CDSN // ${pal} // ${f}</div><div class="sigP">${pie}</div></div></div>`}
 
 // ---------- v1.29: La Cronica renovada (numeracion, noticia fija al final, pie, voz) ----------
-var PARTE_VOZ=null;
 function edicion(){const ini=(PARTE||{}).inicio;if(!ini)return null;   // AÑO (año galáctico - 3311) y N.º continuo desde el primer parte
   const hoy=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"});
   return[Number(hoy.slice(0,4))+1286-3311,Math.round((Date.parse(hoy)-Date.parse(ini))/864e5)+1]}
@@ -2951,7 +2949,7 @@ async function pdfCom(t){const F=FIJA.find(f=>f[0]==t),H=F?null:hemLee().find(x=
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pdf]");if(b){e.preventDefault();e.stopPropagation();pdfCom(b.dataset.pdf)}});
 function fijas(arriba){if(!FIJA.length||!ON("comunicados"))return"";const F=FIJA.filter(f=>!!f[3]==!!arriba).reverse();if(arriba&&!F.length)return"";   // v1.58: el último escrito, arriba; recortado; los demás plegados
   // v1.61: bando clavado (papel usado y rasgado, chincheta y sello del almirante)
-  const ROT=[-1.2,.9,-.6,1.3,-1],uno=([t,x,I,,ci],corta,i,pq)=>{const E=estampa(t);return`<div class="bandoW${pq?" pq":""}" style="transform:rotate(${ROT[i%ROT.length]}deg)"><i class="chin"></i><div class="fija bando"><div class="porK">📌 COMUNICADO DEL ALMIRANTE · OFICIAL</div><div class="porT">${negritas(t)}</div>${fijImg(I)}${ci?cintaHTML():""}${x?`<div class="porE${corta?" fijC":""}">${negritas(x).replace(/\n/g,"<br>")}</div>${corta?'<span class="fijL">▸ leer completo</span>':""}`:""}${pdfBtn(t)}<div class="firmaA" style="${E.firma}"><img src="firma.png" alt="Firma: Ortem Ed Der">${pq?'<div class="firmaC">ALMIRANTE · CDSN</div>':'<img class="pieF" src="pie-firma.png" alt="Almirante — Caballeros de Sión · Veritas est vita">'}</div><img class="selloA" src="sello-tinta.png" alt="Sello del almirante Ortem Ed Der" title="Almirante Ortem Ed Der" style="${E.sello}"></div></div>`};
+  const ROT=[-1.2,.9,-.6,1.3,-1],uno=([t,x,I,,ci],corta,i,pq)=>{const E=estampa(t);return`<div class="bandoW${pq?" pq":""}" style="transform:rotate(${ROT[i%ROT.length]}deg)"><i class="chin"></i><div class="fija bando"><div class="porK">📌 COMUNICADO DEL ALMIRANTE · OFICIAL</div>${vzB("com|"+t)}<div class="porT">${negritas(t)}</div>${fijImg(I)}${ci?cintaHTML():""}${x?`<div class="porE${corta?" fijC":""}">${negritas(x).replace(/\n/g,"<br>")}</div>${corta?'<span class="fijL">▸ leer completo</span>':""}`:""}${pdfBtn(t)}<div class="firmaA" style="${E.firma}"><img src="firma.png" alt="Firma: Ortem Ed Der">${pq?'<div class="firmaC">ALMIRANTE · CDSN</div>':'<img class="pieF" src="pie-firma.png" alt="Almirante — Caballeros de Sión · Veritas est vita">'}</div><img class="selloA" src="sello-tinta.png" alt="Sello del almirante Ortem Ed Der" title="Almirante Ortem Ed Der" style="${E.sello}"></div></div>`};
   const larga=f=>f[1]&&(f[1].length>220||f[1].split("\n").length>2);if(arriba)return F.map((f,i)=>uno(f,larga(f),i,false)).join("");
   let h=F.length?uno(F[0],larga(F[0]),0,false):"";
   h+=`<div class="fijM">${F.length>1?`<details><summary>📌 Más comunicados (${F.length-1})</summary>${F.slice(1).map((f,i)=>uno(f,false,i+1,true)).join("")}</details>`:""}<a href="#" class="fijH">📜 Hemeroteca</a></div>`;
@@ -2961,23 +2959,86 @@ document.addEventListener("click",e=>{const d=e.target.closest&&e.target.closest
 document.addEventListener("click",e=>{const l=e.target.closest(".fijL");if(l){const c=l.previousElementSibling;const ab=c.classList.toggle("abierto");l.textContent=ab?"▴ recoger":"▸ leer completo";return}
   const hm=e.target.closest(".fijH");if(hm){e.preventDefault();const x=document.querySelector(".heme");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})}});
 function pieCro(){return`<div class="pie"><img src="icon-192.png" alt="">REDACCIÓN: ESCUCHAS DE SION · IMPRESO EN MELVIN CITY · NDABANGLUYA<img src="icon-192.png" alt=""></div>`}
-function vozTexto(p){const s=t=>String(t||"").replace(/\[\[(.+?)\]\]/g,"$1").replace(/[*_#@]/g,"").trim();
-  const L=[`Informe de inteligencia de Caballeros de Sion.`,s(p.titular)+".",s(p.entradilla)];
-  (p.puntos||[]).forEach(x=>L.push(s(x.titulo)+". "+s(x.texto)));
-  if((p.hacer||[]).length)L.push("Qué hacer hoy.",...p.hacer.map((x,i)=>`${i+1}. ${s(x)}`));
-  if(p.oportunidad)L.push("Oportunidad. "+s(p.oportunidad));
-  if(p.raxxla)L.push(s(p.raxxla));
-  L.push("Fin del informe.");return L.join(" ")}
-function vozPara(){try{speechSynthesis.cancel()}catch(e){}}
-function voz(acc){const S=window.speechSynthesis;if(!S)return;
-  if(acc=="parar"){S.cancel();return}
-  if(acc=="pausa"){if(S.paused)S.resume();else if(S.speaking)S.pause();return}
-  if(S.paused){S.resume();return}
-  S.cancel();if(!PARTE_VOZ)return;
-  const vs=S.getVoices(),vo=vs.find(v=>/^es[-_]ES/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang));
-  // trozos cortos: algunos navegadores cortan las frases largas
-  const tro=vozTexto(PARTE_VOZ).match(/[^.!?]+[.!?]*/g)||[];
-  for(const t of tro){if(!t.trim())continue;const u=new SpeechSynthesisUtterance(t.trim());u.lang="es-ES";if(vo)u.voice=vo;u.rate=1;S.speak(u)}}
+// ---------- v2.71: ESCUCHAR: cada mensaje lleva su 🔊 (vzB) y al final de La Crónica se lee entera (vzTodoHTML) ----------
+// Lee la voz del propio móvil u ordenador. La clave del botón («com|título», «not|hora|texto»…) dice qué mensaje es; el texto se busca al tocar.
+const vzHay="speechSynthesis" in window&&"SpeechSynthesisUtterance" in window;
+const vzB=k=>vzHay&&k?`<button type="button" class="vzB" data-vz="${esc(k)}" aria-label="Escuchar este mensaje" title="Escuchar">🔊</button>`:"";
+const vzSit=p=>p.perdido||parteRoto(p)?"":`sit|${p.fecha}|${p.modelo}|${p.edicion||""}|${p.publicar_t||0}`;
+// de texto de la web a texto para la voz: sin iconos, marcas ni enlaces, y con las abreviaturas dichas enteras
+function vzHabla(t){t=String(t||"").trim();if(/\p{Lu}{4}/u.test(t)&&t==t.toUpperCase())t=t.toLowerCase().replace(/\p{L}/u,m=>m.toUpperCase());
+  return t.replace(/\*\*/g,"").replace(/\[\[(.+?)\]\]/g,"$1").replace(/\[([^\]]+)\]\(#[a-z]+\)/g,"$1").replace(/https?:\/\/\S+/g,"enlace en la web")
+   .replace(/[\p{Extended_Pictographic}\uFE0F\u200D◆◇▸•★⌖▲▼■●]/gu,"").replace(/\t+/g,", ")
+   .replace(/\b[oO0]7\b/g,"saludo").replace(/(\d) al\b/g,"$1 años luz").replace(/\bCDSN\b/g,"Caballeros de Sion").replace(/\bCMD[RT]\b/gi,"comandante").replace(/\bBGS\b/g,"B G S").replace(/\bEDMC\b/g,"E D M C")
+   .replace(/(d[ií]a \d\d?)\/(\d)/gi,"$1 de $2").replace(/\b(\d\d?)\/(\d\d?)\b(?!\/)/g,"$1 del $2").replace(/(^|[\s(])[-−](\d)/g,"$1menos $2").replace(/\b(\d)-(\d)\b(?!-)/g,"$1 a $2").replace(/_/g," ").replace(/ · /g,", ").replace(/[«»"“”]/g,"")
+   .replace(/\p{Lu}{4,}/gu,m=>m.toLowerCase()).trim()}
+// frases cortas: algunos navegadores cortan las largas
+function vzTrozos(L){const o=[];for(const l of L)for(let f of vzHabla(l).split(/\n+|(?<=[.!?…:;])(?<!^\d+\.)\s+/)){
+  while(f.length>200){let c=f.lastIndexOf(", ",200);if(c<60)c=f.lastIndexOf(" ",200);if(c<1)c=200;o.push(f.slice(0,c+1));f=f.slice(c+1)}
+  if(/[\p{L}\p{N}]/u.test(f))o.push(f.trim())}return o}
+// de una clave, el título de la barra y lo que se lee
+function vzMsj(k){const[q,...r]=k.split("|"),x=r.join("|"),m=(n,L)=>({k,n,T:vzTrozos(L)});
+  if(q=="com"){const F=FIJA.find(f=>f[0]==x),H=F?null:hemLee().find(h=>h.tit==x);return F||H?m("Comunicado del almirante",["Comunicado del almirante.",x,...(F?F[1]:H.txt||"").split("\n")]):null}
+  if(q=="sit"){const p=partesVisibles().find(p=>vzSit(p)==k);if(!p)return null;
+    return m("SITREP",["Informe de inteligencia.",p.titular,p.entradilla,...(p.puntos||[]).flatMap(x=>[x.titulo+".",x.texto]),...((p.hacer||[]).length?["Qué hacer hoy.",...p.hacer.map((x,i)=>`${i+1}. ${x}`)]:[]),...(p.oportunidad?["Oportunidad.",p.oportunidad]:[]),p.raxxla||"","Fin del informe."])}
+  if(q=="not"){const n=NFILA.find(n=>n[0]+"|"+n[1]==x);return n?m("Noticia de las "+hora(n[0]),[n[1],...String(n[5]||"").split("\n")]):null}
+  if(q=="hoy"){const N=vzHoy();return N.length?m("Noticias de hoy",["Noticias de hoy.",...vzJunta(N)]):null}
+  if(q=="son"){const p=SONDA.find(p=>p.n==x),pi=(t,L)=>(L||[]).length?[t,...L]:[];return p?m("Transmisión "+sdNum(p)+" de la sonda",[`Transmisión ${+p.n} de la sonda.`,p.senal,...pi("Puertas entreabiertas.",p.abiertas),...pi("Puertas selladas.",p.cerradas),p.frase||"","Fin de la transmisión."]):null}
+  if(q=="lan")return m("Lanzamiento de la sonda",["Lanzamiento de la sonda. Rumbo: Raxxla.",...SD_LANZA]);
+  if(q=="bit"){const e=BIT.find(e=>e.fecha+"|"+e.titulo==x);return e?m("Bitácora",["De la bitácora.",e.titulo,...String(e.texto||"").split("\n"),e.quien?`${e.id?"Registrado":"Protagonista"}: ${e.quien}.`:""]):null}
+  if(q=="anu"){const a=ANUN.find(a=>a.t==x);return a?m("Anuncio",["Anuncio.",a.t,a.s||"",...a.c,a.p||""]):null}
+  if(q=="pad"){const e=(PADRINO[r[0]]||[]).find(e=>e.t==r.slice(1).join("|"));return e?m("Cuaderno del Padrino",[e.t,...String(e.x||"").split("\n")]):null}
+  if(q=="fla"){const F=flashes();return F.length?m("FLASH",["Atención.",...F.map(([s,a])=>`${s.sys}: ${a[1]}. ${a[2]}.`)]):null}
+  return null}
+const vzHoy=()=>{const d=t=>new Date(t).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),h=d(Date.now());return CS?[]:NFILA.filter(n=>d(n[0]*1000)==h)};
+// noticias iguales, juntas: «Expansión pendiente en Ariminimi, Kalenile y Burr»
+function vzJunta(N){const G=new Map();for(const n of N){const m=sinMarcas(n[1]).match(/^(.+?): (.+ (?:pendiente|activo))$/),k=m?m[2]:n[0]+"|"+n[1];if(!G.has(k))G.set(k,{t:n[1],s:[]});if(m)G.get(k).s.push(m[1])}
+  return[...G].map(([k,g])=>g.s.length>1?`${k} en ${g.s.slice(0,-1).join(", ")} y ${g.s.at(-1)}.`:g.t)}
+// apartados de «escuchar La Crónica entera», en el orden de la página; la sonda, solo si ya se ha descifrado
+const VZ_SEC=[["com","Comunicado del almirante"],["fla","Avisos FLASH"],["sit","SITREP"],["son","Transmisión de la sonda"],["bit","Bitácora"],["not","Noticias de hoy"],["anu","Anuncio"]];
+let VZ_NO=new Set(),VZ_AB=false;try{VZ_NO=new Set(JSON.parse(localStorage.getItem("cdsn_voz_no")||"[]"))}catch(e){}
+function vzClaves(){const v=document.getElementById("vCro"),H=PARTE&&parteHoy(),F=ON("comunicados")&&FIJA.length?FIJA.filter(f=>f[3]).at(-1)||FIJA.at(-1):null,u=sondaVer()&&SONDA[0],q=p=>v.querySelector(`.vzB[data-vz^="${p}|"]`)?.dataset.vz;
+  return{com:F&&"com|"+F[0],fla:"fla",sit:H&&vzSit(H.sel),son:u&&SD_AB.has(u.n)&&"son|"+u.n,bit:q("bit"),not:"hoy",anu:q("anu")}}
+function vzLista(){const C=vzClaves();return VZ_SEC.map(([s,n])=>({s,n,m:C[s]?vzMsj(C[s]):null})).filter(x=>x.m&&x.m.T.length)}
+const vzMin=m=>{const s=m.reduce((a,x)=>a+x.T.join(" ").length,0)/14;return s<50?"menos de 1 min":Math.round(s/60)+" min"};
+function vzTodoHTML(){return vzHay?`<div class="vzT"><button type="button" data-vztodo>🔊 Escuchar La Crónica entera</button><p></p><details${VZ_AB?" open":""}><summary>Elegir qué se lee</summary><div class="vzE"></div></details></div>`:""}
+function vzTodoPinta(){const c=document.querySelector(".vzT");if(!c)return;const L=vzLista(),S=L.filter(x=>!VZ_NO.has(x.s));
+  c.querySelector("p").textContent=S.length?`${S.length} apartado${S.length==1?"":"s"} · ${vzMin(S.map(x=>x.m))} aprox. Lo lee la voz de tu móvil u ordenador.`:"Marca al menos un apartado.";
+  c.querySelector(".vzE").innerHTML=L.map(x=>`<label><input type="checkbox" data-vze="${x.s}"${VZ_NO.has(x.s)?"":" checked"}><span>${esc(x.n)}</span><small>${vzMin([x.m])}</small></label>`).join("")}
+// reproductor: se dice frase a frase y se recuerda por dónde va; la pausa del navegador falla en Android
+let VZ_L=[],vzI=0,vzJ=0,vzVel=1,vzTok=0,vzVa=false,vzMal=false,vzRel=0,vzU=null,vzLuz=null;
+function vzCalla(){vzTok++;clearTimeout(vzRel);vzVa=false;if(vzHay)speechSynthesis.cancel();if(vzLuz){vzLuz.release().catch(()=>{});vzLuz=null}}
+function vzCierra(){vzCalla();VZ_L=[];vzMal=false;vzPinta()}
+// mientras lee, la pantalla no se apaga sola: al bloquearse el móvil, la voz se puede cortar
+async function vzDespierta(){if(vzLuz||!navigator.wakeLock)return;try{const l=await navigator.wakeLock.request("screen");if(!vzVa||vzLuz)return l.release();vzLuz=l;l.addEventListener("release",()=>{if(vzLuz==l)vzLuz=null})}catch(e){}}
+function vzMarca(ir){const m=VZ_L[vzI];let P=null;document.querySelectorAll(".vzOn").forEach(e=>e.classList.remove("vzOn"));
+  if(m){const b=[...document.querySelectorAll(".vzB")].find(b=>b.dataset.vz==m.k&&b.getClientRects().length);P=b?b.closest(".cron,.fija,.bz,.anunc,.tabH,.sdX,.sdLz,.hemeI,.flash,.padE article")||b:m.k=="hoy"?document.querySelector("#vCro .crol"):null}
+  if(P){P.classList.add("vzOn");if(ir)P.scrollIntoView({block:"start",behavior:sdQuieto()?"auto":"smooth"})}
+  if(!ir)vzTodoPinta()}
+function vzPinta(){let o=document.getElementById("vzBar");const m=VZ_L[vzI];document.body.classList.toggle("vzAb",!!m);
+  if(!o){if(!m)return;o=document.createElement("div");o.id="vzBar";o.setAttribute("role","region");o.setAttribute("aria-label","Lector en voz alta");
+    o.innerHTML=`<div class="vzQ"><b></b><span></span></div><div class="vzF"></div><div class="vzP"><i></i></div><div class="vzC"><button type="button" data-vzo="an" aria-label="Anterior">⏮</button><button type="button" data-vzo="pl" class="vzS"></button><button type="button" data-vzo="si" aria-label="Siguiente">⏭</button><button type="button" data-vzo="ve" aria-label="Velocidad"></button><button type="button" data-vzo="ce" aria-label="Cerrar">✕</button></div>`;document.body.append(o)}
+  o.hidden=!m;if(!m)return vzMarca();
+  o.querySelector(".vzQ b").textContent=m.n;o.querySelector(".vzQ span").textContent=VZ_L.length>1?`${vzI+1} de ${VZ_L.length}`:"";
+  o.querySelector(".vzF").textContent=vzMal?"No suena la voz. Abre la web en Chrome o mira si tu móvil tiene instalada una voz en español.":m.T[vzJ]||"";
+  o.querySelector(".vzP i").style.width=100*vzJ/m.T.length+"%";o.querySelector(".vzS").textContent=vzVa?"Pausa":"Seguir";o.querySelector("[data-vzo=ve]").textContent=String(vzVel).replace(".",",")+"×"}
+function vzFalla(){vzCalla();vzMal=true;vzPinta()}
+function vzDice(){let m=VZ_L[vzI];if(!m)return vzCierra();
+  if(vzJ>=m.T.length){vzI++;vzJ=0;if(!(m=VZ_L[vzI]))return vzCierra();vzMarca(true)}
+  const yo=++vzTok,S=speechSynthesis,V=S.getVoices(),u=vzU=new SpeechSynthesisUtterance(m.T[vzJ]),v=V.find(v=>/^es[-_]ES/i.test(v.lang))||V.find(v=>/^es/i.test(v.lang));
+  u.lang="es-ES";if(v)u.voice=v;u.rate=vzVel;u.onstart=()=>{if(yo==vzTok)clearTimeout(vzRel)};u.onend=()=>{if(yo==vzTok){vzJ++;vzDice()}};u.onerror=()=>{if(yo==vzTok)vzFalla()};
+  vzVa=true;vzMal=false;vzPinta();S.speak(u);clearTimeout(vzRel);vzRel=setTimeout(()=>{if(yo==vzTok)vzFalla()},8000);vzDespierta()}
+function vzToca(L){L=L.filter(m=>m&&m.T.length);if(!L.length)return;vzCalla();VZ_L=L;vzI=vzJ=0;vzMarca(L.length>1);vzDice()}
+function vzSalta(d){const s=vzVa;vzCalla();if(d<0&&vzJ>2)vzJ=0;else{vzI=Math.max(0,vzI+d);vzJ=0}if(!VZ_L[vzI])return vzCierra();vzMarca(true);s?vzDice():vzPinta()}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-vz],[data-vztodo],[data-vzo]");if(!b)return;e.preventDefault();e.stopPropagation();const d=b.dataset;
+  if(d.vz){const m=VZ_L[vzI];if(m&&m.k==d.vz&&VZ_L.length==1){if(vzVa){vzCalla();vzPinta()}else vzDice();return}return vzToca([vzMsj(d.vz)])}   // tocar otra vez el mismo: pausa o sigue
+  if(!d.vzo)return vzToca(vzLista().filter(x=>!VZ_NO.has(x.s)).map(x=>x.m));
+  if(d.vzo=="pl"){if(vzVa){vzCalla();vzPinta()}else vzDice()}else if(d.vzo=="an")vzSalta(-1);else if(d.vzo=="si")vzSalta(1);else if(d.vzo=="ce")vzCierra();
+  else{vzVel=vzVel==1?1.25:vzVel==1.25?1.5:1;if(vzVa){vzCalla();vzDice()}else vzPinta()}},true);
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.vze;if(!k)return;e.target.checked?VZ_NO.delete(k):VZ_NO.add(k);try{localStorage.setItem("cdsn_voz_no",JSON.stringify([...VZ_NO]))}catch(x){}
+  vzTodoPinta();document.querySelector(`[data-vze="${k}"]`)?.focus()});
+document.addEventListener("toggle",e=>{if(e.target.parentNode&&e.target.parentNode.classList&&e.target.parentNode.classList.contains("vzT")){VZ_AB=e.target.open;if(VZ_AB)vzTodoPinta()}},true);
+addEventListener("pagehide",()=>{if(vzVa){vzCalla();vzPinta()}});
+if(vzHay)speechSynthesis.getVoices();   // algunos navegadores cargan las voces a la segunda
 
 // ---------- v1.56: ACCESO: ALMIRANTAZGO (alm.js se carga solo al abrir …/#almirantazgo) ----------
 function almRuta(){if(location.hash=="#almirantazgo"){if(window.ALM)ALM.abre();else if(!document.getElementById("almJs")){const s=document.createElement("script");s.id="almJs";s.src="alm.js?v="+VERSION;document.body.appendChild(s)}}else if(window.ALM)ALM.cierra()}
