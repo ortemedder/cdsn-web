@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.69";
+const VERSION="v2.70";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.70","27/12/2026",["🎄 La web se viste de Navidad: guirnalda, luces, cintas y muérdago en la cabecera. Hasta el 6 de enero"]],
  ["v2.69","26/12/2026",["🔧 Hoja nueva: Ingenieros (en ☰ › Qué hacer). Eliges qué quieres mejorar y te dice quién lo hace, dónde está, qué pide y qué hay que llevarle. Están los 38, de nave y de a pie","📐 Con dos apartados más: qué poner en cada módulo según el uso de la nave, y dónde conseguir y cambiar los materiales. En proceso de estudio"]],
  ["v2.68","26/12/2026",["🌿 El Cuaderno de campo dice qué especie es cada planta y cuánto paga, y «Dónde se cobra más» reúne los cinco planetas más rentables cerca de nuestros sistemas","🌌 Y estrena fondo: una selva de noche con plantas que brillan"]],
  ["v2.67","26/12/2026",["🔭 Excursiones cerca de casa: seis lugares a menos de 420 años luz de Catun se turnan con los viajes largos, cada uno con su dibujo. El primero sale el lunes 28"]],
@@ -601,7 +602,7 @@ async function carga2(){
       T(FIJA_URL,t=>{   // las lineas con # no salen; --- separa noticias
         FIJA=t.split(/^---\s*$/m).filter(b=>!/^\s*\[off\]\s*$/mi.test(b)).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n").trim()).filter(Boolean)
           .map(b=>{const[tx,I,fj,ci]=fijSep(b),[a,...r]=tx.split("\n");return[a.trim(),r.join("\n").trim(),I,fj,ci]}).filter(x=>x[0]||x[2].length)}),
-      fresco(AJ_URL).then(r=>r.ok?r.json():{}).then(j=>{AJ=j||{}}).catch(()=>{}),   // v1.71
+      fresco(AJ_URL).then(r=>r.ok?r.json():{}).then(j=>{AJ=j||{};navPon()}).catch(()=>{}),   // v1.71
       T(ANUN_URL,t=>{ANUN=leeAnuncios(t)}),   // v1.68
       ...["des","enl"].map(k=>T(REC_URL[k],t=>{REC[k]=recLee(t);if(VACT==k)pintaRec(k)})),   // v2.31
       T(BIT_URL,t=>{BIT=leeBitacora(t).E.filter(e=>!e.off)}),   // v1.70; v1.71: sin las apagadas
@@ -2992,3 +2993,70 @@ async function miraVersion(){if(document.hidden||NVV||!ON("nueva_version"))retur
           const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();const K=await caches.keys();await Promise.all(K.map(k=>caches.delete(k)))}catch(x){}
         location.reload()};document.body.appendChild(b)}}catch(x){}}
 setTimeout(miraVersion,6000);setInterval(miraVersion,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)miraVersion()});
+
+// ---------- v2.70: 🎄 AMBIENTE NAVIDEÑO («navidad» en ajustes.json: 0 apagado, 1 luces, 2 guirnalda, 3 nevada) ----------
+// Todo son SVG y CSS, sin imágenes. Solo se ve del 1 de diciembre al 6 de enero, aunque el ajuste siga puesto.
+const navToca=(d=new Date())=>d.getMonth()==11||(d.getMonth()==0&&d.getDate()<=6);
+const navNivel=()=>navToca()&&[1,2,3].includes(AJ.navidad)?AJ.navidad:0;   // estricto: si falta en ajustes.json, apagado
+const NAVC=["#ff3b30","#ffc23c","#37d67a","#4aa8ff"];
+const navAz=s=>()=>((s=Math.imul(s^s>>>15,s|1),s^=s+Math.imul(s^s>>>7,s|61),((s^s>>>14)>>>0)/4294967296));   // azar repetible
+const navDefs=`<defs>${NAVC.map((c,i)=>`<radialGradient id="nvG${i}"><stop offset="0" stop-color="${c}" stop-opacity=".85"/><stop offset=".35" stop-color="${c}" stop-opacity=".32"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}
+<linearGradient id="nvR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0402f"/><stop offset=".5" stop-color="#c81a1a"/><stop offset="1" stop-color="#7d0a10"/></linearGradient>
+<linearGradient id="nvH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9cf74"/><stop offset="1" stop-color="#4b7a35"/></linearGradient>
+<radialGradient id="nvB" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#eef0dc"/><stop offset="1" stop-color="#a9ad8c"/></radialGradient>
+<radialGradient id="nvO" cx=".35" cy=".3"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#e9a52a"/><stop offset="1" stop-color="#7a4a08"/></radialGradient>
+<radialGradient id="nvJ" cx=".35" cy=".3"><stop offset="0" stop-color="#ffb3a6"/><stop offset=".4" stop-color="#d42020"/><stop offset="1" stop-color="#6a0610"/></radialGradient></defs>`;
+// lazo de cinta roja centrado en el nudo
+const navLazo=(x,y,e)=>`<g transform="translate(${x},${y}) scale(${e})"><path d="M-3 3C-10 16-20 26-22 42l8-4 5 7C-8 30-1 18 2 5Z" fill="url(#nvR)"/><path d="M3 3C10 16 18 24 21 39l-8-3-4 7C8 29 2 18-2 5Z" fill="url(#nvR)"/>
+<path d="M0 0C-10-17-31-20-34-9-37 4-18 12 0 2Z" fill="url(#nvR)"/><path d="M0 0C10-17 31-20 34-9 37 4 18 12 0 2Z" fill="url(#nvR)"/><path d="M-5-1C-14-9-26-11-28-6-29 1-16 4-5 1ZM5-1C14-9 26-11 28-6 29 1 16 4 5 1Z" fill="#6d0810"/><path d="M-31-11C-24-18-12-12-5-4M31-11C24-18 12-12 5-4" fill="none" stroke="#ff9a86" stroke-width="1.3" opacity=".8"/><rect x="-6" y="-6" width="12" height="12" rx="4" fill="#dd2a22" stroke="#7d0a10"/></g>`;
+// ramillete de muérdago colgado de una cinta; (x,y) es de donde cuelga, l el largo de la cinta
+const navMuer=(x,y,l,e)=>{const h=(a,k)=>`<path transform="rotate(${a}) scale(${k})" d="M0 0C-7 9-8 24-3 33 0 37 4 36 6 31 9 21 6 8 0 0Z" fill="url(#nvH)" stroke="#36592a" stroke-width=".8"/><path transform="rotate(${a}) scale(${k})" d="M0 2C1 12 1 22 1 30" stroke="#d3e8a4" stroke-width=".8" fill="none" opacity=".7"/>`;
+ return `<g class="mu"><path d="M${x} ${y}V${y+l+4}" stroke="#c81a1a" stroke-width="${2.6*e}"/><g transform="translate(${x},${y+l}) scale(${e})"><path d="M0 0C-3 8-10 13-13 19M0 0C3 8 10 13 13 19M0 0V22" stroke="#6b8a45" stroke-width="2.4" fill="none"/>
+ ${h(62,.8)}${h(-62,.8)}<g transform="translate(-12,16)">${h(48,.86)}${h(8,.9)}</g><g transform="translate(12,16)">${h(-48,.86)}${h(-8,.9)}</g><g transform="translate(0,14)">${h(22,.95)}${h(-22,.95)}</g>
+ ${[[-13,19,4.6],[-6,23,4.8],[13,19,4.6],[6,22,4.4],[0,28,5],[-1,17,4.2]].map(b=>`<circle cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="url(#nvB)"/><circle cx="${b[0]}" cy="${b[1]+b[2]*.55}" r=".7" fill="#6b6a4a"/>`).join("")}</g>${navLazo(x,y+l,.42*e)}</g>`};
+// curva colgante: w ancho, n ondas, y0 alto, c caída
+const navY=(x,w,n,y0,c)=>{const t=(x/w*n)%1;return y0+c*4*t*(1-t)};
+const navLuces=(w,n,y0,c,sep,e)=>{let p=`M0 ${y0}`,s="";for(let x=4;x<=w;x+=4)p+=`L${x} ${navY(x,w,n,y0,c).toFixed(1)}`;let i=0;
+ for(let x=sep/2;x<w;x+=sep,i++){const y=navY(x,w,n,y0,c),k=i%4,a=((i*37)%26)-13;s+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${a}) scale(${e})"><rect x="-2.3" y="-1" width="4.6" height="5" rx="1" fill="#1d3a24"/><path d="M-3.2 4C-5 9-2.4 14 0 15.5 2.4 14 5 9 3.2 4Z" fill="${NAVC[k]}" opacity=".32"/><g class="lz l${k}"><circle cy="9" r="21" fill="url(#nvG${k})"/><path d="M-3.2 4C-5 9-2.4 14 0 15.5 2.4 14 5 9 3.2 4Z" fill="${NAVC[k]}"/><ellipse cx="-1" cy="8" rx="1.1" ry="2.6" fill="#fff" opacity=".85"/></g></g>`}
+ return `<path d="${p}" fill="none" stroke="#20402a" stroke-width="${2*e}"/>`+s};
+// guirnalda de pino con cinta enrollada, bolas y bayas
+const navGuir=(w,n,y0,c,g)=>{const r=navAz(7),P=["#12351d","#1d5a2e","#2c7a3e","#4c9a52"].map(k=>[k,""]);
+ for(let x=-4;x<w+4;x+=1.5)for(let k=0;k<4;k++){const y=navY(Math.max(0,Math.min(w-.01,x)),w,n,y0,c),a=(r()-.5)*2.5+(r()<.5?Math.PI:0),l=g*(k==3?.55:.75+r()*.45),j=(r()-.5)*g*.5;P[k][1]+=`M${x.toFixed(1)} ${(y+j).toFixed(1)}l${(Math.cos(a)*l*.8).toFixed(1)} ${(Math.sin(a)*l).toFixed(1)}`}
+ let s=P.map(([k,d])=>`<path d="${d}" stroke="${k}" stroke-width="1.3" stroke-linecap="round" fill="none"/>`).join("");
+ const q=g*4.2;for(let x=q*.6;x<w-q*.3;x+=q){const y=navY(x,w,n,y0,c),y2=navY(Math.min(w-.01,x+g),w,n,y0,c);s+=`<path d="M${x-g*.5} ${y-g*.8}C${x+g*.1} ${y-g*.7} ${x+g*.5} ${y2+g*.3} ${x+g*.9} ${y2+g*.95}L${x+g*1.45} ${y2+g*.75}C${x+g} ${y2} ${x+g*.6} ${y-g*.7} ${x+g*.1} ${y-g*.98}Z" fill="url(#nvR)"/>`}
+ let i=0;for(let x=q*1.35;x<w-q*.5;x+=q*2,i++){const y=navY(x,w,n,y0,c);s+=`<circle cx="${x}" cy="${y+g*.75}" r="${g*.48}" fill="url(#${i%2?"nvO":"nvJ"})"/><rect x="${x-1.6}" y="${y+g*.15}" width="3.2" height="3" fill="#d9b25a"/>`}
+ return s};
+const navNieve=(w,h,s)=>{const r=navAz(s);let p=`M0 ${h}V${h*.5}`,x=0;while(x<w){const d=Math.min(w-x,16+r()*34),y=h*(.35+r()*.35);p+=`Q${x+d/2} ${h*(-.15+r()*.4)} ${x+d} ${y}`;x+=d}p+=`V${h*.75}`;while(x>0){const d=Math.min(x,14+r()*26);p+=`q${-d/2} ${h*(r()*.9)} ${-d} 0`;x-=d}return `<path d="${p}Z" fill="#f4f8ff"/><path d="M2 ${h*.72}H${w-2}" stroke="#b9cbe6" stroke-width="1.5" opacity=".6"/>`};
+const navSvg=(el,css,w,h,s)=>{if(getComputedStyle(el).position=="static")el.style.position="relative";
+  el.insertAdjacentHTML("beforeend",`<svg class="nvd" aria-hidden="true" style="${css}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`)};
+// tira de luces (1) o guirnalda con luces (2 y 3) de ancho W; muer = también el muérdago, en el ordenador
+function navTira(W,nv,mo,muer){
+  const on=mo?3:5,g=mo?8:12,y0=nv==1?3:g*.8,c=nv==1?(mo?10:15):(mo?11:17);
+  let s=nv>1?navGuir(W,on,y0,c,g):"";s+=navLuces(W,on,nv==1?y0:y0+g*.35,c,mo?20:27,mo?.72:.95);
+  if(nv==1)s+=navLazo(mo?12:22,6,mo?.42:.6)+navLazo(W-(mo?12:22),6,mo?.42:.6);
+  else for(let i=0;i<=on;i++)s+=navLazo(Math.max(mo?14:24,Math.min(W-(mo?14:24),W*i/on)),y0+2,mo?.42:.68);
+  if(muer&&!mo)for(const x of[W*.153,W*.847])s+=navMuer(x,navY(x,W,on,y0,c),nv==1?24:18,1.05);
+  return s}
+function navPon(){
+  const nv=navNivel(),B=document.body;
+  document.querySelectorAll(".nvd,.navN").forEach(e=>e.remove());B.classList.toggle("navOn",nv>0);if(!nv)return;
+  const mo=innerWidth<680;B.style.setProperty("--navA",(nv==1?(mo?32:34):(mo?40:48))+"px");B.style.setProperty("--navH",(mo?32:46)+"px");
+  B.insertAdjacentHTML("beforeend",`<svg class="nvd" aria-hidden="true" style="left:0;top:0" width="0" height="0">${navDefs}</svg>`);
+  const hd=document.querySelector("header");if(hd.clientWidth)navSvg(hd,"left:0;top:100%;z-index:2",hd.clientWidth,60,navTira(hd.clientWidth,nv,mo));   // las demás hojas
+  const cab=document.querySelector("#vCro .cab"),W=cab?cab.clientWidth:0;
+  if(W){
+    navSvg(cab,"left:0;top:0;z-index:2",W,150,navTira(W,nv,mo,true));
+    if(mo)cab.querySelectorAll(".cabE").forEach(k=>navSvg(k,"left:0;top:100%;z-index:2",k.clientWidth,50,navMuer(k.clientWidth/2,-3,7,.72)));   // en el móvil, colgado de cada escudo
+    if(nv>1)document.querySelectorAll("#vCro .bandoW").forEach(b=>{const t=mo?46:128;   // cinta de regalo en los comunicados
+      navSvg(b,"right:0;top:"+(mo?2:4)+"px;z-index:3",t,t,`<path d="M${t*.2} 0H${t*.42}L${t} ${t*.58}V${t*.8}Z" fill="#c81a1a"/><path d="M${t*.235} 0H${t*.26}L${t} ${t*.74}V${t*.765}ZM${t*.36} 0H${t*.385}L${t} ${t*.615}V${t*.64}Z" fill="#f0c060"/>${navLazo(t*.655,t*.345,mo?.36:.95)}`)});
+    const hud=cab.querySelector(".hud");if(nv>2&&hud)navSvg(hud,"left:-2px;top:-11px",hud.offsetWidth+2,12,navNieve(hud.offsetWidth+2,12,5));
+  }
+  if(nv>2){const r=navAz(11);let f="";
+    for(let i=0,N=mo?40:95;i<N;i++){const d=(2.5+r()*(mo?3.5:4.5)).toFixed(1);f+=`<i style="left:${(r()*100).toFixed(1)}%;width:${d}px;height:${d}px;opacity:${(.35+r()*.5).toFixed(2)};--v:${((r()-.5)*70).toFixed(0)}px;animation-duration:${[12,15,18][i%3]}s;animation-delay:-${(r()*18).toFixed(1)}s"></i>`}
+    B.insertAdjacentHTML("beforeend",`<div class="navN" aria-hidden="true">${f}</div>`)}
+}
+// se vuelve a poner cuando se repinta La Crónica, cambia el ancho (girar el móvil) o se cambia de hoja
+{let q=0;const pide=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;if(navNivel()||document.body.classList.contains("navOn"))navPon()})},an=new Map();
+ new MutationObserver(pide).observe(document.getElementById("vCro"),{childList:true});
+ const R=new ResizeObserver(E=>{for(const e of E){const w=Math.round(e.contentRect.width);if(an.get(e.target)!==w){an.set(e.target,w);pide()}}});
+ R.observe(document.querySelector("header"));R.observe(document.getElementById("vCro"))}
