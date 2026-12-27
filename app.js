@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.71";
+const VERSION="v2.72";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.72","27/12/2026",["☰ El menú en el móvil ya no deja huecos: cada apartado ocupa todo el ancho, con los botones de dos en dos"]],
  ["v2.71","27/12/2026",["🔊 Ahora se puede escuchar todo: cada mensaje de La Crónica (comunicados, SITREP, noticias, sonda, bitácora, anuncios y cuaderno del Padrino) lleva su icono","📰 Al final de La Crónica, un botón la lee entera, y eliges qué apartados. Abajo sale una barra con pausa, saltos y velocidad"]],
  ["v2.70","27/12/2026",["🎄 La web se viste de Navidad: guirnalda, luces, cintas y muérdago en la cabecera. Hasta el 6 de enero"]],
  ["v2.69","26/12/2026",["🔧 Hoja nueva: Ingenieros (en ☰ › Qué hacer). Eliges qué quieres mejorar y te dice quién lo hace, dónde está, qué pide y qué hay que llevarle. Están los 38, de nave y de a pie","📐 Con dos apartados más: qué poner en cada módulo según el uso de la nave, y dónde conseguir y cambiar los materiales. En proceso de estudio"]],
