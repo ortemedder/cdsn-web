@@ -421,6 +421,11 @@ const AJL = [["anuncios", "📢 Anuncios en el informe de la IA"], ["bitacora", 
   ["comunicados", "📌 Comunicados del almirante (bandos)"], ["operaciones", "🛡 Operaciones propias (si se apaga, ninguna se aplica)"],
   ["flash", "🚨 SITREP FLASH automático de la IA"], ["nueva_version", "🛰 Aviso de nueva versión (satélite)"], ["discord_parte", "💬 Publicar el parte de la IA en Discord"], ["raxxla_red", "🛰 Archivo de la red en «¿Dónde está RAXXLA?» (🔒 secreto: apagado = solo en el Almirantazgo)"],
   ["parte_sonda", "📡 Parte semanal de la sonda en «¿Dónde está RAXXLA?» (público; apagado = solo en el Almirantazgo)"]];
+// v2.70: 🎄 ambiente navideño: «navidad» en ajustes.json es un número (0 apagado)
+const NAVL = ["⚪ Apagado", "1 · Luces", "2 · Guirnalda", "3 · Nevada"], navV = o => [1, 2, 3].includes(o.navidad) ? o.navidad : 0;
+const ajCam = () => [...AJL.filter(([k]) => (AJS.cur[k] !== false) != (AJS.orig[k] !== false)).map(([k, n]) => [k, (AJS.cur[k] !== false ? "🟢 " : "⚪ ") + n]),
+  ...(AJS.cur.navidad != AJS.orig.navidad ? [["navidad", "🎄 Ambiente navideño: " + NAVL[AJS.cur.navidad]]] : [])];
+const navFila = () => `<div class="almAjR" style="flex-wrap:wrap"><b style="flex-basis:100%">🎄 Ambiente navideño${AJS.cur.navidad != AJS.orig.navidad ? ' <span style="color:#ffd228">· cambiado</span>' : ""}</b>${NAVL.map((n, i) => `<button class="almTog${AJS.cur.navidad == i ? " on" : ""}" data-nav="${i}">${i && AJS.cur.navidad == i ? "🟢 " : ""}${n}</button>`).join("")}<small style="flex-basis:100%;color:#c9a36a">Solo se ve del 1 de diciembre al 6 de enero, aunque lo dejes puesto.</small></div>`;
 let AJS = null;
 // v1.83: espacio en GitHub (solo lectura, sin tokens de IA)
 let GHE = null;
@@ -628,6 +633,7 @@ async function ajCarga() {
     const [a, c] = await Promise.all([gh("GET", "cdsn-datos", "ajustes.json"), gh("GET", "cdsn-datos", "cronica_config.json")]);
     const ao = JSON.parse(b64d(a.content || "") || "{}"), co = JSON.parse(b64d(c.content || "") || "{}");
     const cur = {}; for (const [k] of AJL) cur[k] = k == "flash" ? co.flash !== false : ao[k] !== false;
+    cur.navidad = navV(ao);
     AJS = {ao, co, sa: a.sha, sc: c.sha, orig: {...cur}, cur};
   } catch (x) { AJS = {error: x.status == 404 ? "Falta ajustes.json en cdsn-datos (fusiona primero el PR de datos)." : "No se pudo leer: " + x.message}; }
   pinta();
@@ -636,19 +642,20 @@ function ajHTML() {
   let h = `<div class="almAy">${e_(AJUSTES.ayuda)}</div>`;
   if (!AJS || AJS.cargando) return h + "<p>Cargando…</p>" + gcHTML() + ctbAlmHTML() + espHTML();
   if (AJS.error) return h + `<p class="almErr">⚠ ${e_(AJS.error)}</p>` + espHTML();
-  h += AJL.map(([k, n]) => { const on = AJS.cur[k] !== false, ca = on != (AJS.orig[k] !== false);
+  h += navFila() + AJL.map(([k, n]) => { const on = AJS.cur[k] !== false, ca = on != (AJS.orig[k] !== false);
     return `<div class="almAjR${on ? "" : " almOff"}"><button class="almTog${on ? " on" : ""}" data-aj="${k}">${on ? "🟢 Encendido" : "⚪ Apagado"}</button><span>${e_(n)}${ca ? ' <b style="color:#ffd228">· cambiado</b>' : ""}</span></div>`; }).join("");
-  const cam = AJL.filter(([k]) => (AJS.cur[k] !== false) != (AJS.orig[k] !== false));
+  const cam = ajCam();
   h += gcHTML() + ctbAlmHTML() + espHTML();
   h += `<div class="almRow"><span style="flex:1"></span><button class="almB" data-a="ajDes"${cam.length ? "" : " disabled"}>Descartar</button><button class="almB almP" data-a="ajSube"${cam.length && tok() && !OCUP ? "" : " disabled"}>${OCUP ? "Guardando…" : "💾 Guardar ajustes"}</button></div>`;
   return h;
 }
 async function ajSube() {
-  const cam = AJL.filter(([k]) => (AJS.cur[k] !== false) != (AJS.orig[k] !== false));
-  if (!cam.length || !confirm("¿Guardar estos cambios?\n\n" + cam.map(([k, n]) => (AJS.cur[k] !== false ? "🟢 " : "⚪ ") + n).join("\n"))) return;
+  const cam = ajCam();
+  if (!cam.length || !confirm("¿Guardar estos cambios?\n\n" + cam.map(([, n]) => n).join("\n"))) return;
   OCUP = true; pinta();
   try {
     const ao = {...AJS.ao}; for (const [k] of AJL) if (k != "flash") ao[k] = AJS.cur[k] !== false;
+    ao.navidad = AJS.cur.navidad;
     if (cam.some(([k]) => k != "flash")) await gh("PUT", "cdsn-datos", "ajustes.json", {message: "Almirantazgo: ajustes", content: b64e(JSON.stringify(ao, null, 2) + "\n"), sha: AJS.sa, branch: "main"});
     if (cam.some(([k]) => k == "flash")) { const co = {...AJS.co, flash: AJS.cur.flash !== false};
       await gh("PUT", "cdsn-datos", "cronica_config.json", {message: "Almirantazgo: SITREP FLASH " + (co.flash ? "encendido" : "apagado"), content: b64e(JSON.stringify(co, null, 2) + "\n"), sha: AJS.sc, branch: "main"}); }
@@ -752,7 +759,7 @@ function eventos(v) {
   v.addEventListener("change", e => { const el = e.target; if (el.id == "almSube" || el.id == "almSubeD" || el.id == "almSubeN") { subeArchivo(el); return; } if (el.id == "ptNo") { PT.cuenta = !el.checked; pinta(); return; } if (el.dataset.c == "f") { fija(+el.dataset.i, "f", el.value); el.classList.toggle("mal", !!el.value && el.value < hoyIso()); ligero(); } });
   v.addEventListener("keydown", e => { if (e.key == "Enter" && /^almImp\d$/.test(e.target.id)) { impAnade(+e.target.id.slice(-1), e.target.value); pinta(); } });
   v.addEventListener("click", async e => {
-    const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel],[data-tog],[data-blk],[data-fij],[data-boff],[data-aj],[data-flr]"); if (!el) return;
+    const el = e.target.closest("[data-a],[data-tab],[data-del],[data-mv],[data-add],[data-bap],[data-bdes],[data-bdel],[data-tog],[data-blk],[data-fij],[data-boff],[data-aj],[data-nav],[data-flr]"); if (!el) return;
     if (el.tagName == "A") e.preventDefault();
     const S = ST[TAB];
     if (el.dataset.tab == "red" && !RB) rbCarga();
@@ -789,6 +796,7 @@ function eventos(v) {
       B[r] = /^\s*\[off\]\s*$/mi.test(b) ? b.replace(/^\s*\[off\]\s*\n?/mi, "") : (b.startsWith("\n") ? "\n[off]" + b : "[off]\n" + b);
       t.value = B.join("---"); t.dispatchEvent(new Event("input", {bubbles: true})); clearTimeout(ST[TAB]._tm); ligero(); return; }
     if (el.dataset.boff != null) { const M = bitModelo(), e = M.E[+el.dataset.boff]; if (e) e.off = !e.off; bitGuarda(M); pinta(); return; }
+    if (el.dataset.nav) { AJS.cur.navidad = +el.dataset.nav; pinta(); return; }
     if (el.dataset.aj) { AJS.cur[el.dataset.aj] = !(AJS.cur[el.dataset.aj] !== false); pinta(); return; }
     if (el.dataset.bap != null) { const M = bitModelo(), p = PROPS[+el.dataset.bap]; M.E.unshift({...p}); M.E.sort((x, y) => String(y.fecha).localeCompare(String(x.fecha))); const keep = PROPS.filter((_, i) => i != +el.dataset.bap); bitGuarda(M); PROPS = keep; pinta(); return; }
     if (el.dataset.bdes != null) { const M = bitModelo(), p = PROPS[+el.dataset.bdes]; M.des.add(p.id); const keep = PROPS.filter((_, i) => i != +el.dataset.bdes); bitGuarda(M); PROPS = keep; pinta(); return; }
