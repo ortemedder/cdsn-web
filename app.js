@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.76";
+const VERSION="v2.77";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.77","28/12/2026",["📷 La excursión de la semana estrena fotos del juego: nueve lugares llevan ya una captura, con el nombre de su autor. Tócala para verla grande","🙋 En los otros cinco sigue el dibujo. Si has estado allí, manda tu captura al almirante y sale con tu nombre"]],
  ["v2.76","28/12/2026",["📡 El estado de EDDN, arriba, separa dos cosas: el punto dice si llegan mensajes de toda la red, y «nuestro» cuánto hace del último de uno de nuestros sistemas. Antes se ponía en rojo solo porque nadie había pasado por los nuestros","⚪ Si el escucha lleva más de una hora sin subir datos, el punto sale blanco: no se sabe cómo está EDDN"]],
  ["v2.75","28/12/2026",["🧾 El último parte de cada mes trae al final las cuentas: lo que han costado los partes diarios y la sonda de RAXXLA"]],
  ["v2.74","28/12/2026",["🛸 Las expansiones leves de los sistemas históricos pasan también a la línea agrupada: una a una quedan solo las de bastiones y sistemas de CMDRs de CDSN"]],
@@ -214,7 +215,7 @@ const arqDe=n=>{const a=ARQ[(n||"").toLowerCase()];return a&&!/^heredad/i.test(a
 let MIEM=new Map();   // miembros.txt (lista del juego): minusculas -> nombre
 const slugM=n=>(n||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"x";
 const esMiem=n=>MIEM.has((n||"").toLowerCase().trim());
-addEventListener("error",e=>{const i=e.target;if(!i||i.tagName!="IMG")return;if(/^miembros\//.test(i.getAttribute("src")||""))i.style.visibility="hidden";const f=i.closest(".fijI");if(f)f.style.display="none"},true);   // v2.46: miembro sin foto (la seguridad de la web no deja usar onerror en el HTML)
+addEventListener("error",e=>{const i=e.target;if(!i||i.tagName!="IMG")return;const xf=i.closest(".exFo");if(xf)xf.classList.add("no");if(/^miembros\//.test(i.getAttribute("src")||""))i.style.visibility="hidden";const f=i.closest(".fijI");if(f)f.style.display="none"},true);   // v2.46: miembro sin foto (la seguridad de la web no deja usar onerror en el HTML)
 const AV=(n,px)=>`<img src="miembros/${slugM(n)}.jpg" alt="" loading="lazy" style="width:${px}px;height:${px}px;border-radius:6px;vertical-align:middle;object-fit:cover">`;
 const arqOc=n=>/^coloniza/i.test(ARQ[(n||"").toLowerCase()]||"");   // colonizado, arquitecto oculto en Inara
 const arqOk=n=>/^heredad\w*\s*\*/i.test(ARQ[(n||"").toLowerCase()]||"");   // "heredado *" = comprobado que es heredado de origen
@@ -1971,7 +1972,7 @@ function campoHTML(){cargaCod();const cab=hjCab("🌿 CUADERNO DE CAMPO","Vida y
 let EXC={ini:0,L:[]};
 function excLee(t){const E={ini:0,L:[]};for(const b of String(t||"").split(/^---\s*$/m)){const e={tit:"",txt:[]};let off=false;
     for(const l of b.split("\n")){const x=l.trim();if(!x||x.startsWith("#"))continue;if(/^\[off\]$/i.test(x)){off=true;continue}
-      const m=x.match(/^(inicio|orig|sis|cuerpo|pos|tipo|dibujo|llevar|autor|url):\s*(.*)$/i);
+      const m=x.match(/^(inicio|orig|sis|cuerpo|pos|tipo|dibujo|llevar|autor|url|foto):\s*(.*)$/i);
       if(m){const k=m[1].toLowerCase();if(k=="inicio")E.ini=Date.parse(m[2]+"T00:00:00Z")||0;else e[k]=m[2];continue}
       if(!e.tit)e.tit=x;else e.txt.push(x)}
     if(e.tit&&e.sis&&!off){const p=(e.pos||"").split(/\s+/).map(Number);e.pos=p.length==3&&p.every(Number.isFinite)?p:null;E.L.push(e)}}
@@ -1993,13 +1994,18 @@ const EXC_DIB={
  jets:`<rect width="364" height="190" fill="#060a18"/><path fill="#9fd0ff" opacity=".35" d="M196 88 262 0H318L206 92zM188 100 118 190H60L178 96z"/><path fill="#e6f4ff" opacity=".7" d="M196 90 286 0H298L202 94zM188 98 96 190H84L182 94z"/><circle cx="192" cy="94" r="24" fill="#cfe8ff" opacity=".35"/><circle cx="192" cy="94" r="14" fill="#fff"/><ellipse cx="206" cy="104" rx="104" ry="30" fill="none" stroke="#5a6f9a" stroke-dasharray="3 5"/><circle cx="288" cy="122" r="13" fill="#6a5a55"/><path d="M280 113a13 13 0 0 1 14 0" stroke="#ffd9b0" stroke-width="3" fill="none"/>`};
 function excDib(e){const X=[[24,20],[66,42],[118,14],[336,22],[44,70],[322,58],[20,118],[348,104]];
   return`<svg viewBox="0 0 364 190" role="img" aria-label="Dibujo: ${esc(e.tit)}"><defs><linearGradient id="exA" x2="0" y2="1"><stop stop-color="#23102f"/><stop offset=".55" stop-color="#9b3b78"/><stop offset="1" stop-color="#f3a0b4"/></linearGradient><linearGradient id="exP" x2=".6" y2="1"><stop stop-color="#f6d6b0"/><stop offset=".5" stop-color="#c98b86"/><stop offset="1" stop-color="#4d2450"/></linearGradient><radialGradient id="exN"><stop stop-color="#9ff0ff"/><stop offset=".35" stop-color="#7a4ad0" stop-opacity=".8"/><stop offset=".7" stop-color="#d04a8a" stop-opacity=".5"/><stop offset="1" stop-color="#d04a8a" stop-opacity="0"/></radialGradient></defs>${EXC_DIB[e.dibujo]||EXC_DIB.luna}<g fill="#fff" opacity=".8">${X.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.1"/>`).join("")}</g></svg>`}
-function excCuerpo(e){const d=excLej(e),u=/^https:\/\/[^\s"<>]+$/.test(e.url||"")?e.url:"";
+// v2.77: foto del juego, en excursiones/ de esta web: «archivo.jpg | autor | gec»; si falta o no carga, se queda el dibujo
+function excFoto(e){const [f,a,g]=(e.foto||"").split("|").map(x=>x.trim());return/^[\w-]+\.(jpe?g|webp|png)$/i.test(f)&&a?{u:"excursiones/"+f,a,g:/^gec$/i.test(g||"")}:null}
+function excImg(e){const f=excFoto(e);if(!f)return excDib(e);
+  return`<figure class="exFo"><a href="${esc(f.u)}" target="_blank" rel="noopener" title="Ver la foto entera"><img src="${esc(f.u)}" alt="Captura del juego: ${esc(e.tit)}"></a>${excDib(e)}<figcaption>📷 ${esc(f.a)}${f.g?" · GEC de EDAstro":""}</figcaption></figure>`}
+function excPie(e){const f=excFoto(e);return f?`<span class="exPf">Foto: captura de <i>Elite Dangerous</i> ${f.g?`de ${esc(f.a)}, sacada del catálogo GEC con la misma licencia y reducida o recortada`:`hecha por ${esc(f.a)}`}.</span>`:"El dibujo es de La Crónica, no una captura. ¿Has estado aquí? Manda tu captura al almirante y sale con tu nombre."}
+function excCuerpo(e,hoy){const d=excLej(e),u=/^https:\/\/[^\s"<>]+$/.test(e.url||"")?e.url:"";
   return`${e.tipo?`<div class="exK">${esc(e.tipo.toUpperCase())}</div>`:""}<h3>${esc(e.tit)}</h3>${e.orig?`<i class="exO">${esc(e.orig)}</i>`:""}<p>${negritas(e.txt.join(" "))}</p>
   <div class="exD">${d!=null?`<div><b>${cr(d)} al</b>desde Catun</div><div><b>${cr(Math.ceil(d/60))} saltos</b>o más, con 60 al por salto</div>`:""}<div class="exS"><b>${esc(e.sis)}<button class="cp" data-cp="${esc(e.sis)}" title="Copiar sistema" aria-label="Copiar ${esc(e.sis)}">⧉</button></b>${e.cuerpo?`cuerpo ${esc(e.cuerpo)}`:"sistema"}</div></div>
-  ${e.llevar?`<div><b class="exO">Qué llevar:</b> ${esc(e.llevar)}</div>`:""}<div class="exF">${e.autor?`Lugar enviado por ${esc(e.autor)}. `:""}${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Ver la ficha original ↗</a> · `:""}Resumen en español del catálogo GEC de EDAstro, <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>. El dibujo es de La Crónica, no una captura.</div>`}
+  ${e.llevar?`<div><b class="exO">Qué llevar:</b> ${esc(e.llevar)}</div>`:""}<div class="exF">${e.autor?`Lugar enviado por ${esc(e.autor)}. `:""}${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Ver la ficha original ↗</a> · `:""}Resumen en español del catálogo GEC de EDAstro, <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>. ${hoy?excPie(e):''}</div>`}
 function excHTML(){const cab=hjCab("🔭 LA EXCURSIÓN DE LA SEMANA","Para salir un rato de la burbuja"),n=excSem(),e=excDe(n);if(!e)return cab+sinNovedad("excursion");
   const A=[];for(let i=n-1;i>=0&&A.length<Math.min(8,EXC.L.length-1);i--)A.push(excDe(i));
-  return cab+`<div class="exc">${excDib(e)}<div class="exI">${excCuerpo(e)}</div></div>${A.length?`<div class="exA"><div class="exK">EXCURSIONES ANTERIORES</div>${A.map(x=>`<details><summary>${esc(x.tit)}${excLej(x)!=null?` <span>· ${cr(excLej(x))} al</span>`:""}</summary>${excCuerpo(x)}</details>`).join("")}</div>`:""}`}
+  return cab+`<div class="exc">${excImg(e)}<div class="exI">${excCuerpo(e,1)}</div></div>${A.length?`<div class="exA"><div class="exK">EXCURSIONES ANTERIORES</div>${A.map(x=>`<details><summary>${esc(x.tit)}${excLej(x)!=null?` <span>· ${cr(excLej(x))} al</span>`:""}</summary>${excCuerpo(x)}</details>`).join("")}</div>`:""}`}
 function excPortada(){const e=excDe(excSem());if(!e)return"";const d=excLej(e);
   return`<div class="exAv" data-c="excursion">🔭 <b>Excursión de la semana</b> · ${esc(e.tit)}${d!=null?`, a ${cr(d)} al de Catun`:""} · <u>ver el viaje</u></div>`}
 // ---------- v1.21: La Cronica con imagenes: dibujo por tipo, imagen con datos y que hacer ----------
