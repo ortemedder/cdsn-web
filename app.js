@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.72";
+const VERSION="v2.73";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.73","28/12/2026",["⚔ Un conflicto pendiente que nadie ha vuelto a ver desde el último tick ya no dice «empieza en el próximo tick»: sale como CONFLICTO SIN CONFIRMAR, y hay que visitarlo","🛸 Los avisos leves de expansión salen uno a uno solo en bastiones, históricos y sistemas de CMDRs de CDSN; los demás, juntos en una línea que se abre al tocarla"]],
  ["v2.72","27/12/2026",["☰ El menú en el móvil ya no deja huecos: cada apartado ocupa todo el ancho, con los botones de dos en dos"]],
  ["v2.71","27/12/2026",["🔊 Ahora se puede escuchar todo: cada mensaje de La Crónica (comunicados, SITREP, noticias, sonda, bitácora, anuncios y cuaderno del Padrino) lleva su icono","📰 Al final de La Crónica, un botón la lee entera, y eliges qué apartados. Abajo sale una barra con pausa, saltos y velocidad"]],
  ["v2.70","27/12/2026",["🎄 La web se viste de Navidad: guirnalda, luces, cintas y muérdago en la cabecera. Hasta el 6 de enero"]],
@@ -344,7 +345,11 @@ const comoCuenta=L=>Object.entries(COMO).map(([k,[u,v]])=>[L.filter(c=>c.como==k
 const FRESCO=2,VIEJO=7;   // días: más viejo que FRESCO no es «desde ayer»; más viejo que VIEJO, una alerta grave pasa a aviso y pide visitar
 const edadD=s=>Math.max(0,(now()-(s.t||now()))/86400);
 const haceDias=s=>{const d=Math.max(1,Math.floor(edadD(s)));return`dato de hace ${d} día${d==1?"":"s"}`};
-const confViejo=(s,c)=>c.estado=="active"?edadD(s)>DIAS_CONF+1-conflicto(c).dia:c.estado=="pending"&&edadD(s)>DIAS_CONF+1;   // ya tuvo que acabar
+const confViejo=(s,c)=>c.estado=="active"?edadD(s)>DIAS_CONF+1-conflicto(c).dia:c.estado=="pending"&&antesTick(s);   // ya tuvo que acabar (activo) o empezar (pendiente)
+// v2.73: dato anterior al último tick de la galaxia (o de más de un día, que siempre incluye uno); mismas reglas que alertas.py a1.9
+const antesTick=s=>(s.t||now())<((D&&D.tick_global)||0)||edadD(s)>1;
+const pendViejo=(s,c)=>c.estado=="pending"&&edadD(s)<=DIAS_CONF+1;
+const txtViejo=(s,c)=>`${edadD(s)>=1?haceDias(s):`dato de hace ${Math.max(1,Math.floor(edadD(s)*24))} h`}: ya debió ${pendViejo(s,c)?"empezar":"terminar"}`;
 const txtVent=(v,s)=>v<0?`por detrás de ${s.segunda} por ${c1(-v)} puntos`:`solo ${c1(v)} sobre ${s.segunda}`;
 const conEdad=(s,a)=>a[0]!=2||edadD(s)<=VIEJO||/^EXPANSIÓN ENEMIGA|SIN CONFIRMAR|^ESTACIÓN/.test(a[1]||"")?a:[1,a[1],`${a[2]} · ${haceDias(s)}: hay que visitarlo`,"av",a[4]||"",false,false];
 // ---------- datos del escucha v11 ----------
@@ -400,6 +405,12 @@ function hueco(s){if(!esHist(s.sys)&&!nivImp(s.sys))return null;
 // Se usan si son de los mismos datos que tiene la web; si no (unos minutos tras cada subida), se calculan aquí con las mismas reglas.
 const ALR_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/alertas.json";
 let ALR=null;
+// v2.73: expansión leve de un sistema que no es bastión, histórico ni de un CMDR de CDSN: va junta en una línea (campo «junta» de alertas.json)
+const delResto=n=>!nivImp(n)&&!esHist(n)&&!cmdrDe(n);
+const expJunta=(s,a)=>a[0]==1&&(a[1]=="EXPANSIÓN ENEMIGA"||a[1]=="EXPANSIÓN PEND.")&&delResto(s.sys);
+function expResto(F){const J=F.filter(f=>f.junta),p=J.filter(f=>f.a[1]=="EXPANSIÓN PEND.").length,e=J.length-p;
+  return J.length?`${J.length} sistema${J.length==1?"":"s"} más: ${[e?`${e} con expansión enemiga cerca`:"",p?`${p} con expansión pendiente`:""].filter(Boolean).join(" · ")}`:""}
+let VER_EXP=false;   // en la tabla: ver también una a una las que van juntas
 function alerta(s){const x=ALR&&D&&ALR.dato_t==D.t&&(ALR.sistemas||{})[s.sys];
   if(x)return[x.niv,x.tit,x.txt,x.tono,x.ico,x.parp,x.alarma];
   return opPropia(s,alertaLocal(s))}
@@ -438,7 +449,7 @@ function alertaNiv(s){const a=alerta0(s),nv=nivImp(s.sys);
   return a}
 function alerta0(s){
   for(const c of s.conflictos||[]){const t=TIPO[(c.tipo||"").toLowerCase()]||"Conflicto",ico=(c.tipo||"").toLowerCase()=="election"?"✉":"⚔";
-    if(confViejo(s,c))return[1,"CONFLICTO SIN CONFIRMAR",`${t} contra ${c.contra} · ${haceDias(s)}: ya debió terminar, hay que visitarlo`,"av",ico,false,false];
+    if(confViejo(s,c))return[1,"CONFLICTO SIN CONFIRMAR",`${t} contra ${c.contra} · ${txtViejo(s,c)}, hay que visitarlo`,"av",ico,false,false];
     if(c.estado=="active"){const k=conflicto(c);
       return[2,k.tit,`${t} contra ${c.contra} · ${k.diaTxt} · ${k.g}-${k.p}${k.fase=="sin_remedio"?" (sin remedio)":""}${k.juego?" · "+k.juego:""}`,k.tono,k.ico,k.parp,k.alarma]}
     if(c.estado=="pending")return[2,t.toUpperCase()+" PEND.",`contra ${c.contra} · empieza en el próximo tick`,"pu",ico,false,false];
@@ -465,15 +476,15 @@ const COLS=[["sys","Sistema"],["inf","Infl."],["d","Ayer"],["sem","7 días"],["v
 function filas(){
   const hoy=hoyUTC();
   return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null).map(s=>{
-    const a=alerta(s);
-    return{s,a,sys:s.sys,inf:s.inf,d:s.prev!=null?s.inf-s.prev:null,sem:s.sem??null,vent:s.inf-(s.segunda_inf||0),
+    const a=alerta(s),junta=expJunta(s,a);
+    return{s,a,junta,sys:s.sys,inf:s.inf,d:s.prev!=null?s.inf-s.prev:null,sem:s.sem??null,vent:s.inf-(s.segunda_inf||0),
       est:[...(s.activos||[]).map(es),...(s.pendientes||[]).map(x=>es(x)+" (pend.)")].join(", "),
-      conf:a[0]?a[1]:"",pob:(s.sis||{}).pob||0,pp:(s.pp||{}).pot||"",traf:(s.trafico||{})[hoy]||0,t:s.t||0,tick:proxTick(s),niv:a[0]};
+      conf:a[0]&&(!junta||VER_EXP)?a[1]:"",pob:(s.sis||{}).pob||0,pp:(s.pp||{}).pot||"",traf:(s.trafico||{})[hoy]||0,t:s.t||0,tick:proxTick(s),niv:junta&&!VER_EXP?0:a[0]};
   });
 }
 // v1.35: resumen en una linea en la cabecera; al tocarlo se despliegan las tarjetas
 function pintaResumen(F,tot,ctrl,traf){
-  const gr=F.filter(f=>f.niv==2),av=F.filter(f=>f.niv==1),ee=av.filter(f=>f.a[1]=="EXPANSIÓN ENEMIGA").length;
+  const gr=F.filter(f=>f.niv==2),av=F.filter(f=>f.a[0]==1&&!f.junta),ee=expResto(F);
   const dias=[];for(let i=6;i>=0;i--)dias.push(new Date(Date.now()-i*86400000).toISOString().slice(0,10));
   const serie=dias.map(d=>F.reduce((a,f)=>a+((f.s.trafico||{})[d]||0),0)),ayer=serie[5];
   const flecha="";   // hoy aun no ha terminado: no se compara en % con un dia completo
@@ -492,7 +503,7 @@ function pintaResumen(F,tot,ctrl,traf){
   c.innerHTML=`<div class="rC rW"><div class="rK">TERRITORIO</div><div><b class="rBig" style="color:#ffd228">${ctrl}</b><span class="rS2"> controlados de ${tot}</span></div>
      <div class="rBar"><i style="width:${tot?Math.round(ctrl/tot*100):0}%"></i></div><div class="rS">${tot?Math.round(ctrl/tot*100):0} % · ◆ ${imp} bastiones · 🏛 ${his} históricos</div></div>
    <div class="rC" id="rAl" style="cursor:pointer"><div class="rK">ALERTAS</div><div><b class="rBig" style="color:#ff4632">${gr.length}</b> <span style="color:#ff4632">grave${gr.length==1?"":"s"}</span></div>
-     <div class="rS"><span style="color:#ff9a2e">${av.length} avisos</span>${ee?` · ${ee} de expansión enemiga`:""}</div>${pills}</div>
+     <div class="rS"><span style="color:#ff9a2e">${av.length} avisos</span>${ee?` · 🛸 ${ee}`:""}</div>${pills}</div>
    <div class="rC"><div class="rK">TRÁFICO HOY</div><div><b class="rBig">${traf}</b> ${flecha}</div><div class="rS">pilotos en nuestros sistemas${ayer?` · ayer, el día entero: ${ayer}`:""}${S.length>1?" · gráfica: días completos":""}</div>
      ${S.length>1?`<svg viewBox="0 0 120 26" width="100%" height="26" style="margin-top:6px;border:0;background:none"><polyline fill="none" stroke="#66cbff" stroke-width="2" points="${pts}"/></svg>`:""}</div>`;
   let vis="0";try{vis=localStorage.getItem("cdsn_res")||"0"}catch(e){}
@@ -506,6 +517,8 @@ function pinta(){
   window.TG=tg;   // v1.39: para la cinta del parte
   pintaResumen(F,tot,ctrl,traf);try{botonCro()}catch(e){}
   const tm=document.getElementById("tickmini");if(tm){tm.textContent=" · ⏭ "+(tg?hora(tg):"…");tm.title=tg?"Próximo tick, aproximado":"Próximo tick: el escucha aún lo está aprendiendo"}
+  const ej=document.getElementById("expJ"),et=expResto(F);ej.hidden=!et;ej.classList.toggle("on",VER_EXP);
+  ej.innerHTML=`🛸 ${esc(et)} <span class="sub">· ${VER_EXP?"toca para juntarlos":"toca para verlos"}</span>`;
   if(q)F=F.filter(f=>f.sys.toLowerCase().includes(q));
   if(document.getElementById("fc").checked)F=F.filter(f=>f.s.ctrl);
   if(document.getElementById("fa").checked)F=F.filter(f=>f.niv);
@@ -516,7 +529,7 @@ function pinta(){
   document.getElementById("cab").innerHTML=COLS.map(([k,n])=>`<th data-k="${k}" class="${k==orden?"o"+(asc?" as":""):""}">${n}</th>`).join("");
   let h="";
   for(const f of F){const s=f.s;
-    h+=`<tr class="s ${FILA(f.a)}" data-s="${esc(s.sys)}"><td><span class="fav${FAV.has(s.sys)?" on":""}" data-fav="${esc(s.sys)}">${FAV.has(s.sys)?"★":"☆"}</span><span class="${s.ctrl?"ctrl":""}">${s.ctrl?"■ ":"· "}${esc(s.sys)}</span>${CP(s.sys)}</td>
+    h+=`<tr class="s ${FILA(f.junta&&!VER_EXP?[0,"","","no"]:f.a)}" data-s="${esc(s.sys)}"><td><span class="fav${FAV.has(s.sys)?" on":""}" data-fav="${esc(s.sys)}">${FAV.has(s.sys)?"★":"☆"}</span><span class="${s.ctrl?"ctrl":""}">${s.ctrl?"■ ":"· "}${esc(s.sys)}</span>${CP(s.sys)}</td>
     <td class="num">${c1(s.inf)} %</td><td class="num ${f.d>0?"up":f.d<0?"dn":""}">${f.d==null?"—":(f.d>0?"+":"")+c1(f.d)}</td><td class="num ${f.sem>0?"up":f.sem<0?"dn":""}" title="Puntos ganados o perdidos en 7 días">${f.sem==null?"—":(f.sem>0?"▲ +":f.sem<0?"▼ ":"")+c1(f.sem)}</td>
     <td class="num ${f.vent<7?"dn":f.vent<15?"":"up"}">${c1(f.vent)}</td><td class="sub">${esc(f.est)||"—"}</td>
     <td>${f.niv?`${TAG(f.a)} <span class="sub">${esc(f.a[2])}</span>`:""}</td>
@@ -634,6 +647,7 @@ async function carga2(){
 }
 document.getElementById("cab").onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(k==orden)asc=!asc;else{orden=k;asc=k=="sys"}pinta()};
 document.getElementById("tb").onclick=e=>{if(e.target.dataset.fav!=null){cambiaFav(e.target.dataset.fav);return}const tr=e.target.closest("tr.s");if(!tr)return;const n=tr.dataset.s;abiertos.has(n)?abiertos.delete(n):abiertos.add(n);pinta()};
+document.getElementById("expJ").onclick=()=>{VER_EXP=!VER_EXP;pinta()};
 for(const id of["q","fc","fa","ff"])document.getElementById(id).oninput=pinta;
 const t0=Date.now();
 function quitaArranque(){const a=document.getElementById("arranque");if(!a||a.dataset.va)return;a.dataset.va=1;   // v2.17: el escudo avanza hacia la pantalla
@@ -837,7 +851,7 @@ function tareas(){
     const v=s.inf-(s.segunda_inf||0),act=s.activos||[],pen=s.pendientes||[],add=(p,tag,k,por,acc,ico,parp)=>L.push({s,p:p+(FAV.has(s.sys)?5:0),tag,k,por,acc,ico,parp});
     let hecho=false;const SUB=subir(s);
     for(const c of s.conflictos||[]){const t=(c.tipo||"").toLowerCase(),nom=TIPO[t]||"Conflicto";
-      if(confViejo(s,c)){add(54,"CONFLICTO SIN CONFIRMAR","av",`${nom} contra ${c.contra} · ${haceDias(s)}: ya debió terminar`,"Saltar al sistema con EDMC encendido para saber cómo acabó");hecho=true}
+      if(confViejo(s,c)){add(54,"CONFLICTO SIN CONFIRMAR","av",`${nom} contra ${c.contra} · ${txtViejo(s,c)}`,"Saltar al sistema con EDMC encendido para saber "+(pendViejo(s,c)?"si ha empezado y cómo va":"cómo acabó"));hecho=true}
       else if(c.estado=="active"){const k=conflicto(c),pr={decisivo:104,sin_remedio:103,derrota:102,igualado:100,disputado:99,defensa:97,a_un_dia:96,victoria:60}[k.fase];
         add(pr,k.tit,k.tono,`${nom} contra ${c.contra} · ${k.diaTxt} · ${k.g}-${k.p} (gana quien llegue a 4)`+(k.juego?` · ${k.juego}`:"")+(c.en_juego?` · en juego: ${c.en_juego}`:""),ACC[t]||SUBIR,k.ico,k.parp);hecho=true}
       else if(c.estado=="pending"){add(90,nom.toUpperCase()+" PEND.","pu",`contra ${c.contra} · empieza en el próximo tick`,"Prepararse: "+(ACC[t]||SUBIR).toLowerCase());hecho=true}
@@ -956,8 +970,8 @@ function hacerHTML(p,d){const T=D?tareas():[],por={};for(const t of T)if(!por[t.
   return h+"</div>"}
 function pintaHoy(){
   if(!D)return;const L0=tareas();
-  // v1.36: las «expansión enemiga» leves de sistemas normales van juntas en una linea al final (no saturan)
-  const EE=L0.filter(t=>t.tag=="EXPANSIÓN ENEMIGA"&&t.sev<3&&!nivImp(t.s.sys)),L=R_.hoyEE?L0:L0.filter(t=>!EE.includes(t));
+  // v1.36: las expansiones leves van juntas en una linea al final (no saturan); v2.73: menos las de bastiones, históricos y CMDRs de CDSN
+  const EE=L0.filter(t=>/^EXPANSIÓN( ENEMIGA)?$/.test(t.tag)&&t.sev<3&&delResto(t.s.sys)),L=R_.hoyEE?L0:L0.filter(t=>!EE.includes(t));
   // v1.72: arriba avisos, bastiones y ruleta; luego las tareas por objetivo
   const G={bas:[],def:[],gan:[],cre:[],man:[],otr:[]};for(const t of L)G[grupoTarea(t)].push(t);
   for(const s of mantener(new Set(L0.map(t=>t.s.sys))))G[nivImp(s.sys)?"bas":"man"].push({s,tag:"DATO OBSOLETO",k:"pu",por:`dato de hace ${Math.floor((now()-(s.t||0))/86400)} días · basta con saltar al sistema y hacer el escáner de exploración con EDMC (no hace falta atracar)`,acc:"Saltar al sistema con EDMC encendido y hacer el escáner",ico:"",man:1});
@@ -966,7 +980,7 @@ function pintaHoy(){
   let mas=false;const grp=GRUPOS.map(([k,tit,c1])=>{if(!G[k].length)return"";const V=R_.hoyTodo?G[k]:G[k].slice(0,5);if(V.length<G[k].length)mas=true;
     return`<div class="hgr" style="color:${c1}">${tit} <span class="sub">(${G[k].length})</span></div>`+V.map(tar).join("")}).join("");
   document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`${(h=>h.lab?`<div class="hudHoy">${h.lab}</div>${h.panel}`:"")(desdeParte("hud"))}<div class="dpHoy"><div class="dpIzq">${servBanda()+avisarHoy(L0)+bastLinea()+porVisitarHTML()+ruletaHTML()}</div></div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
-   (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistemas con solo expansión enemiga cerca</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+rutasHTML()+alrededor();
+   (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistema${EE.length==1?"":"s"} más: ${(e=>[e?`${e} con expansión enemiga cerca`:"",EE.length>e?`${EE.length-e} con expansión nuestra`:""].filter(Boolean).join(" · "))(EE.filter(t=>t.tag=="EXPANSIÓN ENEMIGA").length)}</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+rutasHTML()+alrededor();
 }
 document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.id=="rutTodo"){R_.rutTodo=true;pintaHoy();return}if(e.target.id=="hotTodo"){R_.hotTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const hm=e.target.closest("[data-hm]");if(hm){HOT_M=hm.dataset.hm;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}if(e.target.id=="anTodo"){R_.anTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const rt=e.target.closest("[data-rt]");if(rt){RUT_TAB=rt.dataset.rt;const dd=document.querySelector("#vHoy details.rutas");const op=dd&&dd.open;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n&&op)n.open=true;return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
 // expansiones y retiradas de otras facciones (escucha v11: D.vecinos)
@@ -2229,7 +2243,8 @@ function pintaArq(){const v=document.getElementById("vArq");if(!v||!D)return;
 function pintaCon(){const v=document.getElementById("vCon");if(!v)return;const S=Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null);
   const fila=(s,tag,k,txt,acc,parp)=>`<div class="hoy" data-s="${esc(s.sys)}"><b style="color:${s.ctrl?"#fff":"#ff8c00"}">${FAV.has(s.sys)?"⭐ ":""}${esc(s.sys)}</b>${CP(s.sys)} <span class="tag k-${k}${parp?" parp":""}">${esc(tag)}</span> <span class="sub">${txt}</span><div class="acc">${acc}</div></div>`;
   let ya="";
-  for(const s of S)for(const c of s.conflictos||[]){if(c.estado!="active"&&c.estado!="pending"||confViejo(s,c))continue;const t=(c.tipo||"").toLowerCase(),el=t=="election";
+  for(const s of S)for(const c of s.conflictos||[]){if(c.estado!="active"&&c.estado!="pending")continue;const t=(c.tipo||"").toLowerCase(),el=t=="election";
+    if(confViejo(s,c)){ya+=fila(s,(el?"✉ ":"⚔ ")+"CONFLICTO SIN CONFIRMAR","av",`${TIPO[t]||"Conflicto"} contra ${esc(c.contra)} · ${txtViejo(s,c)}`,"Hay que visitarlo: basta con saltar al sistema con EDMC encendido");continue}   // v2.73
     const acc=el?"Elecciones: misiones, comercio con beneficio y datos de exploración en estaciones de CDSN":"Guerra: gana zonas de conflicto a favor de CDSN (antes del tick) y entrega los bonos";
     if(c.estado=="pending"){ya+=fila(s,(el?"✉ ":"⚔ ")+(TIPO[t]||"Conflicto").toUpperCase()+" PEND.","pu",`contra ${esc(c.contra)} · empieza en el próximo tick`,acc);continue}
     const k=conflicto(c);ya+=fila(s,k.ico+" "+k.tit,k.tono,`contra ${esc(c.contra)} · ${k.diaTxt} · ${k.g}-${k.p}${k.juego?" · "+esc(k.juego):""}`,acc,k.parp)}
