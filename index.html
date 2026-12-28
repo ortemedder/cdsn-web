@@ -94,7 +94,11 @@ svg{background:#0f0a04;border:1px solid var(--l);border-radius:6px}footer{color:
 #menuG .mgB button:hover{border-color:#ff8c00}#menuG .mgB button.on{background:#ff8c00;color:#000;border-color:#ff8c00;font-weight:700}
 #menuG .mgT{grid-column:1/-1}#menuG .mgT div{display:flex;flex-wrap:wrap;gap:5px}#menuG .mgT button{display:inline-block;width:auto;margin:0;padding:4px 9px;font-size:12px}
 #menuG small{color:#a89868;margin-left:4px;font-weight:400}
-@media (max-width:700px){#menuG .mgG{grid-template-columns:repeat(2,minmax(0,1fr))}#menuG{top:48px}}
+/* v2.72: en el móvil cada grupo ocupa todo el ancho, con los botones de dos en dos; si el último queda solo, se estira (así no hay huecos) */
+@media (max-width:700px){#menuG{top:48px}#menuG .mgG{grid-template-columns:minmax(0,1fr)}
+#menuG .mgB:not(.mgT){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#menuG .mgB:not(.mgT) h3{grid-column:1/-1;margin:0 0 1px}#menuG .mgB:not(.mgT) button{margin:0}
+#menuG .mgB:not(.mgT) button:last-child:nth-child(even){grid-column:1/-1}}
 .csecA{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:13px system-ui,sans-serif;color:#e8d8a0}.csecA button{background:#1f180c;color:var(--v);border:1px solid var(--l);border-radius:7px;padding:3px 9px;cursor:pointer}   /* v2.16 */
 body.lectura header,body.lectura #cards,body.lectura #ataque,body.lectura #princ,body.lectura #inusual,body.lectura #defensa,body.lectura #fijaBar{display:none!important}
 body.lectura #barLect{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;background:#0d0904ee;border-bottom:1px solid var(--l);padding:8px 14px}
