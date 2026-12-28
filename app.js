@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.73";
+const VERSION="v2.74";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.74","28/12/2026",["🛸 Las expansiones leves de los sistemas históricos pasan también a la línea agrupada: una a una quedan solo las de bastiones y sistemas de CMDRs de CDSN"]],
  ["v2.73","28/12/2026",["⚔ Un conflicto pendiente que nadie ha vuelto a ver desde el último tick ya no dice «empieza en el próximo tick»: sale como CONFLICTO SIN CONFIRMAR, y hay que visitarlo","🛸 Los avisos leves de expansión salen uno a uno solo en bastiones, históricos y sistemas de CMDRs de CDSN; los demás, juntos en una línea que se abre al tocarla"]],
  ["v2.72","27/12/2026",["☰ El menú en el móvil ya no deja huecos: cada apartado ocupa todo el ancho, con los botones de dos en dos"]],
  ["v2.71","27/12/2026",["🔊 Ahora se puede escuchar todo: cada mensaje de La Crónica (comunicados, SITREP, noticias, sonda, bitácora, anuncios y cuaderno del Padrino) lleva su icono","📰 Al final de La Crónica, un botón la lee entera, y eliges qué apartados. Abajo sale una barra con pausa, saltos y velocidad"]],
@@ -405,8 +406,8 @@ function hueco(s){if(!esHist(s.sys)&&!nivImp(s.sys))return null;
 // Se usan si son de los mismos datos que tiene la web; si no (unos minutos tras cada subida), se calculan aquí con las mismas reglas.
 const ALR_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/alertas.json";
 let ALR=null;
-// v2.73: expansión leve de un sistema que no es bastión, histórico ni de un CMDR de CDSN: va junta en una línea (campo «junta» de alertas.json)
-const delResto=n=>!nivImp(n)&&!esHist(n)&&!cmdrDe(n);
+// v2.73: expansión leve de un sistema que no es bastión ni de un CMDR de CDSN (v2.74: los históricos también): va junta en una línea (campo «junta» de alertas.json)
+const delResto=n=>!nivImp(n)&&!cmdrDe(n);
 const expJunta=(s,a)=>a[0]==1&&(a[1]=="EXPANSIÓN ENEMIGA"||a[1]=="EXPANSIÓN PEND.")&&delResto(s.sys);
 function expResto(F){const J=F.filter(f=>f.junta),p=J.filter(f=>f.a[1]=="EXPANSIÓN PEND.").length,e=J.length-p;
   return J.length?`${J.length} sistema${J.length==1?"":"s"} más: ${[e?`${e} con expansión enemiga cerca`:"",p?`${p} con expansión pendiente`:""].filter(Boolean).join(" · ")}`:""}
@@ -970,7 +971,7 @@ function hacerHTML(p,d){const T=D?tareas():[],por={};for(const t of T)if(!por[t.
   return h+"</div>"}
 function pintaHoy(){
   if(!D)return;const L0=tareas();
-  // v1.36: las expansiones leves van juntas en una linea al final (no saturan); v2.73: menos las de bastiones, históricos y CMDRs de CDSN
+  // v1.36: las expansiones leves van juntas en una linea al final (no saturan); v2.74: menos las de bastiones y CMDRs de CDSN
   const EE=L0.filter(t=>/^EXPANSIÓN( ENEMIGA)?$/.test(t.tag)&&t.sev<3&&delResto(t.s.sys)),L=R_.hoyEE?L0:L0.filter(t=>!EE.includes(t));
   // v1.72: arriba avisos, bastiones y ruleta; luego las tareas por objetivo
   const G={bas:[],def:[],gan:[],cre:[],man:[],otr:[]};for(const t of L)G[grupoTarea(t)].push(t);
