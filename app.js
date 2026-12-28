@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.75";
+const VERSION="v2.76";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.76","28/12/2026",["📡 El estado de EDDN, arriba, separa dos cosas: el punto dice si llegan mensajes de toda la red, y «nuestro» cuánto hace del último de uno de nuestros sistemas. Antes se ponía en rojo solo porque nadie había pasado por los nuestros","⚪ Si el escucha lleva más de una hora sin subir datos, el punto sale blanco: no se sabe cómo está EDDN"]],
  ["v2.75","28/12/2026",["🧾 El último parte de cada mes trae al final las cuentas: lo que han costado los partes diarios y la sonda de RAXXLA"]],
  ["v2.74","28/12/2026",["🛸 Las expansiones leves de los sistemas históricos pasan también a la línea agrupada: una a una quedan solo las de bastiones y sistemas de CMDRs de CDSN"]],
  ["v2.73","28/12/2026",["⚔ Un conflicto pendiente que nadie ha vuelto a ver desde el último tick ya no dice «empieza en el próximo tick»: sale como CONFLICTO SIN CONFIRMAR, y hay que visitarlo","🛸 Los avisos leves de expansión salen uno a uno solo en bastiones, históricos y sistemas de CMDRs de CDSN; los demás, juntos en una línea que se abre al tocarla"]],
@@ -639,10 +640,9 @@ async function carga2(){
     D=await pD;AMZ=amenazas();
     await resto;
     revisaFija();
-    const e=D.eddn||null;
     const sub=D.t?hace(D.t):"—", viejo=D.t&&now()-D.t>3600;
     document.getElementById("est").innerHTML=`<span style="color:${viejo?"#ff4632":"#ff6ec8"}" title="${viejo?"El escucha no ha subido datos en más de 1 h":"Antigüedad de los datos"}">⏱ ${sub}${viejo?" ⚠":""}</span>`+
-      (e?` · <span style="color:${e.ok&&e.ultimo&&(D.t||now())-e.ultimo<900?"#5adc78":"#ff4632"}" title="EDDN ${e.ok?"conectado":"DESCONECTADO"}${e.ultimo?" · último mensaje hace "+hace(e.ultimo):""}">${e.ok?"🟢":"🔴"} EDDN${e.ok?"":" caído"}${e.ultimo?" "+hace(e.ultimo):""}</span>`:"")+servCab()+`<span id="tickmini" style="color:#ffb43c"></span>`;
+      eddnCab(viejo)+servCab()+`<span id="tickmini" style="color:#ffb43c"></span>`;
     document.getElementById("pie").textContent=`Escucha EDDN de CDSN · ${Object.keys(D.sistemas||{}).length} sistemas · página actualizada ${new Date().toLocaleTimeString("es-ES")} (se refresca sola cada 5 min)`;
     pinta();sinRed();revisaAtaques();revisaPrincipales();revisaInusual();barLectura();rsRevisa();revisaDefensa();
   }catch(x){if(D){sinRed(true)}else document.getElementById("est").textContent="no se pudieron leer los datos: "+x}
@@ -2603,9 +2603,20 @@ function tablonA(){return ANUN.map((a,i)=>({a,i,c:cmdrsAn(a)})).filter(x=>x.c.le
 // ---------- v2.13: estado de los servidores de Frontier (D.servidor del escucha: {st:"ok"|"mant"|"caido", msg, desde, t, ant:{st, desde, fin}}) ----------
 const SV_ANI=`<span class="svA">`,durTxt=s=>{s=Math.max(0,Math.round(s/60));return s<60?s+" min":Math.floor(s/60)+" h"+(s%60?" "+s%60+" min":"")};
 const svLlave=`<span class="svI"><i class="svT">⚙</i><i class="svL">🔧</i></span>`,svNave=`<span class="svI"><i class="svE"></i><i class="svN">🚀</i></span>`,svEnch=`<span class="svI">🔌</span>`;
-function servEst(){const v=D&&D.servidor,e=D&&D.eddn;
+// v2.76: ¿llegan mensajes de toda la red? «eddn.ultimo» es solo el último de NUESTROS sistemas; se mira si sube el contador «msgs»
+// entre subidas del escucha (lo apunta alertas.py a1.11 en alertas.json). Si alertas.json aún es de la subida anterior, se hace aquí la misma cuenta.
+function eddnRed(){const e=D&&D.eddn,x=ALR&&ALR.eddn;if(!e||!x||!x.t||e.msgs==null)return null;
+  if(D.t<=x.t)return x;
+  const n=e.msgs>=x.msgs?e.msgs-x.msgs:e.msgs;return{t:D.t,msgs:e.msgs,n,min:Math.round((D.t-x.t)/60),ult:n?D.t:x.ult}}
+const eddnCallado=()=>{const r=eddnRed();return r&&r.n===0&&r.t-r.ult>600?r:null};   // lo normal son miles de mensajes cada 15 min
+function eddnCab(viejo){const e=D.eddn;if(!e)return"";const r=eddnRed(),q=eddnCallado();
+  const[c,p,x,t]=viejo?["#b9a58c","⚪","","no se sabe: el escucha lleva más de 1 h sin subir datos"]:!e.ok?["#ff4632","🔴"," caído","DESCONECTADO"]:
+    q?["#ff4632","🔴"," callado","conectado, pero no llega ningún mensaje de la red desde hace "+hace(q.ult)]:
+    ["#5adc78","🟢","","funciona"+(r&&r.n?`: ${r.n.toLocaleString("es-ES")} mensajes de toda la red en ${r.min} min`:"")];
+  return` · <span style="color:${c}" title="EDDN ${t}">${p} EDDN${x}</span>`+(e.ultimo?` · <span title="Último mensaje de uno de nuestros sistemas: ${hace(e.ultimo)}. Si es alto, nadie ha pasado por ellos con EDMC o similar">nuestro ${hace(e.ultimo)}</span>`:"")}
+function servEst(){const v=D&&D.servidor,q=eddnCallado();
   if(v&&v.st&&(D.t||now())-(v.t||0)<1800)return v;   // dato del escucha de menos de 30 min
-  if(e&&e.ok&&e.ultimo&&(D.t||now())-e.ultimo>900)return{st:"eddn",desde:e.ultimo};   // EDDN callado: el juego puede estar caído
+  if(q&&D.eddn.ok)return{st:"eddn",desde:q.ult};   // EDDN callado: el juego puede estar caído
   return v&&v.st?{st:"?"}:null}
 // v2.18: mantenimiento con gracia: mecánico, mensajes absurdos, barra trampa, minijuego de tuercas, casco en los escudos y luz roja por el borde
 const MANT_MSG=["Ajustando el tick con un martillo…","Buscando Raxxla detrás del servidor 3…","Un thargoide se ha comido un cable de red.","Cambiando el aceite del motor de salto.","Reiniciando el BGS (otra vez).","Barriendo los restos de la última guerra.","Pidiendo permiso a Sirius Corporation para volver.","Contando las estaciones de Brewer, que no se escape ninguna.","Desatascando la cola de EDDN con el destornillador.","El becario ha tropezado con el enchufe de la galaxia.","Engrasando las bisagras de la Rueda Oscura.","Calibrando el escáner de MK1 EL PADRINO."],MANT_PB=[97,98,99,99.5,99.9,12,63,97];
