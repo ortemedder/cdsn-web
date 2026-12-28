@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.74";
+const VERSION="v2.75";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.75","28/12/2026",["🧾 El último parte de cada mes trae al final las cuentas: lo que han costado los partes diarios y la sonda de RAXXLA"]],
  ["v2.74","28/12/2026",["🛸 Las expansiones leves de los sistemas históricos pasan también a la línea agrupada: una a una quedan solo las de bastiones y sistemas de CMDRs de CDSN"]],
  ["v2.73","28/12/2026",["⚔ Un conflicto pendiente que nadie ha vuelto a ver desde el último tick ya no dice «empieza en el próximo tick»: sale como CONFLICTO SIN CONFIRMAR, y hay que visitarlo","🛸 Los avisos leves de expansión salen uno a uno solo en bastiones, históricos y sistemas de CMDRs de CDSN; los demás, juntos en una línea que se abre al tocarla"]],
  ["v2.72","27/12/2026",["☰ El menú en el móvil ya no deja huecos: cada apartado ocupa todo el ancho, con los botones de dos en dos"]],
@@ -2552,6 +2553,11 @@ function parteRoto(p){return!!(p.roto||(!p.perdido&&(/^\s*\{/.test(p.entradilla|
 function ruido(t){return String(t).replace(/[aeiosrnt]/g,c=>Math.random()<.1?"▓▒░#%"[Math.floor(Math.random()*5)]:c)}
 // v2.24: día y hora (Madrid) de llegada del parte en el pie, «el 19/12 a las 20:23»
 function cuandoParte(t){const d=new Date(t*1000),o={timeZone:"Europe/Madrid"};return`el ${d.toLocaleDateString("es-ES",{...o,day:"2-digit",month:"2-digit"})} a las ${d.toLocaleTimeString("es-ES",{...o,hour:"2-digit",minute:"2-digit",hour12:false})}`}
+// v2.75: gasto del mes al final del último parte de cada mes (campo «gasto_mes», lo pone tools/cronica.py c1.31)
+function gastoHTML(g){if(!g||!g.mes)return"";const $=x=>(x||0).toFixed(2).replace(".",",")+" $",S=g.sonda,mod=L=>(L||[]).map(m=>esc(PARTE_NOM[m]||m)).join(" y "),
+  fila=(t,n,q,m,c)=>`<div class="gaL"><span>${t}<small>${n} ${q}${n==1?"":"s"} · ${mod(m)}</small></span><b>${$(c)}</b></div>`,
+  [a,m]=g.mes.split("-"),nom=new Date(+a,m-1,1).toLocaleDateString("es-ES",{month:"long"});
+  return`<div class="gasto"><b class="gaT">🧾 CUENTAS DE ${esc(nom.toUpperCase())}</b>${fila("Partes diarios",g.partes,"parte",g.modelos,g.coste)}${S?fila("Sonda de RAXXLA",S.n,"búsqueda",S.modelos,S.coste)+`<div class="gaL gaS"><span>Total del mes</span><b>${$(g.coste+S.coste)}</b></div>`:""}</div>`}
 // v2.44: en la portada (port), titular, «Qué hacer hoy» y oportunidad a la vista, y el análisis plegado; an = anuncio que va detrás
 let ANA_AB=false,DIAS_AB=false;   // lo que el lector ha desplegado sigue así cuando la página se redibuja
 function parteCuerpo(p,port,an){const d=p.dudosos,r=p.riesgo;
@@ -2568,7 +2574,7 @@ ${p.oportunidad?`<div style="margin-top:8px"><b style="color:#66cbff">💡 OPORT
   return`<div class="porT">${marcaSis(p.titular,d)}</div>${r?`<div class="semaf"><i class="b ${r=="bajo"?"on":""}"></i><i class="m ${r=="medio"?"on":""}"></i><i class="a ${r=="alto"?"on":""}"></i> RIESGO ${esc(String(r).toUpperCase())}</div>`:""}
 <div class="porE">${marcaSis(p.entradilla,d)}</div>
 ${port?hac+ana+(an||""):ana+hac}
-${CINTA}${pie}`}
+${gastoHTML(p.gasto_mes)}${CINTA}${pie}`}
 // v1.68: anuncios.txt -> [{t: titular, s: subtítulo, c: cuerpo, p: pie}]; bloques separados por ---;
 // 1.ª línea = titular, líneas con ~ = subtítulo, «pie:» = pie, el resto = cuerpo (**negrita**). Uno distinto cada día.
 function leeAnuncios(t,todos){return String(t||"").split(/^---\s*$/m).map(b=>b.split("\n").filter(l=>!l.trim().startsWith("#")).map(l=>l.trim()).filter(Boolean)).filter(L=>L.length)
