@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.78";
+const VERSION="v2.79";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.79","29/12/2026",["🏗️ Las obras se cuentan de otra manera: cada una lleva su frase, con licencias firmadas por el Estado Mayor, tasas a Brewer Corporation y un sello de «Licencia concedida» o «Apertura autorizada»","🎉 Una obra terminada ya no sale dos veces"]],
  ["v2.78","29/12/2026",["📰 Nueva «Edición en papel»: en la portada, una franja lleva al periódico del día, para leerlo, imprimirlo o guardarlo en PDF"]],
  ["v2.77","28/12/2026",["📷 La excursión de la semana estrena fotos del juego: nueve lugares llevan ya una captura, con el nombre de su autor. Tócala para verla grande","🙋 En los otros cinco sigue el dibujo. Si has estado allí, manda tu captura al almirante y sale con tu nombre"]],
  ["v2.76","28/12/2026",["📡 El estado de EDDN, arriba, separa dos cosas: el punto dice si llegan mensajes de toda la red, y «nuestro» cuánto hace del último de uno de nuestros sistemas. Antes se ponía en rojo solo porque nadie había pasado por los nuestros","⚪ Si el escucha lleva más de una hora sin subir datos, el punto sale blanco: no se sabe cómo está EDDN"]],
@@ -1391,6 +1392,7 @@ function pintaGra(){
 
 // ---------- pestaña Crónica: La Crónica de Sion (los avisos del escucha v11.6 como periódico) ----------
 // v1.80: obra terminada en un sistema de un arquitecto de CDSN: enhorabuena (siempre la misma para cada noticia)
+// v2.79: las frases de las obras y los nombres del Estado Mayor están en obras.js (lo usa también cdsn-papel)
 const ENHORA=["¡Enhorabuena, @!","¡Gran trabajo, @!","¡Obra enorme, @!","¡Magnífico, @!","¡Bien hecho, @!","¡Espléndido, @!","¡Formidable, @!","¡Impresionante, @!","¡Chapó, @!","¡Honor a @, constructor de Sion!"];
 // D.noticias = [[hora, texto, seccion, urgente, sistema], ...] (las 300 ultimas, la mas nueva al final)
 const SECS=[["","Todas"],["cronica","📌 Almirante"],["conflictos","⚔ Conflictos"],["expansion","🛸 Expansión"],["vecindario","🔭 Vecindario"],["oportunidad","🎯 Oportunidades"],["obras","🏗 Obras"],["estaciones","🏢 Estaciones"],["poblacion","👥 Población"],["actividad","📈 Actividad"],["thargoides","👾 Thargoides"],["resumen","📊 Resúmenes"],["bitacora","📖 Bitácora"],["tablon","🗒 Tablón de anuncios"],["raxxla","🌀 ¿Dónde está RAXXLA?"],["naves","🚀 El concesionario"],["campo","🌿 Cuaderno de campo"],["excursion","🔭 La excursión de la semana"]];
@@ -1407,16 +1409,19 @@ function diaTit(t){const d=new Date(t*1000),h=new Date(),a=new Date(Date.now()-8
 let NK=new Map(),NFILA=[];
 function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Madrid"}),G={},out=[];NK.clear();const es=(n,g)=>NK.set(n[0]+"|"+n[1],g);   // v2.46: en qué línea acaba cada noticia
   const conf=L.filter(n=>n[2]=="conflictos"&&/^(✉️|⚔️?)/.test(String(n[1])));
-  const V={},OB={},PO={};
+  const V={},OB={},PO={},OT=window.obrasFrases?obrasFrases(L):new Map();
   for(let n of L){let t=String(n[1]).replace(/\*\*/g,"");const n0=n;
     {const m=t.match(/^(?:🚨|👁️?)\s*(?:POSIBLE ATAQUE|ACTIVIDAD INUSUAL) en (.+?):\s*(.*)$/),op=m&&opDe(n[4]||m[1]);   // v1.66: operación propia, no ataque
      if(op){n=[n[0],`🛡 **OPERACIÓN PROPIA** en ${m[1]}: ${op.txt} · (${m[2]})`,n[2],0,n[4]||m[1],n[5]];t=String(n[1]).replace(/\*\*/g,"")}}
+    const ob=n[2]=="obras"&&OT.get(n[0]+"|"+n[1]);   // v2.79
+    if(ob){if(ob.repe){es(n0,NK.get(ob.repe)||n0);continue}
+      if(ob.fin)n=[n[0],"🎉 "+ob.frase,n[2],n[3],n[4]||ob.sis,n[5]]}
     if(n[2]=="obras"&&/terminada la obra/.test(t)){const c=cmdrDe(n[4]);if(c)n=[n[0],n[1]+` · ${ENHORA[Math.abs((+n[0]||0)%ENHORA.length)].replace("@",`**${c}**`)}`,n[2],n[3],n[4],n[5]]}   // v1.80
     if(t.startsWith("🏃")){const sy=n[4]||(t.match(/^🏃 (.+?):/)||[])[1]||"",hs=D&&(D.sistemas||{})[sy],hu=hs&&hueco(hs);   // v1.32
       n=hu?[n[0],n[1]+` · ⚠ **hueco en ${hu.tit.slice(9).toLowerCase()}**: ${hu.E.length?`${hu.E.length} facciones en expansión pueden llegar (la más cercana ${hu.E[0].n}, a ${c1(hu.E[0].ly)} al)`:"ninguna expansión enemiga cerca, por ahora"}`,"conflictos",hu.grave?1:0,sy,n[5]]
         :[n[0],n[1],"oportunidad",n[3],n[4],n[5]]}   // retirada de otra faccion en un sistema nuestro: hueco para crecer
     {const mo=t.match(/^🏗️?\s*(.+?): nueva obra (.+?)(?: \((orbital|planetaria)\))?$/);   // v1.94: obras nuevas, una línea por sistema y día
-     if(mo){const d=dia(n[0]),k="o|"+d;if(!OB[k]){OB[k]={n:[n[0],"","obras",0,"",""],m:{}};out.push(OB[k].n)}(OB[k].m[mo[1]]=OB[k].m[mo[1]]||[]).push(mo[2]);OB[k].n[0]=Math.max(OB[k].n[0],n[0]);es(n0,OB[k].n);continue}   // v1.95: todas las obras nuevas del día en una línea
+     if(mo){const d=dia(n[0]),k="o|"+d;if(!OB[k]){OB[k]={n:[n[0],"","obras",0,"",""],m:{}};out.push(OB[k].n)}(OB[k].m[mo[1]]=OB[k].m[mo[1]]||[]).push({n:mo[2],f:ob?ob.frase:`Nueva obra **${mo[2]}** en **${mo[1]}**.`});OB[k].n[0]=Math.max(OB[k].n[0],n[0]);es(n0,OB[k].n);continue}   // v1.95: todas las obras nuevas del día en una línea
      const mp=t.match(/^👥\s*(.+?): la población cambia un ([+−-]?[\d.,]+ ?%)/);   // v1.94: población, una línea al día
      if(mp){const d=dia(n[0]);if(!PO[d]){PO[d]={n:[n[0],"",n[2],0,"",""],s:[]};out.push(PO[d].n)}PO[d].s.push([mp[1],mp[2]]);PO[d].n[0]=Math.max(PO[d].n[0],n[0]);es(n0,PO[d].n);continue}}
     if(n[2]=="vecindario"){const d=dia(n[0]);if(!V[d]){V[d]={n:[n[0],"","vecindario",0,"",""],s:[]};out.push(V[d].n)}V[d].s.push(t);V[d].n[0]=Math.max(V[d].n[0],n[0]);es(n0,V[d].n);continue}
@@ -1429,8 +1434,8 @@ function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{
     g.n[1]=`🔭 **Vecindario**: ${ex?`${ex} facci${ex==1?"ón":"ones"} en expansión cerca`:""}${ex&&fin?" · ":""}${fin?`${fin} terminaron su expansión`:""}${ot?`${ex||fin?" · ":""}${ot} aviso${ot==1?"":"s"} más`:""}`;
     g.n[5]=g.s.join("\n")}
   for(const g of Object.values(OB)){const E=Object.entries(g.m),k=E.reduce((t,[,o])=>t+o.length,0);
-    if(E.length==1){const[sy,o]=E[0];g.n[4]=sy;g.n[1]=`🏗️ **${sy}**: ${o.length==1?`nueva obra **${o[0]}**`:`**${o.length} obras nuevas**`}`;if(o.length>1)g.n[5]=o.join("\n")}
-    else{g.n[1]=`🏗️ **${k} obras nuevas** en ${E.length} sistemas: ${E.sort((a,b)=>b[1].length-a[1].length).slice(0,4).map(([sy,o])=>`${sy} (${o.length})`).join(", ")}${E.length>4?` y ${E.length-4} más`:""}`;g.n[5]=E.map(([sy,o])=>sy+": "+o.join(", ")).join("\n")}}
+    if(E.length==1){const[sy,o]=E[0];g.n[4]=sy;g.n[1]=o.length==1?`🏗️ ${o[0].f}`:`🏗️ Concedidas las licencias, comienzan **${o.length} obras nuevas** en **${sy}**`;if(o.length>1)g.n[5]=o.map(x=>"• "+x.f).join("\n")}
+    else{g.n[1]=`🏗️ ${window.obrasDia?obrasDia(g.n[0],k,E.length):`**${k} obras nuevas** en ${E.length} sistemas`}: ${E.sort((a,b)=>b[1].length-a[1].length).slice(0,4).map(([sy,o])=>`${sy} (${o.length})`).join(", ")}${E.length>4?` y ${E.length-4} más`:""}`;g.n[5]=E.flatMap(([sy,o])=>o.map(x=>"• "+x.f)).join("\n")}}
   for(const g of Object.values(PO)){const k=g.s.length;g.n[1]=k==1?`👥 **${g.s[0][0]}**: la población cambia un ${g.s[0][1]}`:`👥 **Población**: cambios en ${k} sistemas (${g.s.slice(0,4).map(([a,b])=>a+" "+b).join(", ")}${k>4?` y ${k-4} más`:""})`;if(k==1)g.n[4]=g.s[0][0];else g.n[5]=g.s.map(([a,b])=>a+": "+b).join("\n")}
   for(const g of Object.values(G)){const S=[...new Set(g.s)];g.n[1]=`📣 **Expansión de CDSN activa** en ${S.length} sistema${S.length==1?"":"s"}: ${S.join(", ")}`;if(S.length==1)g.n[4]=S[0]}
   return out.sort((a,b)=>a[0]-b[0])}
@@ -1476,7 +1481,7 @@ function pintaCro(){
         if(nd==2&&ant)h+=`</div><details class="diasP"${DIAS_AB?" open":""}><summary>▸ Días anteriores (${ant} noticia${ant==1?"":"s"})</summary><div class="crol">`;
         h+=`<div class="crod"><img src="icon-192.png" alt="">${esc(d.charAt(0).toUpperCase()+d.slice(1))}</div>`}
       const k_=tipoNot(n),gr=["guerra","elecciones","retirada","llega","vecindario"].includes(k_),di=gr?datosImg(n,260):"",ac=gr||k_=="resumen"?accion(n):"";
-      h+=`<div data-nf="${NFILA.push(n)-1}" class="cron${vzHay?" crV":""} s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">ver resumen</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span>${vzB("not|"+n[0]+"|"+n[1])}</div>`}
+      h+=`<div data-nf="${NFILA.push(n)-1}" class="cron${vzHay?" crV":""} s-${n[2]}${n[3]?" urg":""}"${n[4]?` data-s="${esc(n[4])}"`:""}><span class="croh">${hora(n[0])}${ilus(k_,40)}</span><span>${n[2]=="obras"?String(n[1]).startsWith("🎉")?`<em class="obS f">Apertura autorizada</em>`:`<em class="obS">Licencia concedida</em>`:""}${negritas(n[1])}${di?`<div class="crdat">${di}</div>`:""}${ac?`<div class="acc">${ac}</div>`:""}${n[5]?`<details><summary class="sub">${n[2]=="obras"?"ver las obras":"ver resumen"}</summary><div class="porE">${negritas(n[5]).replace(/\n/g,"<br>")}</div></details>`:""}</span>${vzB("not|"+n[0]+"|"+n[1])}</div>`}
     h+=`</div>`;if(!ant)h+=masV;else h+=masV+`</details>`}
   if(!L.length&&viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
   if(HOJAS.has(CS)){v.innerHTML=h+pieCro()+`</div>`;teleVel(v);return}   // v2.55
@@ -3095,7 +3100,7 @@ async function miraVersion(){if(document.hidden||NVV||!ON("nueva_version"))retur
   try{const t=await(await fetch("app.js",{cache:"no-cache"})).text();const m=t.match(/const VERSION="(v[\d.]+)"/);
     if(m&&m[1]!=VERSION){NVV=m[1];const b=document.createElement("button");b.id="nuevaV";b.innerHTML=`<span class="sat">🛰<i></i><i></i><i></i></span><span><b>Nueva versión ${esc(NVV)}</b><br><small>toca para actualizar</small></span>`;
       b.onclick=async()=>{b.disabled=true;b.querySelector("small").textContent="actualizando…";
-        try{await Promise.all(["./","index.html","app.js","alm.js","sw.js"].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})));   // v1.73: renueva también la caché del navegador
+        try{await Promise.all(["./","index.html","app.js","obras.js","alm.js","sw.js"].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})));   // v1.73: renueva también la caché del navegador
           const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();const K=await caches.keys();await Promise.all(K.map(k=>caches.delete(k)))}catch(x){}
         location.reload()};document.body.appendChild(b)}}catch(x){}}
 setTimeout(miraVersion,6000);setInterval(miraVersion,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)miraVersion()});
