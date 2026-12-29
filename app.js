@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.77";
+const VERSION="v2.78";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.78","29/12/2026",["📰 Nueva «Edición en papel»: en la portada, una franja lleva al periódico del día, para leerlo, imprimirlo o guardarlo en PDF"]],
  ["v2.77","28/12/2026",["📷 La excursión de la semana estrena fotos del juego: nueve lugares llevan ya una captura, con el nombre de su autor. Tócala para verla grande","🙋 En los otros cinco sigue el dibujo. Si has estado allí, manda tu captura al almirante y sale con tu nombre"]],
  ["v2.76","28/12/2026",["📡 El estado de EDDN, arriba, separa dos cosas: el punto dice si llegan mensajes de toda la red, y «nuestro» cuánto hace del último de uno de nuestros sistemas. Antes se ponía en rojo solo porque nadie había pasado por los nuestros","⚪ Si el escucha lleva más de una hora sin subir datos, el punto sale blanco: no se sabe cómo está EDDN"]],
  ["v2.75","28/12/2026",["🧾 El último parte de cada mes trae al final las cuentas: lo que han costado los partes diarios y la sonda de RAXXLA"]],
@@ -1433,6 +1434,9 @@ function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{
   for(const g of Object.values(PO)){const k=g.s.length;g.n[1]=k==1?`👥 **${g.s[0][0]}**: la población cambia un ${g.s[0][1]}`:`👥 **Población**: cambios en ${k} sistemas (${g.s.slice(0,4).map(([a,b])=>a+" "+b).join(", ")}${k>4?` y ${k-4} más`:""})`;if(k==1)g.n[4]=g.s[0][0];else g.n[5]=g.s.map(([a,b])=>a+": "+b).join("\n")}
   for(const g of Object.values(G)){const S=[...new Set(g.s)];g.n[1]=`📣 **Expansión de CDSN activa** en ${S.length} sistema${S.length==1?"":"s"}: ${S.join(", ")}`;if(S.length==1)g.n[4]=S[0]}
   return out.sort((a,b)=>a[0]-b[0])}
+// v2.78: franja «Edición en papel»: lleva al periódico del día (cdsn-papel). El grabado y el recuadro solo salen en pantallas anchas
+function papelHTML(ed){const d=new Date().toLocaleDateString("es-ES",{timeZone:"Europe/Madrid",weekday:"long",day:"numeric",month:"long"}).replace(",","");
+  return`<a class="edP" href="https://ortemedder.github.io/cdsn-papel/" target="_blank" rel="noopener"><span class="edH"><img src="papel-portada.jpg" alt=""></span><span class="edT"><b>Edición en papel</b><i>La Crónica de hoy, para leer, imprimir o guardar en PDF</i><u>ortemedder.github.io/cdsn-papel</u></span><span class="edM"><img src="papel-grabado.jpg" alt=""><span class="edN">${esc(d.charAt(0).toUpperCase()+d.slice(1))}${ed?`<em>N.º ${ed[1]}</em>`:"<br>"}Ejemplar gratuito</span></span><span class="edF">Abrir ↗</span></a>`}
 function pintaCro(){
   if(!D)return;const v=document.getElementById("vCro");
   const N=agrupaNot([...(D.noticias||[]),...EXTRA].filter(n=>n[2]!="escucha"&&raxNotVale(n)).map(n=>n[2]=="expansion"&&String(n[1]).startsWith("🛸")?[n[0],n[1],"vecindario",0,n[4],n[5]]:n)).reverse();   // la mas nueva primero; v1.20: 🛸 de otras facciones = vecindario
@@ -1447,6 +1451,7 @@ function pintaCro(){
     <div class="hud${(t_=>t_&&t_-now()>0&&t_-now()<=1800)(tickProx())?" hudTk":""}"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span>${servHud()}${tk!=null?`<span id="hudTick">${tickTxt()}</span>`:""}</div>${dpH.panel}</div>`;
   const TT=N.filter(n=>n[2]!="raxxla").slice(0,12).map(n=>sinMarcas(n[1]).split(" · ")[0]);
   if(TT.length)h+=`<div class="tele"><span>${TT.map(esc).join("<i>◆</i>")}</span></div>`;
+  if(!CS)h+=papelHTML(ed);
   if(!D.noticias){v.innerHTML=h+(CS?"":fijas(true)+parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+pieCro()+`</div>`;teleVel(v);return}
   if(!CS)h+=fijas(true);   // v2.49: el comunicado marcado, arriba del todo
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
