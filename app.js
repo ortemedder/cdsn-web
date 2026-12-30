@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.78";
+const VERSION="v2.79";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.79","30/12/2026",["🎖 Al pie de La Crónica, los mandos de Caballeros de Sion"]],
  ["v2.78","29/12/2026",["📰 Nueva «Edición en papel»: en la portada, una franja lleva al periódico del día, para leerlo, imprimirlo o guardarlo en PDF"]],
  ["v2.77","28/12/2026",["📷 La excursión de la semana estrena fotos del juego: nueve lugares llevan ya una captura, con el nombre de su autor. Tócala para verla grande","🙋 En los otros cinco sigue el dibujo. Si has estado allí, manda tu captura al almirante y sale con tu nombre"]],
  ["v2.76","28/12/2026",["📡 El estado de EDDN, arriba, separa dos cosas: el punto dice si llegan mensajes de toda la red, y «nuestro» cuánto hace del último de uno de nuestros sistemas. Antes se ponía en rojo solo porque nadie había pasado por los nuestros","⚪ Si el escucha lleva más de una hora sin subir datos, el punto sale blanco: no se sabe cómo está EDDN"]],
@@ -213,6 +214,7 @@ const ARQ_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/arqu
 const ARQ_EDIT="https://github.com/ortemedder/cdsn-datos/edit/main/arquitectos.txt";
 let ARQ={};
 const arqDe=n=>{const a=ARQ[(n||"").toLowerCase()];return a&&!/^heredad/i.test(a)&&!/^coloniza/i.test(a)?a:""};
+const CARGOS_URL="https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/cargos.txt";let CARGOS=[];   // v2.79: lista única de cargos (la edita el almirante); los 4 primeros salen al pie de La Crónica
 let MIEM=new Map();   // miembros.txt (lista del juego): minusculas -> nombre
 const slugM=n=>(n||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"x";
 const esMiem=n=>MIEM.has((n||"").toLowerCase().trim());
@@ -636,6 +638,8 @@ async function carga2(){
         IMP=M}),
       J(ALR_URL,j=>{ALR=j}),   // v1.43
       J(EXTRA_URL,j=>{EXTRA=j.noticias||[]}),   // v1.45
+      T(CARGOS_URL,t=>{const C=[];for(const b of t.split("\n")){const l=b.trim();if(!l||l[0]=="#")continue;const m=l.match(/^cargo:\s*(.+)$/i),[a,u]=(m?m[1]:l).split("|").map(x=>x.trim());
+        if(m)C.push({p:a,u:u||a,g:[]});else if(C.length&&a)C[C.length-1].g.push(a)}CARGOS=C.filter(c=>c.g.length)}),   // v2.79
       T("miembros.txt",t=>{const M=new Map();
         for(const l of t.split("\n")){const n=l.trim();if(n&&!n.startsWith("#"))M.set(n.toLowerCase(),n)}
         if(M.size)MIEM=M})]);
@@ -3003,7 +3007,8 @@ document.addEventListener("click",e=>{const d=e.target.closest&&e.target.closest
   DP_AB=!DP_AB;document.querySelectorAll(".dpP").forEach(p=>p.hidden=!DP_AB);document.querySelectorAll(".dpFl").forEach(f=>f.textContent=DP_AB?"▴":"▾")});
 document.addEventListener("click",e=>{const l=e.target.closest(".fijL");if(l){const c=l.previousElementSibling;const ab=c.classList.toggle("abierto");l.textContent=ab?"▴ recoger":"▸ leer completo";return}
   const hm=e.target.closest(".fijH");if(hm){e.preventDefault();const x=document.querySelector(".heme");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})}});
-function pieCro(){return`<div class="pie"><img src="icon-192.png" alt="">REDACCIÓN: ESCUCHAS DE SION · IMPRESO EN MELVIN CITY · NDABANGLUYA<img src="icon-192.png" alt=""></div>`}
+function mandosHTML(){return CARGOS.length&&ON("cargos")?`<div class="mandos"><b>CABALLEROS DE SION</b><dl>${CARGOS.slice(0,4).map(c=>`<dt>${esc(c.g.length>1?c.p:c.u)}</dt><dd>${c.g.map(esc).join(", ")}</dd>`).join("")}</dl></div>`:""}   // v2.79: mancheta
+function pieCro(){return mandosHTML()+`<div class="pie"><img src="icon-192.png" alt="">REDACCIÓN: ESCUCHAS DE SION · IMPRESO EN MELVIN CITY · NDABANGLUYA<img src="icon-192.png" alt=""></div>`}
 // ---------- v2.71: ESCUCHAR: cada mensaje lleva su 🔊 (vzB) y al final de La Crónica se lee entera (vzTodoHTML) ----------
 // Lee la voz del propio móvil u ordenador. La clave del botón («com|título», «not|hora|texto»…) dice qué mensaje es; el texto se busca al tocar.
 const vzHay="speechSynthesis" in window&&"SpeechSynthesisUtterance" in window;
