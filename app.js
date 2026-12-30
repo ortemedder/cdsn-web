@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.79";
+const VERSION="v2.80";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.80","30/12/2026",["📡 La portada de La Crónica dice también cuánto hace de los últimos datos, cómo está EDDN y cuánto hace del último mensaje de «nuestros» sistemas. Junto al tick sale su hora"]],
  ["v2.79","30/12/2026",["🎖 Al pie de La Crónica, los mandos de Caballeros de Sion"]],
  ["v2.78","29/12/2026",["📰 Nueva «Edición en papel»: en la portada, una franja lleva al periódico del día, para leerlo, imprimirlo o guardarlo en PDF"]],
  ["v2.77","28/12/2026",["📷 La excursión de la semana estrena fotos del juego: nueve lugares llevan ya una captura, con el nombre de su autor. Tócala para verla grande","🙋 En los otros cinco sigue el dibujo. Si has estado allí, manda tu captura al almirante y sale con tu nombre"]],
@@ -268,7 +269,7 @@ function hoyUTC(){return new Date().toISOString().slice(0,10)}
 // v1.77: un solo próximo tick para todo (cabecera, Llamada a filas, Crónica): el que calcula el escucha (v12.7, D.tick_prox);
 // con un escucha antiguo, el mismo cálculo aquí: el más temprano de los sistemas con previsión fiable, o el de la galaxia + 24 h
 // v2.23: los últimos 30 min antes del tick, la cinta de La Crónica se pone ámbar y avisa
-function tickTxt(){const t=tickProx();if(!t)return"";const sg=t-now();if(sg>0&&sg<=1800)return`⏳ TICK EN ${Math.max(1,Math.ceil(sg/60))} MIN · ÚLTIMA OPORTUNIDAD PARA MISIONES`;return`TICK EN ~${Math.max(0,Math.round(sg/3600))} H`}
+function tickTxt(){const t=tickProx();if(!t)return"";const sg=t-now();if(sg>0&&sg<=1800)return`⏳ TICK EN ${Math.max(1,Math.ceil(sg/60))} MIN · ÚLTIMA OPORTUNIDAD PARA MISIONES`;return`TICK EN ~${Math.max(0,Math.round(sg/3600))} H · ${hora(t)}`}
 setInterval(()=>{const e=document.getElementById("hudTick");if(!e)return;const t=tickProx(),sg=t?t-now():0,u=sg>0&&sg<=1800;e.textContent=tickTxt();const h=e.closest(".hud");if(h)h.classList.toggle("hudTk",u)},20000);
 function tickProx(){let tg=0;   // v1.81: manda el tick de la galaxia (+24 h); la previsión por sistemas solo si no hay tick de la galaxia
   if(D&&D.tick_global)tg=D.tick_global+86400;
@@ -646,9 +647,8 @@ async function carga2(){
     D=await pD;AMZ=amenazas();
     await resto;
     revisaFija();
-    const sub=D.t?hace(D.t):"—", viejo=D.t&&now()-D.t>3600;
-    document.getElementById("est").innerHTML=`<span style="color:${viejo?"#ff4632":"#ff6ec8"}" title="${viejo?"El escucha no ha subido datos en más de 1 h":"Antigüedad de los datos"}">⏱ ${sub}${viejo?" ⚠":""}</span>`+
-      eddnCab(viejo)+servCab()+`<span id="tickmini" style="color:#ffb43c"></span>`;
+    
+    document.getElementById("est").innerHTML=estCab()+servCab()+`<span id="tickmini" style="color:#ffb43c"></span>`;
     document.getElementById("pie").textContent=`Escucha EDDN de CDSN · ${Object.keys(D.sistemas||{}).length} sistemas · página actualizada ${new Date().toLocaleTimeString("es-ES")} (se refresca sola cada 5 min)`;
     pinta();sinRed();revisaAtaques();revisaPrincipales();revisaInusual();barLectura();rsRevisa();revisaDefensa();
   }catch(x){if(D){sinRed(true)}else document.getElementById("est").textContent="no se pudieron leer los datos: "+x}
@@ -1452,7 +1452,7 @@ function pintaCro(){
   const emb=l=>`<span class="cabE ${l} ojos o-${ojo}"><img src="logo-azul.png" alt=""><i></i><i></i></span>`;
   let h=`<div class="cro deco"><div class="cab">${emb("i")}${emb("d")}
     <div class="cab1">LA CRÓNICA DE SION</div><div class="cab2">Diario del BGS de Caballeros de Sion</div>
-    <div class="hud${(t_=>t_&&t_-now()>0&&t_-now()<=1800)(tickProx())?" hudTk":""}"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span>${servHud()}${tk!=null?`<span id="hudTick">${tickTxt()}</span>`:""}</div>${dpH.panel}</div>`;
+    <div class="hud${(t_=>t_&&t_-now()>0&&t_-now()<=1800)(tickProx())?" hudTk":""}"><b>◆ ${esc(fechaJuego(now()).toUpperCase())}</b>${ed?`<b>AÑO ${ed[0]} · EDICIÓN ${ed[1]}</b>`:""}<span>${nHoy} NOTICIA${nHoy==1?"":"S"} HOY</span>${dpH.lab}<span>HORA GALÁCTICA ${hora(now())}</span><span class="hudE">${estCab()}</span>${servHud()}${tk!=null?`<span id="hudTick">${tickTxt()}</span>`:""}</div>${dpH.panel}</div>`;
   const TT=N.filter(n=>n[2]!="raxxla").slice(0,12).map(n=>sinMarcas(n[1]).split(" · ")[0]);
   if(TT.length)h+=`<div class="tele"><span>${TT.map(esc).join("<i>◆</i>")}</span></div>`;
   if(!CS)h+=papelHTML(ed);
@@ -2629,6 +2629,9 @@ function eddnCab(viejo){const e=D.eddn;if(!e)return"";const r=eddnRed(),q=eddnCa
     q?["#ff4632","🔴"," callado","conectado, pero no llega ningún mensaje de la red desde hace "+hace(q.ult)]:
     ["#5adc78","🟢","","funciona"+(r&&r.n?`: ${r.n.toLocaleString("es-ES")} mensajes de toda la red en ${r.min} min`:"")];
   return` · <span style="color:${c}" title="EDDN ${t}">${p} EDDN${x}</span>`+(e.ultimo?` · <span title="Último mensaje de uno de nuestros sistemas: ${hace(e.ultimo)}. Si es alto, nadie ha pasado por ellos con EDMC o similar">nuestro ${hace(e.ultimo)}</span>`:"")}
+// v2.80: ⏱ antigüedad + EDDN + «nuestro», igual en la cabecera de las hojas y en la cinta de La Crónica
+function estCab(){const viejo=D.t&&now()-D.t>3600;
+  return`<span style="color:${viejo?"#ff4632":"#ff6ec8"}" title="${viejo?"El escucha no ha subido datos en más de 1 h":"Antigüedad de los datos"}">⏱ ${D.t?hace(D.t):"—"}${viejo?" ⚠":""}</span>`+eddnCab(viejo)}
 function servEst(){const v=D&&D.servidor,q=eddnCallado();
   if(v&&v.st&&(D.t||now())-(v.t||0)<1800)return v;   // dato del escucha de menos de 30 min
   if(q&&D.eddn.ok)return{st:"eddn",desde:q.ult};   // EDDN callado: el juego puede estar caído
@@ -2664,7 +2667,7 @@ function servBloques(){const H=(D&&D.servidor&&D.servidor.hist)||[];if(!H.length
     return`<i class="sv-${c}" title="${hh(fin-(12-i)*3600)}–${hh(fin-(11-i)*3600)} · ${x}"></i>`}).join("")}</span>${pc} %`}
 function servHud(){const v=servEst();if(!v||v.st=="?")return"";   // v2.13.1: también en la cinta de La Crónica (ahí no se ve la cabecera)
   const f=(c,tit,txt,b)=>`<span class="svS sv-${c}" title="${tit}"><i class="svO"></i>${txt}${b}</span>`;
-  return v.st=="ok"?f("ok","Servidores de Frontier en línea",'SERVIDORES <span style="text-transform:none">o7</span>',servBloques()):v.st=="mant"?f("mt","Servidores de Frontier en mantenimiento","MANTENIMIENTO",servBloques()):v.st=="caido"?f("ca","Los servidores de Frontier no responden","SIN RESPUESTA",servBloques()):f("ca","EDDN sin mensajes de nadie","EDDN CALLADO","")}
+  return v.st=="ok"?f("ok","Servidores de Frontier en línea",'SERVIDORES <span style="text-transform:none">o7</span>',servBloques()):v.st=="mant"?f("mt","Servidores de Frontier en mantenimiento","MANTENIMIENTO",servBloques()):v.st=="caido"?f("ca","Los servidores de Frontier no responden","SIN RESPUESTA",servBloques()):""}   // v2.80: «EDDN callado» ya lo dice estCab
 function servBanda(){const v=servEst();if(!v)return"";const hh=t=>new Date(t*1000).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   if(v.st=="mant"){mantModo(true);const pb=MANT_PB[mantJ%MANT_PB.length];
     return`<div class="svB svMant"><div class="svMec"><span>🚀</span><span class="svMa">🔨</span><span>👨‍🔧</span></div><div class="svTx"><b>FRONTIER EN MANTENIMIENTO</b>${v.desde?" · desde las "+hh(v.desde):""}${v.msg&&v.msg.length>6?` · <i>«${esc(v.msg)}»</i>`:""}
