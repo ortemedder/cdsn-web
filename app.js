@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.84";
+const VERSION="v2.85";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.85","31/12/2026",["🔧 Arreglado: La Crónica salía vacía y ponía «Sin conexión» al abrir la web"]],
  ["v2.84","31/12/2026",["📚 Hemeroteca en PDF: al final de La Crónica, una franja abre la carpeta con todos los números de la edición en papel, para leerlos, descargarlos o imprimirlos"]],
  ["v2.83","31/12/2026",["🧭 Hoy › «Por visitar» trae rutas: los sistemas sin datos recientes, en tramos cortos y ordenados por cercanía, con los años luz de cada salto. Se puede copiar el tramo entero","🚀 «Hacer este tramo» lo deja fijo arriba y tacha cada sistema cuando llegan sus datos nuevos. Se guarda solo en tu dispositivo"]],
  ["v2.82","31/12/2026",["📈 Evolución: la gráfica de sistemas, controlados y alertas es ahora la misma para todos y empieza el 25 de noviembre. Antes cada móvil apuntaba la suya, solo los días que abrías la web"]],
@@ -548,7 +549,7 @@ function pinta(){
     if(abiertos.has(s.sys))h+=`<tr class="det"><td colspan="12"><div style="max-width:520px">${arqCard(s.sys)}</div>${detalle(s)}</td></tr>`;}
   document.getElementById("tb").innerHTML=h;
   radarDatos();
-  if(!document.getElementById("vHoy").hidden)pintaHoy();if(!document.getElementById("vPP").hidden)pintaPP();if(!document.getElementById("vVis").hidden)pintaVis();if(!document.getElementById("vEvo").hidden)pintaEvo();else guardaDia();if(!document.getElementById("vGra").hidden)pintaGra();if(!document.getElementById("vCro").hidden)pintaCro();if(!document.getElementById("vCon").hidden)pintaCon();if(!document.getElementById("vArq").hidden)pintaArq();if(!document.getElementById("vMie").hidden)pintaMie();if(!document.getElementById("vAnq").hidden)pintaAnq();
+  if(!document.getElementById("vHoy").hidden)pintaHoy();if(!document.getElementById("vPP").hidden)pintaPP();if(!document.getElementById("vVis").hidden)pintaVis();if(!document.getElementById("vEvo").hidden)pintaEvo();if(!document.getElementById("vGra").hidden)pintaGra();if(!document.getElementById("vCro").hidden)pintaCro();if(!document.getElementById("vCon").hidden)pintaCon();if(!document.getElementById("vArq").hidden)pintaArq();if(!document.getElementById("vMie").hidden)pintaMie();if(!document.getElementById("vAnq").hidden)pintaAnq();
 }
 function grafica(h){
   if(!h||h.length<2)return'<span class="sub">histórico: aprendiendo...</span>';
