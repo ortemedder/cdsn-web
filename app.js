@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.80";
+const VERSION="v2.81";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.81","31/12/2026",["🧭 Hoy › «Por visitar» trae rutas: los sistemas sin datos recientes, en tramos cortos y ordenados por cercanía, con los años luz de cada salto. Se puede copiar el tramo entero","🚀 «Hacer este tramo» lo deja fijo arriba y tacha cada sistema cuando llegan sus datos nuevos. Se guarda solo en tu dispositivo"]],
  ["v2.80","30/12/2026",["📡 La portada de La Crónica dice también cuánto hace de los últimos datos, cómo está EDDN y cuánto hace del último mensaje de «nuestros» sistemas. Junto al tick sale su hora"]],
  ["v2.79","30/12/2026",["🎖 Al pie de La Crónica, los mandos de Caballeros de Sion"]],
  ["v2.78","29/12/2026",["📰 Nueva «Edición en papel»: en la portada, una franja lleva al periódico del día, para leerlo, imprimirlo o guardarlo en PDF"]],
@@ -932,10 +933,60 @@ function grupoTarea(t){const s=t.s,c=(s.conflictos||[]).find(c=>c.estado=="activ
 function iconosTarea(t){const ty=tipoConf(t.s);if(ty=="war"||ty=="civilwar")return"⚔";if(t.tag=="SEGURIDAD BAJADA")return"⚔";if(/ATAQUE A LA ESTACI|BAJO ATAQUE/.test(t.tag))return"⚔📜";return"📦📜🔭"}
 // v2.10: lista «Por visitar» del escucha v12.12 (D.por_visitar = [sistema, nivel, horas, cmdr, hist]), ya ordenada
 function porVisitar(){return(D.por_visitar||[]).filter(x=>{const s=(D.sistemas||{})[x[0]];return s&&!s.fuera&&s.inf})}
-function porVisitarHTML(){const P=porVisitar();if(!P.length)return"";
-  const tx=h=>h==null?"nunca visto":h>=48?Math.floor(h/24)+" d":Math.round(h)+" h";
-  return`<details class="bast bA"><summary>🧭 <b>Por visitar: ${P.length}</b> sistema${P.length==1?"":"s"} con más de 3 días y medio sin datos · basta con saltar y hacer el escáner con EDMC <span class="bTog">▾</span></summary><div class="bLis">`+
-   P.map(([n,nv,h,c,hi])=>`<div><span class="bsN" data-s="${esc(n)}">${nv==1?"◆ ":nv==2?"◇ ":nv?"◇ ":""}${hi?"🏛 ":""}${esc(n)}</span> <span style="color:#c08aff">(${tx(h)})</span>${c?` <span class="sub">· CMDR ${esc(c)}</span>`:""}</div>`).join("")+`</div></details>`}
+const pvHace=h=>h==null?"nunca visto":h>=48?Math.floor(h/24)+" d":Math.round(h)+" h";
+// v2.81: RUTA DE VISITAS. Junta los sistemas de «Por visitar» que están a menos de RV_SALTO al, los ordena por cercanía y los parte en tramos de RV_MAX como mucho
+const RV_SALTO=40,RV_MAX=10;
+const rvLargo=T=>T.reduce((a,x,i)=>i?a+lej(posDe(T[i-1]),posDe(x)):0,0);
+function rvOrdena(N){   // camino abierto más corto: vecino más cercano desde varios comienzos y luego darle la vuelta a trozos mientras mejore
+  if(N.length<2)return N.slice();const P=N.map(posDe),n=N.length,d=(a,b)=>lej(P[a],P[b]);let mejor=null,ml=Infinity;
+  for(let k=0;k<Math.min(n,12);k++){const q=new Set(N.keys()),R=[Math.floor(k*n/Math.min(n,12))];q.delete(R[0]);
+    while(q.size){const u=R[R.length-1];let m=-1;for(const j of q)if(m<0||d(u,j)<d(u,m))m=j;R.push(m);q.delete(m)}
+    for(let mej=true;mej;){mej=false;for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++){
+      const g=(i?d(R[i-1],R[i])-d(R[i-1],R[j]):0)+(j<n-1?d(R[j],R[j+1])-d(R[i],R[j+1]):0);
+      if(g>1e-6){for(let a=i,b=j;a<b;a++,b--)[R[a],R[b]]=[R[b],R[a]];mej=true}}}
+    let l=0;for(let i=1;i<n;i++)l+=d(R[i-1],R[i]);if(l<ml-1e-6){ml=l;mejor=R}}
+  const c=posDe("Catun");if(c&&lej(c,P[mejor[n-1]])<lej(c,P[mejor[0]]))mejor.reverse();   // empieza por el extremo más cercano a Catun
+  return mejor.map(i=>N[i])}
+function rvParte(C){   // corta por los saltos más largos, en el menor número de tramos posible y sin dejar un sistema solo
+  const n=C.length,k=Math.ceil(n/RV_MAX);if(k<2)return[C];const memo=new Map();
+  const f=(i,q)=>{if(!q)return i==n?{v:0,L:[]}:null;const id=i+"|"+q;if(memo.has(id))return memo.get(id);let m=null;
+    for(let t=2;t<=RV_MAX&&i+t<=n;t++){const r=f(i+t,q-1);if(!r)continue;const v=rvLargo(C.slice(i,i+t))+r.v;if(!m||v<m.v)m={v,L:[C.slice(i,i+t),...r.L]}}
+    memo.set(id,m);return m};
+  return f(0,k).L.map(rvOrdena)}
+let RV_C={k:"",r:null};
+function rvTramos(N){const k=N.join("|");if(RV_C.k==k)return RV_C.r;
+  const q=new Set(N.filter(posDe)),T=[],solos=N.filter(n=>!posDe(n));
+  while(q.size){const G=[q.values().next().value];q.delete(G[0]);
+    for(let i=0;i<G.length;i++)for(const x of[...q])if(lej(posDe(G[i]),posDe(x))<=RV_SALTO){G.push(x);q.delete(x)}
+    if(G.length<2)solos.push(G[0]);else T.push(...rvParte(rvOrdena(G)))}
+  const o=new Map(N.map((n,i)=>[n,i])),pr=t=>Math.min(...t.map(n=>o.get(n)));   // primero, el tramo con el sistema más urgente
+  T.sort((a,b)=>pr(a)-pr(b));solos.sort((a,b)=>o.get(a)-o.get(b));RV_C={k,r:{T,solos}};return RV_C.r}
+// el tramo elegido se guarda en este dispositivo: {n:[sistemas],t:cuándo}. Un sistema está hecho si sus datos son posteriores
+let RV_MIO=null;try{const x=JSON.parse(localStorage.getItem("cdsn_tramo"));if(x&&Array.isArray(x.n)&&x.n.length&&x.t)RV_MIO=x}catch(e){}
+function rvGuarda(x){RV_MIO=x;try{x?localStorage.setItem("cdsn_tramo",JSON.stringify(x)):localStorage.removeItem("cdsn_tramo")}catch(e){}}
+const rvSis=n=>(D.sistemas||{})[n],rvHecho=n=>(rvSis(n).t||0)>RV_MIO.t;
+const rvCab=T=>`${T.length} sistemas · ${al(rvLargo(T))}`;
+const rvCerca=n=>posDe("Catun")&&posDe(n)?`a ${al(lej(posDe("Catun"),posDe(n)))} de Catun`:"";
+const rvTexto=T=>`🧭 Tramo de visitas CDSN: ${rvCab(T)}\n`+T.map((n,i)=>`${i+1}. ${n}${i?` (+${al(lej(posDe(T[i-1]),posDe(n)))})`:""}`).join("\n")+"\nSaltar a cada uno con EDMC encendido y hacer el escáner.";
+const rvFila=(T,n,i,ex)=>`<li${ex&&ex.h?' class="rvH"':""}><span class="bsN" data-s="${esc(n)}">${ex&&ex.h?"✓ ":""}${esc(n)}</span>${CP(n)} <span class="sub">${i?"+"+al(lej(posDe(T[i-1]),posDe(n))):"salida"}</span>${ex&&ex.x||""}</li>`;
+function rvMioHTML(){if(!RV_MIO||!D)return"";const T=RV_MIO.n.filter(n=>rvSis(n)&&posDe(n));if(!T.length)return"";
+  const h=T.filter(rvHecho).length,sig=T.find(n=>!rvHecho(n));
+  return`<div class="bast ${sig?"bA":"bV"} rvMio"><div>🚀 <b>Tu tramo: ${h} de ${T.length} al día</b>${sig?` · siguiente: <span class="bsN" data-s="${esc(sig)}">${esc(sig)}</span>${CP(sig)}`:" · ¡completo, gracias!"}</div>
+<ol class="rvL">${T.map((n,i)=>rvFila(T,n,i,{h:rvHecho(n)})).join("")}</ol><div class="sub">Salta con EDMC encendido y haz el escáner. Se tacha cuando llegan los datos, que suben cada 15 minutos.</div>
+<button class="favb rvB" data-rv="fin">${sig?"Dejar el tramo":"Cerrar"}</button></div>`}
+function porVisitarHTML(){const P=porVisitar(),mio=rvMioHTML();if(!P.length)return mio;
+  const I=new Map(P.map(x=>[x[0],x])),{T,solos}=rvTramos(P.map(x=>x[0])),ab=k=>R_.rvAb&&R_.rvAb.has(k)?" open":"";
+  const marca=([,,h,c])=>` <span class="rvD">(${pvHace(h)})</span>${c?` <span class="sub">· CMDR ${esc(c)}</span>`:""}`;
+  return mio+`<details class="bast bA" data-rva="todo"${ab("todo")}><summary>🧭 <b>Por visitar: ${P.length}</b> sistema${P.length==1?"":"s"} con más de 3 días y medio sin datos${T.length?` · ${T.length==1?"un tramo":T.length+" tramos"} por cercanía`:""} · basta con saltar y hacer el escáner con EDMC <span class="bTog">▾</span></summary><div class="bLis">`+
+   T.map((t,i)=>`<details class="rvT" data-rva="${esc(t[0])}"${ab(t[0])}><summary><b>TRAMO ${i+1}</b> ${rvCab(t)} <span class="sub">· sale de ${esc(t[0])}${rvCerca(t[0])?", "+rvCerca(t[0]):""}</span></summary><ol class="rvL">${t.map((n,j)=>rvFila(t,n,j,{x:marca(I.get(n))})).join("")}</ol><button class="favb rvB" data-rv="${i}">🚀 Hacer este tramo</button> <button class="favb rvB" data-rvc="${i}">📋 Copiar tramo</button></details>`).join("")+
+   (solos.length?`<details class="rvT" data-rva="solos"${ab("solos")}><summary><b>SUELTOS</b> ${solos.length} lejos de los demás</summary><ul class="rvL">${solos.map(n=>`<li><span class="bsN" data-s="${esc(n)}">${esc(n)}</span>${CP(n)} <span class="sub">${rvCerca(n)}</span>${marca(I.get(n))}</li>`).join("")}</ul></details>`:"")+
+   `<details class="rvT" data-rva="urg"${ab("urg")}><summary><b>POR URGENCIA</b> los ${P.length}, en el orden del escucha</summary><ul class="rvL">${P.map(x=>`<li><span class="bsN" data-s="${esc(x[0])}">${esc(x[0])}</span>${CP(x[0])}${marca(x)}</li>`).join("")}</ul></details></div></details>`}
+// los desplegables abiertos siguen abiertos cuando la hoja se repinta
+document.addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.rva;if(!k||!e.target.isConnected)return;R_.rvAb=R_.rvAb||new Set();e.target.open?R_.rvAb.add(k):R_.rvAb.delete(k)},true);
+function rvClic(b){if(b.dataset.rv=="fin"){rvGuarda(null);pintaHoy();return}
+  const t=rvTramos(porVisitar().map(x=>x[0])).T[+(b.dataset.rv??b.dataset.rvc)];if(!t)return;
+  if(b.dataset.rvc!=null){Promise.resolve(copia(rvTexto(t))).then(()=>tostada("Tramo copiado")).catch(()=>tostada("No se pudo copiar"));return}
+  rvGuarda({n:t,t:Math.floor(now())});R_.rvAb&&R_.rvAb.delete("todo");pintaHoy();const m=document.querySelector("#vHoy .rvMio");if(m)m.scrollIntoView({block:"center"})}
 function mantener(excl){if(D&&D.por_visitar){const S=D.sistemas||{};return porVisitar().map(x=>S[x[0]]).filter(s=>!excl.has(s.sys)&&(nivImp(s.sys)||s.ctrl)).slice(0,5)}   // v2.10: orden del escucha
   return mantenerViejo(excl)}
 function mantenerViejo(excl){return Object.values(D.sistemas||{}).filter(s=>!s.fuera&&s.inf!=null&&!excl.has(s.sys)&&(nivImp(s.sys)||s.ctrl)&&now()-(s.t||0)>84*3600)   // v1.82: 84 h (3 días y medio)
@@ -990,7 +1041,7 @@ function pintaHoy(){
   document.getElementById("vHoy").innerHTML=flashHTML()+parteFranja()+`${(h=>h.lab?`<div class="hudHoy">${h.lab}</div>${h.panel}`:"")(desdeParte("hud"))}<div class="dpHoy"><div class="dpIzq">${servBanda()+avisarHoy(L0)+bastLinea()+porVisitarHTML()+ruletaHTML()}</div></div>`+(L.length||G.man.length?grp:"<p>Todo tranquilo: ningún sistema necesita ayuda ahora mismo.</p>")+
    (EE.length?`<button id="hoyEE" class="favb" style="margin:0 0 8px">${R_.hoyEE?"Ocultar":"🛸 Ver"} ${EE.length} sistema${EE.length==1?"":"s"} más: ${(e=>[e?`${e} con expansión enemiga cerca`:"",EE.length>e?`${EE.length-e} con expansión nuestra`:""].filter(Boolean).join(" · "))(EE.filter(t=>t.tag=="EXPANSIÓN ENEMIGA").length)}</button>`:"")+(mas&&!R_.hoyTodo?`<button id="hoyTodo" class="favb" style="margin:0">Ver todas las tareas</button>`:"")+rutasHTML()+alrededor();
 }
-document.getElementById("vHoy").onclick=e=>{if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.id=="rutTodo"){R_.rutTodo=true;pintaHoy();return}if(e.target.id=="hotTodo"){R_.hotTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const hm=e.target.closest("[data-hm]");if(hm){HOT_M=hm.dataset.hm;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}if(e.target.id=="anTodo"){R_.anTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const rt=e.target.closest("[data-rt]");if(rt){RUT_TAB=rt.dataset.rt;const dd=document.querySelector("#vHoy details.rutas");const op=dd&&dd.open;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n&&op)n.open=true;return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
+document.getElementById("vHoy").onclick=e=>{const rv=e.target.closest(".rvB");if(rv){rvClic(rv);return}if(e.target.id=="avCopia"){Promise.resolve(copia(AVISO_TXT)).then(()=>{e.target.textContent="✓ Copiado";setTimeout(()=>e.target.textContent="📋 Copiar para Discord",2000)}).catch(()=>{});return}const av=e.target.closest(".avs");if(av){abreFicha(av.dataset.s);return}if(e.target.id=="hoyTodo"){R_.hoyTodo=true;pintaHoy();return}if(e.target.id=="hoyEE"){R_.hoyEE=!R_.hoyEE;pintaHoy();return}if(e.target.id=="hoyAlr"){R_.hoyAlr=true;pintaHoy();return}if(e.target.id=="rutTodo"){R_.rutTodo=true;pintaHoy();return}if(e.target.id=="hotTodo"){R_.hotTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const hm=e.target.closest("[data-hm]");if(hm){HOT_M=hm.dataset.hm;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}if(e.target.id=="anTodo"){R_.anTodo=true;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n)n.open=true;return}const rt=e.target.closest("[data-rt]");if(rt){RUT_TAB=rt.dataset.rt;const dd=document.querySelector("#vHoy details.rutas");const op=dd&&dd.open;pintaHoy();const n=document.querySelector("#vHoy details.rutas");if(n&&op)n.open=true;return}if(e.target.closest(".pfr")){vista("cro");return}if(e.target.id=="rGo"||e.target.closest("#rWh")){gira();return}const bn=e.target.closest(".bsN,.rS");if(bn){abreFicha(bn.dataset.s);return}const d=e.target.closest(".hoy");if(d)abreFicha(d.dataset.s)};
 // expansiones y retiradas de otras facciones (escucha v11: D.vecinos)
 function alrededor(){
   const V=Object.entries(D.vecinos||{});
