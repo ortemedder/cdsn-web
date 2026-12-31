@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.80";
+const VERSION="v2.82";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.82","31/12/2026",["📈 Evolución: la gráfica de sistemas, controlados y alertas es ahora la misma para todos y empieza el 25 de noviembre. Antes cada móvil apuntaba la suya, solo los días que abrías la web"]],
  ["v2.80","30/12/2026",["📡 La portada de La Crónica dice también cuánto hace de los últimos datos, cómo está EDDN y cuánto hace del último mensaje de «nuestros» sistemas. Junto al tick sale su hora"]],
  ["v2.79","30/12/2026",["🎖 Al pie de La Crónica, los mandos de Caballeros de Sion"]],
  ["v2.78","29/12/2026",["📰 Nueva «Edición en papel»: en la portada, una franja lleva al periódico del día, para leerlo, imprimirlo o guardarlo en PDF"]],
@@ -638,6 +639,7 @@ async function carga2(){
           const m=x.match(/^\[\s*nivel\s*(\d+)\s*\]$/i);if(m){nv=+m[1];continue}M.set(x.toLowerCase(),nv)}
         IMP=M}),
       J(ALR_URL,j=>{ALR=j}),   // v1.43
+      J(DAT_RAW+"evolucion.json",j=>{EVO=j.dias||{}}),   // v2.82
       J(EXTRA_URL,j=>{EXTRA=j.noticias||[]}),   // v1.45
       T(CARGOS_URL,t=>{const C=[];for(const b of t.split("\n")){const l=b.trim();if(!l||l[0]=="#")continue;const m=l.match(/^cargo:\s*(.+)$/i),[a,u]=(m?m[1]:l).split("|").map(x=>x.trim());
         if(m)C.push({p:a,u:u||a,g:[]});else if(C.length&&a)C[C.length-1].g.push(a)}CARGOS=C.filter(c=>c.g.length)}),   // v2.79
@@ -1015,12 +1017,9 @@ function alrededor(){
   return h}
 function abreFicha(n){const s=(D.sistemas||{})[n];if(!s)return;const a=alerta(s);fichaEntera(R_.S.find(o=>o.s.sys==n)||{s,niv:a[0],al:a})}
 // ---------- pestaña Evolucion ----------
-function guardaDia(){   // cada movil apunta un resumen al dia (para ver la evolucion del numero de sistemas)
-  try{const F=filas(),H=JSON.parse(localStorage.getItem("cdsn_hist")||"{}");
-    H[hoyUTC()]={n:F.length,c:F.filter(f=>f.s.ctrl).length,a:F.filter(f=>f.niv).length};
-    const k=Object.keys(H).sort();for(const x of k.slice(0,-120))delete H[x];
-    localStorage.setItem("cdsn_hist",JSON.stringify(H));return H}catch(e){return{}}
-}
+// v2.82: histórico común, un apunte por día (tools/evolucion.py de cdsn-datos -> evolucion.json). Antes lo apuntaba cada móvil.
+let EVO={};   // "2026-12-31" -> {n: sistemas, c: controlados, a: alertas}
+try{localStorage.removeItem("cdsn_hist")}catch(e){}   // el de cada móvil ya no se usa
 function lineas(series,titulo,unidad){   // series: [{n,color,p:[[t,v]...]}]
   const P=series.flatMap(x=>x.p);if(P.length<2)return`<h3>${titulo}</h3><p class="sub">Aún no hay bastantes días guardados.</p>`;
   const W=360,H=170,t0=Math.min(...P.map(p=>p[0])),t1=Math.max(...P.map(p=>p[0]),t0+86400);
@@ -1040,11 +1039,11 @@ function pintaEvo(){
   for(const s of S)for(const[t]of s.hinf||[])dias.add(dia(t));
   const D_=[...dias].sort((a,b)=>a-b).slice(-21);
   const media=sub=>D_.map(d=>{let v=[];const minimo=Math.max(3,sub.length/2);for(const s of sub){const h=(s.hinf||[]).filter(p=>p[0]<d+86400);if(h.length)v.push(h[h.length-1][1])}return[d+43200,v.length>=minimo?v.reduce((a,b)=>a+b,0)/v.length:null]}).filter(p=>p[1]!=null);
-  const H=guardaDia(),hk=Object.keys(H).sort(),tt=k=>Date.parse(k+"T12:00:00Z")/1000;
+  const hk=Object.keys(EVO).sort().slice(-120),tt=k=>Date.parse(k+"T12:00:00Z")/1000,serie=c=>hk.filter(k=>EVO[k][c]!=null).map(k=>[tt(k),EVO[k][c]]);
   document.getElementById("vEvo").innerHTML=
     lineas([{n:"todos los sistemas",color:"#ff8c00",p:media(S)},{n:"controlados",color:"#5adc78",p:media(S.filter(s=>s.ctrl))}],"Influencia media de CDSN","%")+
-    lineas([{n:"sistemas",color:"#ff8c00",p:hk.map(k=>[tt(k),H[k].n])},{n:"controlados",color:"#5adc78",p:hk.map(k=>[tt(k),H[k].c])},{n:"alertas",color:"#ff4632",p:hk.map(k=>[tt(k),H[k].a])}],"Sistemas, controlados y alertas","n")+
-    `<p class="sub">La influencia sale del histórico de cada sistema. El número de sistemas lo va apuntando este móvil cada día que abres la app.</p>`;
+    lineas([{n:"sistemas",color:"#ff8c00",p:serie("n")},{n:"controlados",color:"#5adc78",p:serie("c")},{n:"alertas",color:"#ff4632",p:serie("a")}],"Sistemas, controlados y alertas","n")+
+    `<p class="sub">La influencia sale del histórico de cada sistema. El número de sistemas, controlados y alertas se apunta una vez al día y es el mismo para todos (últimos 120 días).</p>`;
 }
 // --- app instalable (PWA) ---
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
