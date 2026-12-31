@@ -1,8 +1,9 @@
 // app.js - CDSN BGS (la pagina index.html solo tiene la estructura)
-const VERSION="v2.83";
+const VERSION="v2.84";
 const FONDO="fondo.jpg";   // v1.48: fondo de la web. Para quitarlo, dejarlo vacío: const FONDO="";
 if(FONDO)document.body.classList.add("confondo");
 const NOVEDADES=[
+ ["v2.84","31/12/2026",["📚 Hemeroteca en PDF: al final de La Crónica, una franja abre la carpeta con todos los números de la edición en papel, para leerlos, descargarlos o imprimirlos"]],
  ["v2.83","31/12/2026",["🧭 Hoy › «Por visitar» trae rutas: los sistemas sin datos recientes, en tramos cortos y ordenados por cercanía, con los años luz de cada salto. Se puede copiar el tramo entero","🚀 «Hacer este tramo» lo deja fijo arriba y tacha cada sistema cuando llegan sus datos nuevos. Se guarda solo en tu dispositivo"]],
  ["v2.82","31/12/2026",["📈 Evolución: la gráfica de sistemas, controlados y alertas es ahora la misma para todos y empieza el 25 de noviembre. Antes cada móvil apuntaba la suya, solo los días que abrías la web"]],
  ["v2.80","30/12/2026",["📡 La portada de La Crónica dice también cuánto hace de los últimos datos, cómo está EDDN y cuánto hace del último mensaje de «nuestros» sistemas. Junto al tick sale su hora"]],
@@ -1491,6 +1492,8 @@ function agrupaNot(L){const dia=t=>new Date(t*1000).toLocaleDateString("sv-SE",{
 // v2.78: franja «Edición en papel»: lleva al periódico del día (cdsn-papel). El grabado y el recuadro solo salen en pantallas anchas
 function papelHTML(ed){const d=new Date().toLocaleDateString("es-ES",{timeZone:"Europe/Madrid",weekday:"long",day:"numeric",month:"long"}).replace(",","");
   return`<a class="edP" href="https://ortemedder.github.io/cdsn-papel/" target="_blank" rel="noopener"><span class="edH"><img src="papel-portada.jpg" alt=""></span><span class="edT"><b>Edición en papel</b><i>La Crónica de hoy, para leer, imprimir o guardar en PDF</i><u>ortemedder.github.io/cdsn-papel</u></span><span class="edM"><img src="papel-grabado.jpg" alt=""><span class="edN">${esc(d.charAt(0).toUpperCase()+d.slice(1))}${ed?`<em>N.º ${ed[1]}</em>`:"<br>"}Ejemplar gratuito</span></span><span class="edF">Abrir ↗</span></a>`}
+// v2.84: al final de La Crónica, la hemeroteca de la edición en papel (carpeta de MEGA de Ortem, solo lectura; lo que va tras # es la clave del enlace)
+const papelPDF=()=>`<a class="edP edA" href="https://mega.nz/folder/BO9kVLwZ#ahae4t_EZxDf5sBBwjwegQ" target="_blank" rel="noopener"><span class="edT"><b>Hemeroteca en PDF</b><i>Todos los números de la edición en papel, para leer, descargar o imprimir</i></span><span class="edF">Abrir ↗</span></a>`;
 function pintaCro(){
   if(!D)return;const v=document.getElementById("vCro");
   const N=agrupaNot([...(D.noticias||[]),...EXTRA].filter(n=>n[2]!="escucha"&&raxNotVale(n)).map(n=>n[2]=="expansion"&&String(n[1]).startsWith("🛸")?[n[0],n[1],"vecindario",0,n[4],n[5]]:n)).reverse();   // la mas nueva primero; v1.20: 🛸 de otras facciones = vecindario
@@ -1506,7 +1509,7 @@ function pintaCro(){
   const TT=N.filter(n=>n[2]!="raxxla").slice(0,12).map(n=>sinMarcas(n[1]).split(" · ")[0]);
   if(TT.length)h+=`<div class="tele"><span>${TT.map(esc).join("<i>◆</i>")}</span></div>`;
   if(!CS)h+=papelHTML(ed);
-  if(!D.noticias){v.innerHTML=h+(CS?"":fijas(true)+parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+pieCro()+`</div>`;teleVel(v);return}
+  if(!D.noticias){v.innerHTML=h+(CS?"":fijas(true)+parteHTML()+fijas())+`<p class="sub" style="text-align:center;margin:20px">La Crónica empezará a publicarse en cuanto la Orange Pi tenga el escucha v11.6: desde entonces, cada aviso de Discord saldrá aquí.</p>`+hemeroteca()+papelPDF()+pieCro()+`</div>`;teleVel(v);return}
   if(!CS)h+=fijas(true);   // v2.49: el comunicado marcado, arriba del todo
   if(!CS){const U=N.filter(n=>n[3]&&n[2]!="vecindario"&&now()-n[0]<86400).slice(0,2);   // ÚLTIMA HORA: solo urgentes de 24 h, compacta
     for(const P of U){const tit=sinMarcas(P[1]).split(" · ")[0];
@@ -1534,7 +1537,7 @@ function pintaCro(){
     h+=`</div>`;if(!ant)h+=masV;else h+=masV+`</details>`}
   if(!L.length&&viejas>0)h+=`<button class="favb" id="croTodo" style="display:block;margin:10px auto">Ver días anteriores (${viejas} noticias)</button>`;
   if(HOJAS.has(CS)){v.innerHTML=h+pieCro()+`</div>`;teleVel(v);return}   // v2.55
-  h+=hemeroteca();
+  h+=hemeroteca()+papelPDF();
   v.innerHTML=h+`<div class="sub" style="text-align:center;margin:14px 0 4px">Noticias de los 3 últimos días · toca una para abrir la ficha del sistema</div>`+(CS?"":vzTodoHTML())+pieCro()+`</div>`;teleVel(v);
 }
 // v2.30: el teletipo corre a velocidad fija (unos 70 px/s; antes, con 70 s fijos, iba a más de 180 px/s), sea cual sea el largo de los titulares
